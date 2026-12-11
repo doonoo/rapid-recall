@@ -10,7 +10,7 @@ name: Release
 
 on:
   push:
-    tags: ["v*"]
+    tags: ["v*", "[0-9]*"]
   release:
     types: [published]
   workflow_dispatch:
@@ -89,10 +89,11 @@ jobs:
             Rapid-Recall-*.apk
             Rapid-Recall-Offline-*.html
       - name: Make or update the release
-        if: startsWith(env.TAG, 'v')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # Any real tag works (v1.0.1 or 1.0.1); a test build from a branch makes no release.
+          if ! git rev-parse -q --verify "refs/tags/${TAG}" >/dev/null; then echo "${TAG} isn't a tag: nothing to release."; exit 0; fi
           NOTES=".github/release-notes/${TAG}.md"
           if ! gh release view "$TAG" >/dev/null 2>&1; then
             if [ -f "$NOTES" ]; then gh release create "$TAG" --verify-tag --title "Rapid Recall ${APP_VERSION}" --notes-file "$NOTES"
