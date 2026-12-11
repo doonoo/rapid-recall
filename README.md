@@ -46,6 +46,6 @@ cd android && ./gradlew assembleRelease
 
 ## Releases
 
-Publishing a GitHub release runs `.github/workflows/android.yml`. It builds the APK and the single-file version, and attaches both to the release if the signing key is in the repo secrets (`ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASSWORD`). Every push to `main` redeploys GitHub Pages.
+Pushing a tag like `v1.0.1` runs `.github/workflows/release.yml`. It makes the GitHub release, builds the APK and the single-file version, and attaches them. The APK is only attached when the signing key is in the repo secrets (`ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASSWORD`). Every push to `main` redeploys GitHub Pages.
 
 Keep the signing key safe. Android only installs an update over the existing app when it's signed with the same key.

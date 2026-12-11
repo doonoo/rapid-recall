@@ -1,14 +1,21 @@
-name: Build Android app
+name: Release
 
-# Builds the APK on every published release (and on demand).
-# Signing: add the repo secrets ANDROID_KEYSTORE_B64 (the .jks file, base64) and ANDROID_KEYSTORE_PASSWORD.
-# Without them the APK is signed with a throwaway key and only kept as a workflow artifact, never put on a release,
+# Push a tag like v1.0.1 to make a release: this builds the Android app and the single-file version
+# and puts both on the GitHub release for that tag (making the release if it doesn't exist yet).
+# To redo the downloads for an existing tag, run this workflow by hand and give the tag.
+#
+# Signing: the repo secrets ANDROID_KEYSTORE_B64 (the .jks file, base64) and ANDROID_KEYSTORE_PASSWORD.
+# Without them the APK is signed with a throwaway key and kept only as a workflow artifact, never put on a release,
 # because Android won't install an update signed with a different key over the existing app.
 
 on:
-  release:
-    types: [published]
+  push:
+    tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag to build, e.g. v1.0.0"
+        required: true
 
 permissions:
   contents: write
@@ -20,9 +27,12 @@ jobs:
       KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
       KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
     steps:
+      - name: Which tag
+        run: echo "TAG=${{ github.event.inputs.tag || github.ref_name }}" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          ref: ${{ github.event.inputs.tag || github.ref }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -41,7 +51,6 @@ jobs:
           npx cap sync android
       - name: Set the version
         run: |
-          TAG="${GITHUB_REF_NAME}"
           NAME="${TAG#v}"
           if ! [[ "$NAME" =~ ^[0-9] ]]; then NAME="$(node -p "require('./package.json').version")-dev"; fi
           CODE="$(git rev-list --count HEAD)"
@@ -74,8 +83,19 @@ jobs:
           path: |
             Rapid-Recall-*.apk
             Rapid-Recall-Offline-*.html
-      - name: Attach to the release
-        if: github.event_name == 'release' && env.SIGNED == 'release'
+      - name: Make or update the release
+        if: startsWith(env.TAG, 'v')
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "$GITHUB_REF_NAME" Rapid-Recall-*.apk Rapid-Recall-Offline-*.html --clobber
+        run: |
+          NOTES=".github/release-notes/${TAG}.md"
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            if [ -f "$NOTES" ]; then gh release create "$TAG" --verify-tag --title "Rapid Recall ${APP_VERSION}" --notes-file "$NOTES"
+            else gh release create "$TAG" --verify-tag --title "Rapid Recall ${APP_VERSION}" --generate-notes; fi
+          fi
+          gh release upload "$TAG" Rapid-Recall-Offline-*.html --clobber
+          if [ "$SIGNED" = "release" ]; then
+            gh release upload "$TAG" Rapid-Recall-*.apk --clobber
+          else
+            echo "::warning::The APK wasn't attached: add ANDROID_KEYSTORE_B64 and ANDROID_KEYSTORE_PASSWORD to the repo secrets, then run this workflow again for ${TAG}."
+          fi
