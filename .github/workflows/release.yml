@@ -1,7 +1,7 @@
 name: Release
 
-# Push a tag like v1.0.1 to make a release: this builds the Android app and the single-file version
-# and puts both on the GitHub release for that tag (making the release if it doesn't exist yet).
+# Publish a release on GitHub (or push a tag like v1.0.1): this builds the Android app and the single-file version
+# and puts both on the release for that tag (making the release first if only the tag exists).
 # To redo the downloads for an existing tag, run this workflow by hand and give the tag.
 #
 # Signing: the repo secrets ANDROID_KEYSTORE_B64 (the .jks file, base64) and ANDROID_KEYSTORE_PASSWORD.
@@ -11,6 +11,8 @@ name: Release
 on:
   push:
     tags: ["v*"]
+  release:
+    types: [published]
   workflow_dispatch:
     inputs:
       tag:
@@ -19,6 +21,9 @@ on:
 
 permissions:
   contents: write
+
+concurrency:
+  group: release-${{ github.event.inputs.tag || github.ref_name || github.event.release.tag_name }}
 
 jobs:
   apk:
