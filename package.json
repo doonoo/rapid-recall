@@ -1,0 +1,28 @@
+{
+  "name": "rapid-recall",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A game-style spaced repetition study app that works offline.",
+  "scripts": {
+    "build": "python3 tools/build.py",
+    "android:sync": "npm run build && npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor-community/text-to-speech": "^8.0.2",
+    "@capacitor/android": "^8.6.0",
+    "@capacitor/core": "^8.6.0",
+    "@capacitor/filesystem": "^8.1.6",
+    "@capacitor/share": "^8.0.3",
+    "@fontsource/barlow-condensed": "^5.0.0",
+    "@fontsource/ibm-plex-mono": "^5.0.0",
+    "@fontsource/ibm-plex-sans": "^5.0.0",
+    "fzstd": "0.1.1",
+    "jszip": "3.10.1",
+    "lamejs": "1.2.1",
+    "sql.js": "1.10.3"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
+    "@capacitor/cli": "^8.6.0"
+  }
+}

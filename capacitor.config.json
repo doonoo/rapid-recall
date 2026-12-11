@@ -1,0 +1,8 @@
+{
+  "appId": "io.github.doonoo.rapidrecall",
+  "appName": "Rapid Recall",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#16202a"
+  }
+}
