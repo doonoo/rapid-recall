@@ -1,0 +1,81 @@
+name: Build Android app
+
+# Builds the APK on every published release (and on demand).
+# Signing: add the repo secrets ANDROID_KEYSTORE_B64 (the .jks file, base64) and ANDROID_KEYSTORE_PASSWORD.
+# Without them the APK is signed with a throwaway key and only kept as a workflow artifact, never put on a release,
+# because Android won't install an update signed with a different key over the existing app.
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    env:
+      KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+      KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - name: Build the offline app
+        run: python3 tools/build.py
+      - name: Make the Android project
+        run: |
+          npx cap add android
+          npx @capacitor/assets generate --android --iconBackgroundColor '#16202a' --iconBackgroundColorDark '#16202a' --splashBackgroundColor '#16202a' --splashBackgroundColorDark '#16202a'
+          npx cap sync android
+      - name: Set the version
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          NAME="${TAG#v}"
+          if ! [[ "$NAME" =~ ^[0-9] ]]; then NAME="$(node -p "require('./package.json').version")-dev"; fi
+          CODE="$(git rev-list --count HEAD)"
+          sed -i "s/versionCode 1$/versionCode ${CODE}/; s/versionName \"1.0\"/versionName \"${NAME}\"/" android/app/build.gradle
+          grep -n "version" android/app/build.gradle | head -3
+          echo "APP_VERSION=${NAME}" >> "$GITHUB_ENV"
+      - name: Build
+        working-directory: android
+        run: ./gradlew --no-daemon assembleRelease
+      - name: Sign
+        run: |
+          BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          if [ -n "$KS_B64" ] && [ -n "$KS_PASS" ]; then
+            echo "$KS_B64" | base64 -d > release.jks
+            echo "SIGNED=release" >> "$GITHUB_ENV"
+          else
+            echo "::warning::No signing key in the repo secrets: using a throwaway key. This APK is not attached to the release."
+            keytool -genkeypair -keystore release.jks -alias rapidrecall -keyalg RSA -keysize 2048 -validity 365 -storepass throwaway -keypass throwaway -dname "CN=Rapid Recall test"
+            KS_PASS=throwaway
+            echo "SIGNED=throwaway" >> "$GITHUB_ENV"
+          fi
+          "$BT/zipalign" -f -p 4 android/app/build/outputs/apk/release/app-release-unsigned.apk aligned.apk
+          "$BT/apksigner" sign --ks release.jks --ks-key-alias rapidrecall --ks-pass "pass:$KS_PASS" --key-pass "pass:$KS_PASS" --out "Rapid-Recall-${APP_VERSION}.apk" aligned.apk
+          "$BT/apksigner" verify "Rapid-Recall-${APP_VERSION}.apk"
+          cp www/index.html "Rapid-Recall-Offline-${APP_VERSION}.html"
+          rm -f release.jks
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rapid-recall-${{ env.APP_VERSION }}
+          path: |
+            Rapid-Recall-*.apk
+            Rapid-Recall-Offline-*.html
+      - name: Attach to the release
+        if: github.event_name == 'release' && env.SIGNED == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$GITHUB_REF_NAME" Rapid-Recall-*.apk Rapid-Recall-Offline-*.html --clobber
