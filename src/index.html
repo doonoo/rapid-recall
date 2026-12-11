@@ -460,6 +460,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
   #d-powers { order: 1; }
   .gauges { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); width: 100%; gap: 6px; }
   .gauges .btn.small { min-height: 40px; padding: 4px 6px; font-size: 12px; line-height: 1.1; white-space: normal; }
+  .gauges #btn-quit { grid-column: 1 / -1; }
 }
 
 .volpanel { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); z-index: 30; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; display: grid; gap: 12px; width: min(320px, calc(100vw - 32px)); box-shadow: 0 12px 30px rgba(0,0,0,.25); }
@@ -849,6 +850,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
           <button id="btn-auto" class="btn small" type="button" aria-pressed="true" title="After a card, go straight to the next one or stop and wait">Auto-next on</button>
           <button id="btn-timer" class="btn small" type="button" aria-pressed="true" title="Turn the clock on or off for this drill (T)">Timer on</button>
           <button id="btn-dmusic" class="btn small" type="button" aria-pressed="true" title="Music on or off (M)">Music on</button>
+          <button id="btn-dsfx" class="btn small" type="button" aria-pressed="true" title="Game sound effects on or off (E). Card audio still plays.">Effects on</button>
           <button id="btn-dvol" class="btn small" type="button">Volume</button>
           <button id="btn-pause" class="btn small" type="button">Pause</button>
           <button id="btn-quit" class="btn small" type="button">End drill</button>
@@ -927,6 +929,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
 <div id="vol-panel" class="volpanel hidden" role="dialog" aria-label="Volume">
   <label>Music <input id="vol-music" type="range" min="0" max="100" step="5"></label>
   <label>Sound effects <input id="vol-sfx" type="range" min="0" max="100" step="5"></label>
+  <button id="vol-fx" class="btn small" type="button" aria-pressed="true">Effects on</button>
   <button id="vol-close" class="btn small" type="button">Done</button>
 </div>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
@@ -1522,6 +1525,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     for (const mu of [$("#btn-music"), $("#btn-dmusic")]) if (mu) { mu.textContent = P.music ? "Music on" : "Music off"; mu.setAttribute("aria-pressed", String(!!P.music)); }
     const au = $("#btn-auto"); if (au) { const on = P.autoNext !== false; au.textContent = on ? "Auto-next on" : "Auto-next off"; au.setAttribute("aria-pressed", String(on)); }
     const s = $("#btn-sound"); if (s) { s.textContent = P.sound ? "Sound on" : "Sound off"; s.setAttribute("aria-pressed", String(!!P.sound)); }
+    for (const fx of [$("#btn-dsfx"), $("#vol-fx")]) if (fx) { const on = P.fx !== false; fx.textContent = on ? "Effects on" : "Effects off"; fx.setAttribute("aria-pressed", String(on)); }
   }
   function saveProfile() { refreshCoins(); clearTimeout(profTimer); profTimer = setTimeout(writeProfile, 700); }
   async function writeProfile() {
@@ -1536,7 +1540,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
   // Sound: short synth blips, pitch climbs with your combo.
   let actx = null;
   function tone(freq, dur, type = "sine", when = 0, vol = 0.08) {
-    if (!P.sound) return;
+    if (!P.sound || P.fx === false) return;
     vol *= (P.sfxVol ?? 80) / 80; if (vol <= 0) return;
     try {
       ctx();
@@ -1547,7 +1551,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     } catch {}
   }
   function noise(dur, when = 0, vol = 0.05, hp = 2000) {
-    if (!P.sound) return; vol *= (P.sfxVol ?? 80) / 80; if (vol <= 0) return;
+    if (!P.sound || P.fx === false) return; vol *= (P.sfxVol ?? 80) / 80; if (vol <= 0) return;
     try {
       ctx(); const t = actx.currentTime + when, len = Math.max(1, Math.floor(actx.sampleRate * dur));
       const buf = actx.createBuffer(1, len, actx.sampleRate), d = buf.getChannelData(0);
@@ -1558,7 +1562,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     } catch {}
   }
   function sweep(f1, f2, dur, type = "sawtooth", when = 0, vol = 0.05) {
-    if (!P.sound) return; vol *= (P.sfxVol ?? 80) / 80; if (vol <= 0) return;
+    if (!P.sound || P.fx === false) return; vol *= (P.sfxVol ?? 80) / 80; if (vol <= 0) return;
     try {
       ctx(); const t = actx.currentTime + when, o = actx.createOscillator(), g = actx.createGain();
       o.type = type; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + dur);
@@ -2639,6 +2643,10 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
   const closeVol = () => $("#vol-panel").classList.add("hidden");
   $("#btn-vol").addEventListener("click", openVol);
   $("#btn-dvol").addEventListener("click", openVol);
+  // Game sound effects only (dings, combos, crates). Card audio and pronunciation are separate and keep playing.
+  function toggleFx() { P.fx = P.fx === false; saveProfile(); if (P.fx) sfx("right", 3); }
+  $("#btn-dsfx").addEventListener("click", toggleFx);
+  $("#vol-fx").addEventListener("click", toggleFx);
   $("#vol-close").addEventListener("click", closeVol);
   $("#vol-music").addEventListener("input", e => { P.musicVol = Number(e.target.value); setMusicVol(); saveProfile(); });
   $("#vol-sfx").addEventListener("input", e => { P.sfxVol = Number(e.target.value); saveProfile(); });
@@ -3193,7 +3201,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
       const id = sndQueue.shift(); if (!id) return;
       sndPlayer = sndPlayer || new Audio();
       sndPlayer.src = blobUrl(id);
-      sndPlayer.volume = Math.max(0, Math.min(1, (P.sfxVol ?? 80) / 80));
+      sndPlayer.volume = 1;
       sndPlayer.onended = next;
       sndPlayer.play().catch(() => {});
     };
@@ -4296,6 +4304,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     if (S.paused) return;
     if (k === "t") { e.preventDefault(); toggleTimer(); return; }
     if (k === "m") { e.preventDefault(); $("#btn-music").click(); return; }
+    if (k === "e") { e.preventDefault(); toggleFx(); return; }
     if (k === "r" && !$("#d-play").classList.contains("hidden")) { e.preventDefault(); playSnd(sndNow(S.card)); return; }
     if (S.think && !S.locked && (k === " " || k === "enter")) { e.preventDefault(); showChoices(); return; }
     if (k === "u" || ((e.ctrlKey || e.metaKey) && k === "z")) { e.preventDefault(); undoLast(); return; }
