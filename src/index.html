@@ -295,6 +295,48 @@ body { background-color: var(--bg); background-image: radial-gradient(1100px 380
 
 input[type="search"] { width: 100%; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); padding: 10px 12px; font-size: 16px; color: var(--ink); }
 .tiles > * { min-width: 0; }
+/* Deck trees: a parent deck is a stack of cards with its subdecks listed inside, Anki-style */
+.stack { grid-column: 1 / -1; position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px; display: grid; gap: 12px; margin-bottom: 10px;
+  box-shadow: 0 5px 0 -1px var(--surface), 0 5px 0 0 var(--line), 0 10px 0 -2px var(--surface), 0 10px 0 -1px var(--line); }
+.stack::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 4px; background: var(--cat); border-radius: 16px 16px 0 0; }
+.stack-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; }
+.stack-head h3 { font-size: 24px; overflow-wrap: anywhere; }
+.stack-toggle { width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; font-size: 18px; }
+.stack-toggle:hover { border-color: var(--cat); }
+.stack-actions { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+.stack-actions .play { width: auto; flex: 0 1 280px; }
+.stack-actions > .counts { grid-template-columns: repeat(3, auto); gap: 14px; font-size: 16px; }
+.stack-actions > .counts b::after { font: 500 11px var(--font-mono); margin-left: 4px; opacity: .8; }
+.stack-actions > .counts .new::after { content: "new"; } .stack-actions > .counts .lrn::after { content: "learn"; } .stack-actions > .counts .rev::after { content: "due"; }
+.mini { display: flex; height: 6px; border-radius: 999px; overflow: hidden; background: var(--line); }
+.mini span { display: block; height: 100%; }
+.subs { display: grid; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--bg); }
+.sub-head, .sub-main { display: grid; grid-template-columns: minmax(0, 1fr) 90px 128px 190px; gap: 12px; align-items: center; padding: 8px 12px; }
+.sub-head { font: 600 11px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.sub-row { border-top: 1px solid var(--line); background: var(--surface); }
+.sub-row:hover { background: color-mix(in srgb, var(--cat) 7%, var(--surface)); }
+.sub-name { padding-left: calc(var(--depth, 0) * 20px); display: flex; gap: 10px; align-items: center; font-weight: 600; min-width: 0; overflow-wrap: anywhere; text-align: left; background: none; border: 0; color: var(--ink); font-size: 15px; }
+button.sub-name { cursor: pointer; font: 700 18px/1.2 var(--font-display); }
+.sub-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--cat); flex: none; }
+.sub-chev { color: var(--muted); width: 12px; }
+.counts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; font: 600 15px var(--font-mono); text-align: right; font-variant-numeric: tabular-nums; }
+.cnt.new { color: #3b82f6; } .cnt.lrn { color: var(--bad); } .cnt.rev { color: var(--good); }
+.cnt.zero { color: var(--muted); opacity: .55; font-weight: 500; }
+.sub-btns { display: flex; gap: 6px; justify-content: flex-end; }
+.sub-row > details.more { padding: 0 12px 12px calc(12px + var(--depth, 0) * 20px); }
+.sub-row > details.more > summary { display: none; }
+.sub-row > details.more:not([open]) { display: none; }
+.sub-row > details.more[open] { display: grid; gap: 12px; padding-top: 4px; }
+.more-btn { min-width: 36px; padding: 6px 8px; font-size: 18px; line-height: 1; }
+.more-btn[aria-expanded="true"] { border-color: var(--cat); color: var(--cat); }
+.sub-head .counts { font: inherit; }
+@media (max-width: 640px) {
+  .sub-head { display: none; }
+  .sub-main { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name name" "counts btns" "bar bar"; row-gap: 8px; }
+  .sub-main > .sub-name { grid-area: name; } .sub-main > .counts { grid-area: counts; grid-template-columns: repeat(3, auto); gap: 14px; justify-content: start; }
+  .sub-main > .sub-btns { grid-area: btns; } .sub-main > .mini { grid-area: bar; }
+  .stack-actions .play { flex: 1 1 100%; }
+}
 .tile-title h3 { word-break: break-word; }
 .opts label, .opts select { min-width: 0; width: 100%; }
 .tile-actions { display: flex; gap: 8px; }
@@ -2281,11 +2323,154 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
         el("span", { class: "folder-meta", text: `${ds.length} ${ds.length === 1 ? "deck" : "decks"}` + (due ? ` · ${due} due` : "") }),
         el("span", { class: "chev", "aria-hidden": "true", text: isCol ? "Show ▸" : "Hide ▾" })
       ]);
-      const grid = el("div", { class: "tiles" + (isCol ? " hidden" : "") }, ds.map(d => deckTile(d, dueOf.get(d.id))));
+      const grid = el("div", { class: "tiles" + (isCol ? " hidden" : "") }, libraryNodes(ds, dueOf));
       wrap.append(el("section", { class: "folder", style: `--cat:${c.color}` }, [head, grid]));
     }
   }
   $("#deck-search").addEventListener("input", renderLibrary);
+
+  // ---------- Deck trees, like Anki: decks named "Parent › Child" (and big decks split into parts) sit inside one
+  // parent deck. The parent adds up its subdecks, plays them all together, and can change settings for all of them. ----------
+  function deckPathOf(d) {
+    const parts = shortTitle(d).split(/\s+›\s+/).map(s => s.trim()).filter(Boolean);
+    const m = parts.length && parts[parts.length - 1].match(/^(.*\S)\s+\(part (\d+)\)$/);
+    if (m) parts.splice(-1, 1, m[1], `Part ${m[2]}`);
+    return parts.length ? parts : [d.title];
+  }
+  function buildTree(ds) {
+    const root = { name: "", path: [], kids: new Map(), deck: null };
+    for (const d of ds) {
+      let n = root;
+      for (const seg of deckPathOf(d)) {
+        if (!n.kids.has(seg)) n.kids.set(seg, { name: seg, path: [...n.path, seg], kids: new Map(), deck: null });
+        n = n.kids.get(seg);
+      }
+      if (n.deck) { const k = n.name + "\u0000" + d.id; n.kids.set(k, { name: n.name, path: [...n.path, k], kids: new Map(), deck: d }); }
+      else n.deck = d;
+    }
+    return root;
+  }
+  const kidsOf = n => [...n.kids.values()].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+  const decksUnder = n => [...(n.deck ? [n.deck] : []), ...kidsOf(n).flatMap(decksUnder)];
+  const treeKey = n => "tree:" + n.path.join("›");
+  // Anki's three numbers: new cards you'll see today, cards still being learned, and reviews due.
+  function deckCounts(d) {
+    const now = Date.now(), live = c => !c.suspended && !(c.buriedUntil > now);
+    let lrn = 0, rev = 0, unseen = 0;
+    for (const c of d.cards) {
+      if (!live(c)) continue;
+      if (!c.seen) unseen++;
+      else if (c.due <= now) { if (c.box === 0 || (c.stab || 0) < 1) lrn++; else rev++; }
+    }
+    return { nw: Math.min(unseen, newLeft(d)), lrn, rev };
+  }
+  const addCounts = ds => ds.map(deckCounts).reduce((a, c) => ({ nw: a.nw + c.nw, lrn: a.lrn + c.lrn, rev: a.rev + c.rev }), { nw: 0, lrn: 0, rev: 0 });
+  const countsEl = c => el("span", { class: "counts" }, [["nw", "new", "New today"], ["lrn", "lrn", "Learning"], ["rev", "rev", "Reviews due"]]
+    .map(([k, cls, title]) => el("b", { class: `cnt ${cls}${c[k] ? "" : " zero"}`, title, text: String(c[k]) })));
+  function miniBar(cards) {
+    const bar = el("div", { class: "mini", "aria-hidden": "true" });
+    if (cards.length) for (const g of BOX_GROUPS) { const n = cards.filter(g.test).length; if (n) bar.append(el("span", { style: `width:${n / cards.length * 100}%;background:${g.color}` })); }
+    return bar;
+  }
+  function stackDeck(node) {
+    const ds = decksUnder(node), home = new Map();
+    for (const d of ds) for (const c of d.cards) home.set(c.id, d);
+    return { id: "stack", title: node.path.map(p => p.split("\u0000")[0]).join(DECK_SEP), custom: true, cards: ds.flatMap(d => d.cards), home, seconds: ds[0].seconds, order: ds[0].order, url: "", sources: new Set(ds.map(d => d.id)) };
+  }
+  // Playing a parent: every subdeck's due cards, each within its own new-cards-a-day limit.
+  function playStack(node) {
+    const ids = decksUnder(node).flatMap(d => dueCards(d).map(c => c.id));
+    startDrill(stackDeck(node), ids.length ? "ids" : "all", ids.length ? ids : null);
+  }
+  function toggleTree(n) { const k = treeKey(n); if (collapsed.has(k)) collapsed.delete(k); else collapsed.add(k); saveCollapsed(); renderLibrary(); }
+  function deckRow(d, label, depth) {
+    const c = deckCounts(d), due = c.nw + c.lrn + c.rev, total = d.cards.length;
+    const more = deckTile(d, due).querySelector("details.more");
+    return el("div", { class: "sub-row", style: `--depth:${depth}` }, [
+      el("div", { class: "sub-main" }, [
+        el("span", { class: "sub-name" }, [el("i", { class: "sub-dot", "aria-hidden": "true" }), el("span", { text: label, title: `${total} cards` })]),
+        miniBar(d.cards), countsEl(c),
+        el("span", { class: "sub-btns" }, [
+          el("button", { class: "btn small" + (due ? " primary" : ""), type: "button", disabled: !total, onclick: () => startDrill(d, due ? "due" : "all") }, due ? "Play" : "Practice"),
+          el("button", { class: "btn small", type: "button", onclick: () => openCards(d) }, "Edit"),
+          el("button", { class: "btn small more-btn", type: "button", title: "Options", "aria-label": `Options for ${label}`, "aria-expanded": String(more.open), onclick: e => { more.open = !more.open; e.currentTarget.setAttribute("aria-expanded", String(more.open)); } }, "\u22EF")
+        ])
+      ]),
+      more
+    ]);
+  }
+  function groupRow(n, depth) {
+    const ds = decksUnder(n), c = addCounts(ds), open = !collapsed.has(treeKey(n));
+    return el("div", { class: "sub-row sub-group", style: `--depth:${depth}` }, [
+      el("div", { class: "sub-main" }, [
+        el("button", { class: "sub-name", type: "button", "aria-expanded": String(open), onclick: () => toggleTree(n) }, [el("span", { class: "sub-chev", "aria-hidden": "true", text: open ? "▾" : "▸" }), el("span", { text: n.name })]),
+        miniBar(ds.flatMap(d => d.cards)), countsEl(c),
+        el("span", { class: "sub-btns" }, [el("button", { class: "btn small" + (c.nw + c.lrn + c.rev ? " primary" : ""), type: "button", onclick: () => playStack(n) }, "Play all")])
+      ])
+    ]);
+  }
+  function treeRows(node, depth) {
+    const out = [];
+    if (node.deck) out.push(deckRow(node.deck, depth ? node.name : "Cards in this deck", depth));
+    for (const k of kidsOf(node)) {
+      if (!k.kids.size) out.push(deckRow(k.deck, k.name, depth));
+      else { out.push(groupRow(k, depth)); if (!collapsed.has(treeKey(k))) out.push(...treeRows(k, depth + 1)); }
+    }
+    return out;
+  }
+  // The parent deck: a stack of cards with its subdecks listed inside.
+  function stackEl(node) {
+    const ds = decksUnder(node), c = addCounts(ds), due = c.nw + c.lrn + c.rev, cards = ds.flatMap(d => d.cards), open = !collapsed.has(treeKey(node));
+    const pct = cards.length ? Math.round(cards.filter(x => x.seen && x.box >= MASTERED_BOX).length / cards.length * 100) : 0;
+    const same = k => ds.every(d => (d[k] || 0) === (ds[0][k] || 0)) ? String(ds[0][k] || 0) : "";
+    const applyAll = (k, v) => { for (const d of ds) { d[k] = v; persist(d); } renderLibrary(); toast(`Changed for all ${ds.length} subdecks`); };
+    const pick = (label, k, opts) => {
+      const s = el("select", { onchange: e => applyAll(k, k === "order" ? e.target.value : Number(e.target.value)) });
+      const cur = k === "order" ? (ds.every(d => (d.order || "random") === (ds[0].order || "random")) ? ds[0].order || "random" : "") : same(k);
+      if (!cur) s.append(el("option", { value: "", text: "Mixed", selected: true, disabled: true }));
+      else if (!opts.some(([v]) => String(v) === cur)) opts = [...opts, [Number(cur), k === "seconds" ? `${cur} seconds` : cur]].sort((a, b) => a[0] - b[0]);
+      for (const [v, t] of opts) s.append(el("option", { value: v, text: t, selected: String(v) === cur }));
+      return el("label", {}, [label, s]);
+    };
+    const cram = el("select", {});
+    for (const [v, t] of [["all", "All cards"], ["new", "New cards only"], ["seen", "Cards I've studied"], ["missed", "Missed in the last 7 days"]]) cram.append(el("option", { value: v, text: t }));
+    const more = el("details", { class: "more" }, [
+      el("summary", { text: "Options for every subdeck" }),
+      el("div", { class: "opts" }, [
+        pick("New cards a day (each)", "newPerDay", [[0, "No limit"], [10, "10"], [20, "20"], [30, "30"], [50, "50"]]),
+        pick("Timer", "seconds", [[0, "No timer"], [5, "5 seconds"], [8, "8 seconds"], [12, "12 seconds"], [20, "20 seconds"], [30, "30 seconds"]]),
+        pick("Card order", "order", [["random", "Random"], ["ordered", "In order (as added)"]])
+      ]),
+      el("div", { class: "opts" }, [
+        el("label", {}, ["Cram the whole deck", cram]),
+        el("div", { style: "display:flex;align-items:end" }, [el("button", { class: "btn small primary", type: "button", disabled: !cards.length, onclick: () => startDrill(stackDeck(node), "cram", null, cram.value) }, "Start cram")])
+      ])
+    ]);
+    return el("article", { class: "stack" + (due ? " has-due" : "") }, [
+      el("div", { class: "stack-head" }, [
+        el("button", { class: "stack-toggle", type: "button", "aria-expanded": String(open), title: open ? "Hide subdecks" : "Show subdecks", onclick: () => toggleTree(node) }, open ? "▾" : "▸"),
+        el("div", { class: "tile-title" }, [
+          el("h3", { text: node.name }),
+          el("p", { class: "tile-meta" }, [el("span", { text: `${ds.length} subdecks` }), el("span", { text: `${cards.length.toLocaleString()} cards` }), el("span", { class: due ? "due-txt" : "", text: due ? `${due} due` : "All caught up" })])
+        ]),
+        ring(pct)
+      ]),
+      miniBar(cards),
+      el("div", { class: "stack-actions" }, [
+        el("button", { class: "btn primary play", type: "button", disabled: !cards.length, onclick: () => playStack(node) }, due ? `Play all ${due} due` : "Practice all"),
+        countsEl(c)
+      ]),
+      el("div", { class: "subs" + (open ? "" : " hidden") }, [
+        el("div", { class: "sub-head", "aria-hidden": "true" }, [el("span", { text: "Deck" }), el("span", { text: "Progress" }), el("span", { class: "counts" }, [el("span", { text: "New" }), el("span", { text: "Learn" }), el("span", { text: "Due" })]), el("span")]),
+        ...treeRows(node, 0)
+      ]),
+      more
+    ]);
+  }
+  // A folder's decks: single decks as tiles, parents as stacks that take the full row.
+  function libraryNodes(ds, dueOf) {
+    return kidsOf(buildTree(ds)).map(n => n.kids.size ? stackEl(n) : deckTile(n.deck, dueOf.get(n.deck.id)));
+  }
 
   // Answer modes: pick, type, or mix. Mix types more as a card gets stronger, and keeps long answers multiple choice.
   const answerMode = d => d.answerMode || (d.typeMode ? "type" : "pick");
@@ -2363,7 +2548,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
       modeBox.append(el("label", { class: "check" }, [cb, t]));
     }
     const newSel = el("select", { id: "new-" + d.id, onchange: e => { d.newPerDay = Number(e.target.value); persist(d); renderLibrary(); } });
-    for (const n of [0, 10, 20, 30, 50]) newSel.append(el("option", { value: n, text: n ? String(n) : "No limit", selected: (d.newPerDay || 0) === n }));
+    for (const n of [...new Set([0, 10, 20, 30, 50, d.newPerDay || 0])].sort((a, b) => a - b)) newSel.append(el("option", { value: n, text: n ? String(n) : "No limit", selected: (d.newPerDay || 0) === n }));
     const folderSel = el("select", { id: "fold-" + d.id, disabled: !!d.example, onchange: e => { d.folder = e.target.value; persist(d); renderLibrary(); } });
     for (const c of CATS) folderSel.append(el("option", { value: c.id, text: c.name, selected: catOf(d) === c.id }));
     const orderSel = el("select", { id: "order-" + d.id, onchange: e => { d.order = e.target.value; persist(d); } });
@@ -4558,7 +4743,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     S.card = card; S.locked = false; S.assisted = false; S.fiftyUsed = false; S.typedResult = null; S.hinted = false;
     if (card.a) { card.choices = flashChoices(S.deck.custom ? (S.deck.home.get(card.id) || S.deck) : S.deck, card); card.answer = 0; }
     // Recall check: once a card would wait 7+ days, it has to be produced from memory, not picked out of a lineup.
-    const mode = pickMode(S.deck, card), ansText = card.a || (card.choices ? card.choices[card.answer] : "") || "";
+    const mode = pickMode(S.deck.custom ? (S.deck.home.get(card.id) || S.deck) : S.deck, card), ansText = card.a || (card.choices ? card.choices[card.answer] : "") || "";
     S.proving = !S.cram && S.deck.prove !== false && (mode === "pick" || mode === "think") && card.seen && (card.stab || 0) >= 7;
     S.typing = S.proving ? ansText.length <= 40 : mode === "type";
     S.flip = mode === "flip" || (S.proving && !S.typing); S.revealed = false;
@@ -4685,8 +4870,9 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     }
     if (!card.seen) {
       const k = dayKey();
-      if (!S.deck.newToday || S.deck.newToday.day !== k) S.deck.newToday = { day: k, count: 0 };
-      S.deck.newToday.count++;
+      const own = S.deck.custom ? (S.deck.home.get(card.id) || S.deck) : S.deck;
+      if (!own.newToday || own.newToday.day !== k) own.newToday = { day: k, count: 0 };
+      own.newToday.count++;
     }
     S.answered++;
     if (correct) {
