@@ -4684,7 +4684,18 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     if (card.listen) { dq.textContent = "Listen, then pick what it means"; return; }
     if (card.io) { dq.append(el("div", { text: card.q }), ioBox(card, false)); return; }
     if (card.raw) { dq.append(scriptFrame(card.raw.q, card.nt, S && S.deck)); return; }
-    if (card.html) { const box = ankiBox(card.html, card.nt); if (short) firstLineOnly(box.querySelector(".card")); dq.append(box); typesetMath(dq); return; }
+    if (card.html) {
+      const box = ankiBox(card.html, card.nt);
+      // Only the question's own lines are trimmed (word on top, example sentence below). Headers and labels around it
+      // in the card's layout are left alone, so the question itself can never be hidden.
+      if (short && card.q.includes(" / ")) {
+        const [first, second] = card.q.split(" / ").map(x => x.replace(/\s+/g, " ").trim()), txt = e => e.textContent.replace(/\s+/g, " ");
+        let target = null;
+        for (const e of box.querySelectorAll(".card, .card *")) if (txt(e).includes(first) && txt(e).includes(second)) target = e;
+        if (target) firstLineOnly(target);
+      }
+      dq.append(box); typesetMath(dq); return;
+    }
     dq.textContent = short && card.q.includes(" / ") ? card.q.split(" / ")[0] : card.q;
     typesetMath(dq);
   }
