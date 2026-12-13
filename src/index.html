@@ -2864,6 +2864,16 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
       return fields[name] != null ? fields[name] : "";
     });
   }
+  // Field names a template shows, in order ({{Field}} or {{filter:Field}}; not sections, FrontSide or type:/tts:/hint:).
+  function tplFields(tpl) {
+    const out = [];
+    for (const [, key] of String(tpl || "").matchAll(/\{\{(?![#^\/])([^}]+)\}\}/g)) {
+      const parts = key.split(":"), name = parts.pop().trim(), filters = parts.map(x => x.trim().toLowerCase());
+      if (name === "FrontSide" || filters.some(x => x === "type" || x === "hint" || x.startsWith("tts"))) continue;
+      if (!out.includes(name)) out.push(name);
+    }
+    return out;
+  }
   // Answer HTML to lines of plain text: the first line becomes the answer, the rest the explanation.
   function ankiLines(html) {
     const s = String(html || "").replace(/<(script|style)[\s\S]*?<\/\1>/gi, "").replace(/\[sound:[^\]]*\]/g, "")
@@ -2912,7 +2922,14 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
       let back = renderTpl(t.a, f, front);
       const hr = back.search(/<hr[^>]*id\s*=\s*["']?answer/i);
       if (hr >= 0) back = back.slice(back.indexOf(">", hr) + 1); else if (front && back.includes(front)) back = back.replace(front, "");
-      const q = cleanField(front), lines = ankiLines(back), img = firstImg(front), aimg = firstImg(back);
+      // Templates often wrap fields in labels and headers ("Question", "Answer", a section badge). Read the fields
+      // themselves: the main front field is the question, the first back-only field with text is the answer.
+      const fq = tplFields(t.q), ahr = String(t.a || "").search(/<hr[^>]*id\s*=\s*["']?answer/i);
+      const fa = tplFields(ahr >= 0 ? String(t.a).slice(ahr) : t.a).filter(n => !fq.includes(n));
+      const hasText = n => !!cleanField(f[n]), fqT = fq.filter(hasText), faT = fa.filter(hasText);
+      const mainQ = fqT.length > 1 ? fqT.slice().sort((x, y) => m.fields.indexOf(x) - m.fields.indexOf(y))[0] : null;
+      const q = mainQ ? cleanField(f[mainQ]) : cleanField(front), img = firstImg(front), aimg = firstImg(back);
+      const lines = faT.length ? [...ankiLines(f[faT[0]]), ...faT.slice(1).map(n => cleanField(f[n]))] : ankiLines(back);
       const fs = soundsIn(front), bs = soundsIn(back).filter(x => !fs.includes(x)), snd = fs.length ? fs : null, asnd = bs.length ? bs : null;
       if (!lines.length) { if (q && aimg) out.push({ q: IMG_Q, a: q, img: aimg, asnd }); else if (q && asnd) out.push({ q: SND_Q, a: q, snd: asnd }); continue; }
       out.push({ q: q || (img || !snd ? IMG_Q : SND_Q), a: lines[0], explain: lines.slice(1).join(" · "), img, aimg, snd, asnd, html: !q && snd && !img ? null : keepHtml(front), ahtml: keepHtml(back), nt: String(mid) });
