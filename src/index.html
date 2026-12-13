@@ -2325,6 +2325,8 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     for (const n of [0, 10, 20, 30, 50]) newSel.append(el("option", { value: n, text: n ? String(n) : "No limit", selected: (d.newPerDay || 0) === n }));
     const folderSel = el("select", { id: "fold-" + d.id, disabled: !!d.example, onchange: e => { d.folder = e.target.value; persist(d); renderLibrary(); } });
     for (const c of CATS) folderSel.append(el("option", { value: c.id, text: c.name, selected: catOf(d) === c.id }));
+    const orderSel = el("select", { id: "order-" + d.id, onchange: e => { d.order = e.target.value; persist(d); } });
+    for (const [v, t] of [["random", "Random"], ["ordered", "In order (as added)"]]) orderSel.append(el("option", { value: v, text: t, selected: (d.order === "ordered" ? "ordered" : "random") === v }));
     const cramSel = el("select", { id: "cram-" + d.id });
     for (const [v, t] of [["all", "All cards"], ["new", "New cards only"], ["seen", "Cards I've studied"], ["missed", "Missed in the last 7 days"]]) cramSel.append(el("option", { value: v, text: t }));
 
@@ -2336,6 +2338,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
       el("div", { class: "opts" }, [
         el("label", { for: "new-" + d.id }, ["New cards a day", newSel]),
         el("label", { for: "secs-" + d.id }, ["Timer", secSel]),
+        el("label", { for: "order-" + d.id }, ["Card order", orderSel]),
         el("label", { for: "fold-" + d.id }, ["Folder", folderSel])
       ]),
       el("div", { class: "opts" }, [
@@ -3917,8 +3920,11 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     else if (cram) pool = deck.cards.filter(c => !c.suspended && (pick === "new" ? !c.seen : pick === "seen" ? c.seen : pick === "missed" ? (c.lastFail && now - c.lastFail < 7 * DAY) : true));
     else pool = deck.cards.filter(c => !c.suspended);
     if (!pool.length) { if (cram) toast("No cards in this deck match that."); return; }
-    // Missed-before cards first, then shuffled, capped for a rapid session. Cram takes the whole set and loops.
-    pool = cram ? shuffle(pool) : shuffle(pool).sort((a, b) => (a.seen ? a.box : 1.5) - (b.seen ? b.box : 1.5)).slice(0, SESSION_CAP);
+    // Random: missed-before cards first, then shuffled, capped for a rapid session. Cram takes the whole set and loops.
+    // In order: cards come in the order they sit in the deck, like Anki's "show new cards in order added".
+    const ordered = deck.order === "ordered";
+    if (ordered) { const pos = new Map(deck.cards.map((c, i) => [c.id, i])); pool = pool.slice().sort((a, b) => pos.get(a.id) - pos.get(b.id)); if (!cram) pool = pool.slice(0, SESSION_CAP); }
+    else pool = cram ? shuffle(pool) : shuffle(pool).sort((a, b) => (a.seen ? a.box : 1.5) - (b.seen ? b.box : 1.5)).slice(0, SESSION_CAP);
     S = {
       cram, cramIds: cram ? pool.map(c => c.id) : null, round: 1,
       deck, queue: pool.map(c => c.id), idx: 0, uniq: pool.length, done: new Set(),
@@ -3943,9 +3949,10 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
       if (!S.cram) return finishDrill();
       // Cram never runs out: start another shuffled round, not opening with the card just shown.
       const last = S.queue[S.queue.length - 1];
-      const next = shuffle(S.cramIds.filter(id => S.deck.cards.some(c => c.id === id && !c.suspended)));
+      const left = S.cramIds.filter(id => S.deck.cards.some(c => c.id === id && !c.suspended));
+      const next = S.deck.order === "ordered" ? left : shuffle(left);
       if (!next.length) return finishDrill();
-      if (next.length > 1 && next[0] === last) next.push(next.shift());
+      if (S.deck.order !== "ordered" && next.length > 1 && next[0] === last) next.push(next.shift());
       S.queue.push(...next); S.round++; toast(`Round ${S.round}`);
     }
     const card = cardById(S.queue[S.idx]);
