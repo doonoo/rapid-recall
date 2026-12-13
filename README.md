@@ -18,11 +18,23 @@ Each copy keeps its own decks and progress on that device. To move them between 
 
 Under **Add a deck → Import cards**:
 
-- **Anki decks** (`.apkg`), with text, cloze cards, pictures and audio
+- **Anki decks** (`.apkg`, `.colpkg`, old and new formats):
+  - each Anki deck and sub-deck becomes its own deck, with Anki's new-cards-a-day setting and card order
+  - review progress (due dates, intervals, memory state), plus suspended, buried and flagged cards, if you export with scheduling
+  - tags (search with `tag:name`, cram by tag), leeches
+  - the card's own layout and styling, every picture, sound, video, custom fonts and background pictures
+  - math (`\(…\)` and `\[…\]`, drawn with MathJax), cloze (any field, with hints), image occlusion,
+    `furigana:`/`kanji:`/`kana:`, `hint:` and `type:` fields
+  - cards with their own scripts run in a sealed frame that can't reach the app
+  - importing the same deck again updates its cards and keeps your progress
 - **Deck files** (`.json`) in either shape:
   - multiple choice: `{"title": "…", "cards": [{"q": "…", "choices": ["…", "…", "…", "…"], "answer": 0, "explain": "…"}]}`
   - question and answer: `{"title": "…", "cards": [{"q": "…", "a": "…"}]}`
-- **Text** (`.txt`, `.csv`, Quizlet exports): one card per line, question and answer split by a tab, ` :: `, ` - ` or a comma
+- **Text** (`.txt`, `.csv`, Quizlet exports): one card per line, question and answer split by a tab, ` :: `, ` - ` or a comma.
+  Pick what each column holds (question, answer, explanation, tags, deck); Anki's text-export headers are read too.
+
+To go back to Anki, open a deck in the editor and tap **Export to Anki (.apkg)**: cards, progress, tags, flags, pictures,
+sound, video and styling go with it, and exporting again updates the same notes in Anki.
 
 The AI deck makers (from videos, notes or pictures) only work in the Claude version of the app, so they're hidden here.
 
