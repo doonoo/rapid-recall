@@ -39,7 +39,7 @@ assert n == 1, "font link not found"
 
 # Libraries: packed as inert text and started on first use (the app's loadLib understands "embedded:<name>")
 LIBS = {"jszip": "jszip/dist/jszip.min.js", "sql": "sql.js/dist/sql-asm.js",
-        "zstd": "fzstd/umd/index.js", "lame": "lamejs/lame.min.js"}
+        "zstd": "fzstd/umd/index.js", "lame": "lamejs/lame.min.js", "mathjax": "mathjax/es5/tex-svg-full.js"}
 blocks = []
 for name, rel in LIBS.items():
     s, n = re.subn(r'(\n    %s: )"https://[^"]+"' % name, r'\1"embedded:%s"' % name, s, count=1)

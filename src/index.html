@@ -469,8 +469,32 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
 
 /* Anki-formatted cards: the deck's own layout and CSS, on the app's background */
 .anki .card { background: transparent !important; color: var(--ink) !important; min-height: 0 !important; padding: 0 !important; margin: 0 !important; font-weight: 400; overflow-wrap: anywhere; }
-.anki img { display: none; }
+.anki img { max-width: 100%; height: auto; }
+.anki .cloze { font-weight: 700; color: var(--accent); }
+.anki details.hint summary { cursor: pointer; color: var(--accent); font-size: 15px; }
 .ahtml { border-top: 1px solid var(--line); padding-top: 10px; }
+.anki-frame { display: block; width: 100%; min-height: 40px; border: 0; background: transparent; }
+.qvid { display: block; max-width: 100%; max-height: 42vh; border-radius: 8px; background: #000; justify-self: center; }
+.vids { display: grid; gap: 8px; }
+.vids:empty { display: none; }
+/* Image occlusion: the picture with its masks laid over it */
+.io { position: relative; display: inline-block; max-width: 100%; justify-self: center; line-height: 0; }
+.io img { display: block; max-width: 100%; max-height: min(55vh, 520px); border-radius: 6px; }
+.io i { position: absolute; box-sizing: border-box; border: 2px solid #212121; }
+.io i.on { background: #ff8e8e; }
+.io i.off { background: #ffeba2; }
+.io i.shown { background: transparent; border: 3px solid var(--bad); }
+.io svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.io polygon { stroke: #212121; stroke-width: 2px; vector-effect: non-scaling-stroke; }
+.io polygon.on { fill: #ff8e8e; } .io polygon.off { fill: #ffeba2; } .io polygon.shown { fill: none; stroke: var(--bad); stroke-width: 3px; }
+/* Import: choose what each column of a text file holds */
+.map-cols { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; }
+.map-cols label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+.map-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; }
+.map-table { border-collapse: collapse; font-size: 13px; width: 100%; }
+.map-table td, .map-table th { border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; max-width: 220px; overflow-wrap: anywhere; }
+.map-table th { font: 600 12px var(--font-mono); color: var(--muted); }
+.badge.flag { color: #fff; border-color: transparent; }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 .no-ai .ai-only { display: none !important; }
@@ -542,6 +566,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
           <button id="ed-say" class="btn small" type="button" title="Reads the Spanish side of each card aloud">Read aloud in Spanish</button>
           <button id="ed-anki" class="btn small" type="button" title="Pick the same .apkg again to bring over Anki's layout, colors and audio, keeping your progress">Match Anki formatting + audio</button>
           <input id="ed-anki-in" type="file" accept=".apkg,.colpkg" class="hidden">
+          <button id="ed-export" class="btn small" type="button" title="Save this deck as an Anki package, with your progress, tags, pictures and sound">Export to Anki (.apkg)</button>
           <button id="ed-reverse" class="btn small" type="button" title="Adds an answer-to-question copy of every Q&amp;A card">Make reverse cards</button>
           <button id="ed-delete" class="btn small danger" type="button">Delete deck</button>
         </div>
@@ -571,8 +596,8 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
           </div>
         </details>
       </div>
-      <input id="c-search" type="search" placeholder="Search this deck's cards" aria-label="Search cards">
-      <label class="check"><input id="c-leech" type="checkbox"> Only show leeches and suspended cards</label>
+      <input id="c-search" type="search" placeholder="Search this deck's cards, or tag:name" aria-label="Search cards">
+      <label class="check"><input id="c-leech" type="checkbox"> Only show leeches, suspended and flagged cards</label>
       <span id="c-status" class="status" role="status" aria-live="polite"></span>
       <ul id="c-list" class="clist"></ul>
       <input id="pic-in" type="file" accept="image/*" class="hidden">
@@ -800,12 +825,19 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
       <div class="field">
         <label for="file-in">Anki deck (.apkg), deck file from Claude (.json), or text file (.txt, .csv)</label>
         <input id="file-in" type="file" accept=".apkg,.colpkg,.json,.txt,.csv,.tsv">
-        <span class="hint">In Anki desktop: File → Export → Anki Deck Package. Text, cloze cards, pictures and audio all come over.</span>
+        <span class="hint">In Anki desktop: File → Export → Anki Deck Package, and tick "Include scheduling information" to bring your progress. Sub-decks, tags, cloze and image occlusion cards, pictures, sound, video and math all come over. Importing the same deck again updates its cards and keeps your progress.</span>
       </div>
+      <label id="imp-prog-row" class="check hidden"><input id="imp-prog" type="checkbox" checked> Bring over my Anki progress: due dates, intervals, suspended, buried and flagged cards</label>
       <div class="field">
         <label for="pairs-in">Or type or paste cards, one per line</label>
         <textarea id="pairs-in" style="min-height:140px" placeholder="Port 22 :: SSH&#10;Port 443 :: HTTPS&#10;{{c1::OSPF}} is a link-state routing protocol"></textarea>
         <span class="hint">Split the question and answer with a tab, " :: ", " - " or a comma. Cloze lines like {{c1::OSPF}} work too. A Quizlet export (tab between term and definition) pastes straight in.</span>
+      </div>
+      <div id="imp-map" class="field hidden">
+        <span class="label">Columns</span>
+        <span class="hint">Pick what each column holds. A Deck column splits the cards into separate decks; a Tags column keeps tags (separate them with spaces).</span>
+        <div id="imp-map-cols" class="map-cols"></div>
+        <div class="map-wrap"><table id="imp-map-prev" class="map-table"></table></div>
       </div>
       <div class="row2">
         <div class="field">
@@ -815,8 +847,9 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
         <div class="field">
           <span class="label" id="lbl-newday">New cards per day</span>
           <div class="seg" role="group" aria-labelledby="lbl-newday" id="seg-newday">
+            <button type="button" data-v="-1" aria-pressed="true" title="Anki decks use their own setting; other files get 20">Deck's own</button>
             <button type="button" data-v="10" aria-pressed="false">10</button>
-            <button type="button" data-v="20" aria-pressed="true">20</button>
+            <button type="button" data-v="20" aria-pressed="false">20</button>
             <button type="button" data-v="30" aria-pressed="false">30</button>
             <button type="button" data-v="50" aria-pressed="false">50</button>
             <button type="button" data-v="0" aria-pressed="false">All</button>
@@ -868,6 +901,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
         <div id="d-q" class="qtext"></div>
         <button id="d-say" class="btn small hidden" type="button" style="justify-self:start">Hear it</button>
         <button id="d-play" class="btn small hidden" type="button" style="justify-self:start" title="Play this card's audio again (R)">&#9654; Play audio</button>
+        <div id="d-vid" class="vids"></div>
         <div id="d-choices" class="choices"></div>
         <form id="d-typeform" class="typeform hidden" autocomplete="off">
           <input id="d-type" type="text" placeholder="Type the answer" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Your answer">
@@ -878,8 +912,10 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
         <div id="d-flash" class="flash" aria-live="polite"></div>
         <div id="d-feedback" class="feedback bad hidden" aria-live="assertive">
           <span id="d-verdict" class="verdict">Missed</span>
-          <p><span class="muted">Answer:</span> <b id="d-answer"></b></p>
+          <p id="d-arow"><span class="muted">Answer:</span> <b id="d-answer"></b></p>
           <img id="d-aimg" class="aimg hidden" alt="Answer picture">
+          <div id="d-io" class="hidden" style="display:grid"></div>
+          <div id="d-avid" class="vids"></div>
           <p id="d-explain"></p>
           <div id="d-ahtml" class="ahtml hidden"></div>
           <div id="d-grades" class="grades hidden" aria-label="How well did you remember it?"></div>
@@ -1068,8 +1104,10 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     return Math.max(0, deck.newPerDay - used);
   }
   const dueCards = deck => {
-    const now = Date.now(), rev = deck.cards.filter(c => c.seen && !c.suspended && c.due <= now), left = newLeft(deck);
-    return left > 0 ? rev.concat(deck.cards.filter(c => !c.seen && !c.suspended).slice(0, left)) : rev;
+    // Buried cards (from Anki) sit out until tomorrow.
+    const now = Date.now(), live = c => !c.suspended && !(c.buriedUntil > now);
+    const rev = deck.cards.filter(c => c.seen && live(c) && c.due <= now), left = newLeft(deck);
+    return left > 0 ? rev.concat(deck.cards.filter(c => !c.seen && live(c)).slice(0, left)) : rev;
   };
   const startOfTomorrow = () => { const d = new Date(); d.setHours(24, 0, 0, 0); return +d; };
   const nextDue = deck => {
@@ -1107,7 +1145,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     if (!Filesystem || !Share) throw new Error("Saving files isn't available in this version of the app.");
     const b64 = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(",")[1]); r.onerror = () => rej(r.error); r.readAsDataURL(blob); });
     const w = await Filesystem.writeFile({ path: name, data: b64, directory: "CACHE" });
-    try { await Share.share({ title: name, files: [w.uri], dialogTitle: "Save your Rapid Recall backup" }); }
+    try { await Share.share({ title: name, files: [w.uri], dialogTitle: /\.apkg$/i.test(name) ? "Save your Anki deck" : "Save your Rapid Recall backup" }); }
     catch (e) { if (!/cancel/i.test(String(e && (e.message || e)))) throw new Error("Couldn't open the share menu."); throw new Error("Save cancelled."); }
   }
   // Offline storage on this device: decks, progress, pictures and audio live in IndexedDB (no 5 MB limit).
@@ -2269,6 +2307,9 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     return m === "mix" ? ["pick", "type"] : [m];
   }
   function pickMode(d, card) {
+    // Anki cards that ask you to type the answer are typed; image occlusion cards are flipped and graded.
+    if (card.flipOnly) return "flip";
+    if (card.typeIn && (card.a || "").length <= 60) return "type";
     let ms = modesOf(d).slice();
     const ans = card.a || (card.choices ? card.choices[card.answer] : "") || "";
     if (ms.length > 1 && ans.length > 40) { const short = ms.filter(m => m !== "type"); if (short.length) ms = short; }
@@ -2329,6 +2370,8 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     for (const [v, t] of [["random", "Random"], ["ordered", "In order (as added)"]]) orderSel.append(el("option", { value: v, text: t, selected: (d.order === "ordered" ? "ordered" : "random") === v }));
     const cramSel = el("select", { id: "cram-" + d.id });
     for (const [v, t] of [["all", "All cards"], ["new", "New cards only"], ["seen", "Cards I've studied"], ["missed", "Missed in the last 7 days"]]) cramSel.append(el("option", { value: v, text: t }));
+    if (d.cards.some(c => c.flag)) cramSel.append(el("option", { value: "flagged", text: "Flagged cards" }));
+    for (const t of [...new Set(d.cards.flatMap(c => c.tags || []))].sort().slice(0, 60)) cramSel.append(el("option", { value: "tag:" + t, text: "Tag: " + t }));
 
     const sub = due ? `${due} due` : total ? `Next ${fmtWhen(nextDue(d))}` : "Empty";
     const more = el("details", { class: "more", open: openMore.has(d.id), ontoggle: e => { if (e.currentTarget.open) openMore.add(d.id); else openMore.delete(d.id); } }, [
@@ -2667,7 +2710,8 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     zstd: "https://cdn.jsdelivr.net/npm/fzstd@0.1.1/umd/index.js",
     lame: "https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js",
     pdf: "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js",
-    pdfWorker: "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"
+    pdfWorker: "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js",
+    mathjax: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg-full.js"
   };
   function loadLib(src, ready) {
     if (ready()) return Promise.resolve();
@@ -2689,28 +2733,37 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     return (doc.body.textContent || "").replace(/[ \t ]+/g, " ").replace(/\s*\n\s*/g, " / ").replace(/^(\s*\/\s*)+|(\s*\/\s*)+$/g, "").trim();
   }
   // ---------- Anki formatting: each card's own HTML (cleaned) plus its note type's CSS, scoped to that card ----------
-  const OK_TAGS = new Set("B I U S EM STRONG SPAN DIV P BR HR FONT SUB SUP UL OL LI TABLE THEAD TBODY TR TD TH RUBY RT RP SMALL BIG H1 H2 H3 H4 H5 H6 BLOCKQUOTE CENTER PRE CODE MARK DEL INS".split(" "));
-  const DROP_TAGS = /^(SCRIPT|STYLE|IFRAME|OBJECT|EMBED|IMG|AUDIO|VIDEO|SOURCE|SVG|MATH|TEMPLATE|LINK|META|FORM|INPUT|BUTTON|TEXTAREA|SELECT|CANVAS|NOSCRIPT)$/;
-  const OK_ATTR = new Set(["class", "color", "face", "size", "dir", "lang", "align", "colspan", "rowspan"]);
-  function safeHtml(html) {
+  const OK_TAGS = new Set("B I U S EM STRONG SPAN DIV P BR HR FONT SUB SUP UL OL LI TABLE THEAD TBODY TR TD TH RUBY RB RT RP SMALL BIG H1 H2 H3 H4 H5 H6 BLOCKQUOTE CENTER PRE CODE MARK DEL INS IMG DETAILS SUMMARY".split(" "));
+  const DROP_TAGS = /^(SCRIPT|STYLE|IFRAME|OBJECT|EMBED|AUDIO|VIDEO|SOURCE|SVG|MATH|TEMPLATE|LINK|META|FORM|INPUT|BUTTON|TEXTAREA|SELECT|CANVAS|NOSCRIPT)$/;
+  const OK_ATTR = new Set(["class", "color", "face", "size", "dir", "lang", "align", "colspan", "rowspan", "alt", "width", "height", "title"]);
+  // Pictures may point at a saved file (asset:<id>), an inline picture, an https address, or (while importing) an Anki file name.
+  const hasScheme = v => /^\s*([a-z][\w+.-]*:|\/\/)/i.test(v);
+  const okSrc = v => /^\s*(asset:[\w-]+\s*$|data:image\/[\w+.-]+[;,]|https:\/\/)/i.test(v) || !hasScheme(v);
+  const absUrl = id => new URL(blobUrl(id), location.href).href;
+  function safeHtml(html, resolve) {
     const doc = new DOMParser().parseFromString(String(html || "").replace(/\[sound:[^\]]*\]/g, ""), "text/html");
     const walk = node => {
       for (const ch of [...node.childNodes]) {
         if (ch.nodeType === 3) continue;
-        if (ch.nodeType !== 1 || DROP_TAGS.test(ch.tagName)) { ch.remove(); continue; }
+        const tag = ch.nodeType === 1 ? ch.tagName.toUpperCase() : "";
+        if (!tag || DROP_TAGS.test(tag)) { ch.remove(); continue; }
         walk(ch);
-        if (!OK_TAGS.has(ch.tagName)) { ch.replaceWith(...ch.childNodes); continue; }
+        if (!OK_TAGS.has(tag)) { ch.replaceWith(...ch.childNodes); continue; }
         for (const at of [...ch.attributes]) {
           const n = at.name.toLowerCase();
+          if (n === "src" && tag === "IMG" && okSrc(at.value)) { const m = at.value.trim().match(/^asset:([\w-]+)$/); if (m && resolve) ch.setAttribute("src", absUrl(m[1])); continue; }
+          if (n === "open" && tag === "DETAILS") continue;
           if (OK_ATTR.has(n) || (n === "style" && !/url\s*\(|expression|behavior|@import|position\s*:\s*fixed/i.test(at.value))) continue;
           ch.removeAttribute(at.name);
         }
+        if (tag === "IMG" && !ch.hasAttribute("src")) ch.remove();
       }
     };
     walk(doc.body);
     return doc.body.innerHTML.replace(/^(\s|<br\s*\/?>)+|(\s|<br\s*\/?>)+$/gi, "").trim();
   }
-  const keepHtml = (h, max = 1500) => { const s = safeHtml(h); return /<[a-z]/i.test(s) && s.length <= max ? s : null; };
+  const keepHtml = (h, max = 30000) => { const s = safeHtml(h); return /<[a-z]/i.test(s) && s.length <= max ? s : null; };
+  const hasImg = h => /<img\s/i.test(String(h || ""));
   function protoString(bytes, field) {
     const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || []), p = { i: 0 };
     try {
@@ -2730,28 +2783,100 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
       x = x.trim().replace(/^(html|:root)\b\s*/i, "").replace(/^body\b/i, ".card");
       return scope + " " + (x || ".card");
     }).join(", ");
+    // Fonts and background pictures are kept when they point at the deck's own files (or https); they're saved with the deck.
+    const okBody = b => !/expression|behavior|-moz-binding|javascript:/i.test(b) && [...b.matchAll(/url\(\s*(['"]?)([^'")]*)\1\s*\)/gi)].every(m => /^\s*(asset:[\w-]+|https:\/\/|data:(image|font)\/)/i.test(m[2]) || !hasScheme(m[2]));
     const walk = list => {
       let out = "";
       for (const r of list) {
         if (r.media && r.cssRules) { const inner = walk(r.cssRules); if (inner) out += `@media ${r.media.mediaText} {\n${inner}}\n`; }
-        else if (r.selectorText && r.style) { const body = r.style.cssText; if (body && !/url\s*\(|expression|behavior|-moz-binding/i.test(body)) out += `${sel(r.selectorText)} { ${body} }\n`; }
+        else if (typeof CSSFontFaceRule !== "undefined" && r instanceof CSSFontFaceRule) { const body = r.style.cssText; if (body && okBody(body)) out += `@font-face { ${body} }\n`; }
+        else if (r.selectorText && r.style) { const body = r.style.cssText; if (body && okBody(body)) out += `${sel(r.selectorText)} { ${body} }\n`; }
       }
       return out;
     };
-    return walk(sheet.cssRules).slice(0, 20000);
+    return walk(sheet.cssRules).slice(0, 40000);
   }
+  const cssUrlNames = css => [...String(css || "").matchAll(/url\(\s*(['"]?)([^'")]+)\1\s*\)/gi)].map(m => m[2].trim()).filter(v => !hasScheme(v));
   // Builds the card like Anki does: a .card element (with nightMode in dark themes) inside its note type's scope.
   function ankiBox(html, nt) {
     const dark = /dark/.test(getComputedStyle(document.documentElement).colorScheme || "");
     const inner = el("div", { class: "card" + (dark ? " nightMode night_mode" : "") });
-    inner.innerHTML = safeHtml(html);
+    inner.innerHTML = safeHtml(html, true);
     return el("div", { class: "anki" + (nt ? " nt-" + String(nt).replace(/\W/g, "") : "") }, [inner]);
   }
+  const ankiCssText = deck => {
+    const src = deck.custom ? [...deck.sources].map(id => decks.get(id)).filter(Boolean) : [deck];
+    return src.map(d => Object.values(d.ankiCss || {}).join("\n")).join("\n");
+  };
   function useAnkiCss(deck) {
     let st = document.getElementById("anki-css");
     if (!st) { st = document.createElement("style"); st.id = "anki-css"; document.head.append(st); }
-    const src = deck.custom ? [...deck.sources].map(id => decks.get(id)).filter(Boolean) : [deck];
-    st.textContent = src.map(d => Object.values(d.ankiCss || {}).join("\n")).join("\n");
+    st.textContent = ankiCssText(deck).replace(/asset:([\w-]+)/g, (m, id) => absUrl(id));
+  }
+
+  // Cards whose Anki template runs its own scripts are shown in a sealed frame: the script runs, but can't reach the app.
+  window.addEventListener("message", e => {
+    const d = e.data; if (!d || typeof d.rrFrame !== "string") return;
+    const f = document.querySelector(`iframe[data-fid="${d.rrFrame}"]`);
+    if (f && e.source === f.contentWindow) f.style.height = Math.min(4000, Math.max(30, Number(d.h) || 0)) + "px";
+  });
+  const dataUrls = new Map();
+  async function frameUrl(id) {
+    if (!localMedia.has(id)) return absUrl(id); // a sealed frame can't open this page's blob: links, so local files go in whole
+    if (!dataUrls.has(id)) dataUrls.set(id, await new Promise(res => { const r = new FileReader(); r.onload = () => res(String(r.result)); r.onerror = () => res(""); localAssets.blob(id).then(b => b ? r.readAsDataURL(b) : res(""), () => res("")); }));
+    return dataUrls.get(id);
+  }
+  function scriptFrame(html, nt, deck) {
+    const fid = uid("f"), f = el("iframe", { class: "anki-frame", sandbox: "allow-scripts", title: "Card", "data-fid": fid, referrerpolicy: "no-referrer" });
+    (async () => {
+      let body = String(html || ""), css = deck ? ankiCssText(deck) : "";
+      const url = {};
+      for (const id of new Set([...(body + css).matchAll(/asset:([\w-]+)/g)].map(m => m[1]))) url[id] = await frameUrl(id);
+      const fix = s => s.replace(/asset:([\w-]+)/g, (m, id) => url[id] || m);
+      body = fix(body); css = fix(css).replace(/<\//g, "<\\/");
+      const cs = getComputedStyle(document.documentElement), dark = /dark/.test(cs.colorScheme || "");
+      f.srcdoc = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><style>html,body{margin:0;padding:0;background:transparent;color:${cs.getPropertyValue("--ink")};font:16px/1.5 system-ui,sans-serif;overflow:hidden}img{max-width:100%;height:auto}.cloze{font-weight:700;color:${cs.getPropertyValue("--accent")}}${css}.anki .card{background:transparent!important;color:inherit!important;min-height:0!important;margin:0!important}</style></head><body><div class="anki nt-${String(nt || "").replace(/\W/g, "")}"><div class="card${dark ? " nightMode night_mode" : ""}">${body}</div></div><script>(function(){var s=function(){parent.postMessage({rrFrame:${JSON.stringify(fid)},h:document.documentElement.scrollHeight},"*")};addEventListener("load",s);if(window.ResizeObserver)new ResizeObserver(s).observe(document.body);setTimeout(s,60);setTimeout(s,700)})();<\/script><\/body><\/html>`;
+    })();
+    return f;
+  }
+  const videoEl = (id, auto) => { const v = el("video", { class: "qvid", src: blobUrl(id), controls: true, playsinline: true, preload: "metadata" }); if (auto) v.autoplay = true; return v; };
+
+  // Math written for Anki (\( … \) and \[ … \]) is drawn with MathJax, loaded the first time a card needs it.
+  let mathReady = null;
+  async function typesetMath(node) {
+    if (!node || !/\\\(|\\\[/.test(node.textContent || "")) return;
+    try {
+      if (!mathReady) {
+        if (!(window.MathJax && window.MathJax.version)) window.MathJax = { tex: { inlineMath: [["\\(", "\\)"]], displayMath: [["\\[", "\\]"]] }, svg: { fontCache: "local" }, startup: { typeset: false }, options: { enableMenu: false } };
+        mathReady = loadLib(LIBS.mathjax, () => window.MathJax && window.MathJax.version).then(() => window.MathJax.startup.promise);
+      }
+      await mathReady;
+      if (node.isConnected) await window.MathJax.typesetPromise([node]);
+    } catch { mathReady = null; }
+  }
+
+  // Image occlusion: the picture with a mask over each hidden part. The card's own part is red on the front and
+  // outlined on the back; with "hide all", the other parts stay covered in yellow.
+  function ioBox(card, back) {
+    const io = card.io, wrap = el("div", { class: "io" }), im = el("img", { src: imgSrc(card.img), alt: "" });
+    wrap.append(im);
+    const px = io.shapes.some(s => [s.l, s.t, s.w, s.h, ...String(s.p || "").split(/[\s,]+/).map(Number)].some(v => v > 1));
+    const place = () => {
+      const W = px ? im.naturalWidth || 1 : 1, H = px ? im.naturalHeight || 1 : 1;
+      for (const s of io.shapes) {
+        const active = s.c === io.n;
+        if (!active && !s.oi) continue;
+        const cls = active ? (back ? "shown" : "on") : "off";
+        if (s.k === "polygon") {
+          const NS = "http://www.w3.org/2000/svg", sv = document.createElementNS(NS, "svg"), pg = document.createElementNS(NS, "polygon");
+          sv.setAttribute("viewBox", "0 0 100 100"); sv.setAttribute("preserveAspectRatio", "none");
+          pg.setAttribute("points", String(s.p).trim().split(/\s+/).map(xy => { const [x, y] = xy.split(",").map(Number); return `${x / W * 100},${y / H * 100}`; }).join(" "));
+          pg.setAttribute("class", cls); sv.append(pg); wrap.append(sv);
+        } else wrap.append(el("i", { class: cls, style: `left:${s.l / W * 100}%;top:${s.t / H * 100}%;width:${s.w / W * 100}%;height:${s.h / H * 100}%` + (s.k === "ellipse" ? ";border-radius:50%" : "") }));
+      }
+    };
+    if (px && !im.complete) im.addEventListener("load", place, { once: true }); else place();
+    return wrap;
   }
   const CLOZE = /\{\{c(\d+)::([\s\S]*?)(?:::([\s\S]*?))?\}\}/g;
   function clozeCards(raw) {
@@ -2826,7 +2951,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     } finally { e.target.value = ""; }
   });
 
-  async function readApkg(file, say) {
+  async function readApkg(file, say, opts = {}) {
     say("Opening the Anki file…");
     await loadLib(LIBS.jszip, () => window.JSZip);
     const zip = await JSZip.loadAsync(file);
@@ -2840,17 +2965,20 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     const SQL = await initSqlJs();
     const db = new SQL.Database(bytes);
     let cards = [];
-    try { cards = ankiCardsFromDb(db); }
+    try { cards = ankiCardsFromDb(db, opts); }
     finally { db.close(); }
-    return { cards, zip, css: cards.css || null };
+    return { cards, zip, css: cards.css || null, decks: cards.decks || {} };
   }
   // ---------- Anki card templates: build each card the way Anki shows it ----------
-  // Fills {{Field}}, {{#Field}}...{{/Field}}, {{^Field}}...{{/Field}}, {{FrontSide}}; skips type:, tts: and hint: fields.
-  function renderTpl(tpl, fields, frontHtml) {
+  // Fills {{Field}}, {{#Field}}...{{/Field}}, {{^Field}}...{{/Field}} and {{FrontSide}}, and runs Anki's filters:
+  // cloze, cloze-only, type, hint, text, furigana, kanji, kana (tts is skipped). ctx.text gives plain text for the
+  // question and answer; ctx.cloze is the cloze number this card asks about; ctx.back is the answer side.
+  function renderTpl(tpl, fields, frontHtml, ctx = {}) {
     let t = String(tpl || "");
     for (let i = 0; i < 6; i++) {
       const next = t.replace(/\{\{([#^])\s*([^}]+?)\s*\}\}([\s\S]*?)\{\{\/\s*\2\s*\}\}/g, (m, kind, name, inner) => {
-        const has = !!String(fields[name] || "").replace(/<[^>]*>/g, "").trim();
+        // Anki's rule: a field is empty only if it holds nothing but spaces, <br> and <div> tags (a lone picture counts).
+        const has = !/^(?:\s|<\/?(?:br|div)\s*\/?>|&nbsp;)*$/i.test(String(fields[name.split(":").pop().trim()] || ""));
         return (kind === "#") === has ? inner : "";
       });
       if (next === t) break;
@@ -2859,27 +2987,53 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     return t.replace(/\{\{([^}]+)\}\}/g, (m, key) => {
       key = key.trim();
       if (key === "FrontSide") return frontHtml || "";
-      const parts = key.split(":"), name = parts.pop().trim(), filters = parts.map(x => x.trim().toLowerCase());
-      if (filters.some(f => f === "type" || f === "hint" || f.startsWith("tts"))) return "";
-      return fields[name] != null ? fields[name] : "";
+      const parts = key.split(":"), name = parts.pop().trim();
+      return runFilters(fields[name] != null ? String(fields[name]) : "", parts.map(x => x.trim().toLowerCase()), name, ctx);
     });
   }
-  // Field names a template shows, in order ({{Field}} or {{filter:Field}}; not sections, FrontSide or type:/tts:/hint:).
-  function tplFields(tpl) {
+  const FURI = / ?([^ >]+?)\[(.+?)\]/g;
+  const kanjiOf = s => String(s).replace(FURI, "$1"), kanaOf = s => String(s).replace(FURI, "$2");
+  function runFilters(v, filters, name, ctx) {
+    for (const fl of filters.slice().reverse()) {
+      if (fl === "text") v = cleanField(v);
+      else if (fl.startsWith("tts")) v = "";
+      else if (fl === "furigana") v = ctx.text ? (kanjiOf(v) === kanaOf(v) ? v : `${kanjiOf(v)} (${kanaOf(v)})`) : String(v).replace(FURI, "<ruby><rb>$1</rb><rt>$2</rt></ruby>");
+      else if (fl === "kanji") v = kanjiOf(v);
+      else if (fl === "kana") v = kanaOf(v);
+      else if (fl === "hint") v = ctx.text || !cleanField(v) ? "" : `<details class="hint"><summary>Show ${name.replace(/[<>&"]/g, "")}</summary>${v}</details>`;
+      else if (fl === "type") { ctx.typeField = ctx.typeField || name; v = ""; }
+      else if (fl === "cloze" || fl === "cloze-only") v = renderCloze(v, ctx, fl === "cloze-only");
+    }
+    return v;
+  }
+  function renderCloze(v, ctx, only) {
+    const n = String(ctx.cloze || 0), found = [];
+    const r = String(v).replace(CLOZE, (m, k, ans, hint) => {
+      if (k !== n) return only ? "" : ans;
+      found.push(ans);
+      if (only || ctx.back) return ctx.text || only ? ans : `<span class="cloze">${ans}</span>`;
+      const h = `[${hint || "…"}]`;
+      return ctx.text ? h : `<span class="cloze">${h}</span>`;
+    });
+    ctx.clozeAns = (ctx.clozeAns || []).concat(found);
+    return only ? found.join(", ") : r;
+  }
+  // The fields a template shows, in order, with their filters.
+  function tplRefs(tpl) {
     const out = [];
     for (const [, key] of String(tpl || "").matchAll(/\{\{(?![#^\/])([^}]+)\}\}/g)) {
-      const parts = key.split(":"), name = parts.pop().trim(), filters = parts.map(x => x.trim().toLowerCase());
-      if (name === "FrontSide" || filters.some(x => x === "type" || x === "hint" || x.startsWith("tts"))) continue;
-      if (!out.includes(name)) out.push(name);
+      const parts = key.split(":"), name = parts.pop().trim();
+      if (name === "FrontSide" || out.some(r => r.name === name)) continue;
+      out.push({ name, filters: parts.map(x => x.trim().toLowerCase()) });
     }
     return out;
   }
   // Answer HTML to lines of plain text: the first line becomes the answer, the rest the explanation.
   function ankiLines(html) {
-    const s = String(html || "").replace(/<(script|style)[\s\S]*?<\/\1>/gi, "").replace(/\[sound:[^\]]*\]/g, "")
+    const s = String(html || "").replace(/<(script|style)[\s\S]*?<\/\1>/gi, "").replace(/<details[\s\S]*?<\/details>/gi, "").replace(/\[sound:[^\]]*\]/g, "")
       .replace(/<br\s*\/?>|<hr[^>]*>|<\/(div|p|li|tr|h[1-6])>/gi, "\n");
     const text = new DOMParser().parseFromString(s, "text/html").body.textContent || "";
-    return text.split("\n").map(l => l.replace(/[ \t ]+/g, " ").trim()).filter(Boolean);
+    return text.split("\n").map(l => l.replace(/[ \t ]+/g, " ").trim()).filter(Boolean);
   }
   // Newer Anki stores each template's front and back in a small protobuf (fields 1 and 2).
   function parseTemplateConfig(bytes) {
@@ -2890,6 +3044,18 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
       else skipField(b, p, w);
     }
     return out;
+  }
+  // One field of a protobuf message: a number (wire type 0) or its bytes (wire type 2).
+  function protoField(bytes, field, wire) {
+    const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || []), p = { i: 0 };
+    try {
+      while (p.i < b.length) {
+        const tag = readVarint(b, p), f = Math.floor(tag / 8), w = tag & 7;
+        if (f === field && w === wire) { if (w === 0) return readVarint(b, p); const l = readVarint(b, p); return b.subarray(p.i, p.i + l); }
+        skipField(b, p, w);
+      }
+    } catch {}
+    return null;
   }
   function ankiModels(rows, tables) {
     const models = {};
@@ -2905,38 +3071,127 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     for (const m of Object.values(models)) m.cloze = m.cloze || m.tmpls.some(t => t && /\{\{\s*cloze:/i.test(t.q));
     return models;
   }
-  // One entry per Anki card (so a note with forward and reverse templates gives two cards).
-  function ankiCardsFromDb(db) {
+  // Each Anki deck's full name ("Parent::Child") and its new-cards-a-day setting.
+  function ankiDecks(rows, tables) {
+    const out = {};
+    if (tables.has("deck_config")) {
+      const perDay = {};
+      for (const [id, cfg] of rows("SELECT id, config FROM deck_config")) perDay[id] = protoField(cfg, 9, 0);
+      for (const [id, name, kind] of rows("SELECT id, name, kind FROM decks")) {
+        const normal = protoField(kind, 1, 2), cid = normal ? protoField(normal, 1, 0) : null;
+        out[id] = { name: String(name).split("\x1f").join("::"), newPerDay: cid != null ? perDay[cid] : null };
+      }
+    } else {
+      let dk = {}, dc = {};
+      try { const r = rows("SELECT decks, dconf FROM col")[0] || []; dk = JSON.parse(r[0] || "{}"); dc = JSON.parse(r[1] || "{}"); } catch {}
+      for (const [id, d] of Object.entries(dk)) { const c = dc[d.conf] && dc[d.conf].new; out[id] = { name: String(d.name || "Imported"), newPerDay: c ? c.perDay : null, random: !!c && c.order === 0 }; }
+    }
+    return out;
+  }
+  // Anki's schedule for one card, in this app's terms. New cards keep their place in line.
+  function ankiProgress([type, queue, due, ivl, factor, reps, lapses, flags, data], crt, now) {
+    type = Number(type); queue = Number(queue); due = Number(due); ivl = Number(ivl); factor = Number(factor); reps = Number(reps) || 0; lapses = Number(lapses) || 0;
+    const c = {};
+    if (queue === -1) c.suspended = true;
+    if (queue === -2 || queue === -3) c.buriedUntil = startOfTomorrow();
+    if (Number(flags) & 7) c.flag = Number(flags) & 7;
+    if (type === 0) return { c, pos: due };
+    let mem = {}; try { mem = JSON.parse(data || "{}") || {}; } catch {}
+    // Learning cards in Anki store a time in seconds; everything else is a day number counted from the collection's start.
+    const dueMs = queue === 1 || due > 1e9 ? due * 1000 : (crt + due * 86400) * 1000;
+    const days = type === 2 ? Math.max(1, ivl) : 0;
+    const stab = Number(mem.s) > 0 ? Number(mem.s) : type === 2 ? days : 0.3;
+    const diff = Number(mem.d) > 0 ? clampD(Number(mem.d)) : clampD(5 + (2500 - (factor || 2500)) / 200);
+    Object.assign(c, { seen: true, due: dueMs, stab, diff, last: type === 2 ? dueMs - days * DAY : now, reps, lapses, right: Math.max(0, reps - lapses), wrong: lapses, box: type === 2 ? boxFromStab(stab) : type === 3 ? 0 : 1 });
+    return { c, pos: 0 };
+  }
+  const isVideo = n => /\.(mp4|webm|mov|m4v|mkv|ogv|avi|mpe?g)$/i.test(n);
+  const answerPart = (back, front) => { const hr = back.search(/<hr[^>]*id\s*=\s*["']?answer/i); return hr >= 0 ? back.slice(back.indexOf(">", hr) + 1) : front && back.includes(front) ? back.replace(front, "") : back; };
+  // Image occlusion notes: shapes like {{c1::image-occlusion:rect:left=.1:top=.2:width=.3:height=.1:oi=1}}.
+  function ioCard(m, f, ioField, n) {
+    const shapes = [];
+    for (const mm of String(f[ioField]).matchAll(/\{\{c(\d+)::image-occlusion:([^}]*?)\}\}/g)) {
+      const [kind, ...kv] = mm[2].split(":"), s = { c: Number(mm[1]), kind };
+      for (const p of kv) { const i = p.indexOf("="); if (i > 0) s[p.slice(0, i)] = p.slice(i + 1); }
+      shapes.push(s);
+    }
+    if (!shapes.some(s => s.c === n)) return [];
+    const imgField = m.fields.find(k => k !== ioField && firstImg(f[k])), img = imgField ? firstImg(f[imgField]) : null;
+    if (!img) return [];
+    const hdr = m.fields.find(k => /header/i.test(k)), rest = m.fields.filter(k => k !== ioField && k !== imgField && k !== hdr).map(k => cleanField(f[k])).filter(Boolean);
+    const label = shapes.filter(s => s.c === n && s.text).map(s => s.text).join(", ");
+    return [{ q: (hdr && cleanField(f[hdr])) || "Name the highlighted part", a: label || `Hidden part ${n}`, explain: rest.join(" · "), img, flipOnly: true,
+      io: { n, shapes: shapes.filter(s => s.kind !== "text").map(s => ({ c: s.c, k: s.kind, l: +s.left || 0, t: +s.top || 0, w: +s.width || 0, h: +s.height || 0, p: s.points || "", oi: s.oi === "1" })) } }];
+  }
+  // One Anki card: its question and answer text, its look (HTML), pictures, sound and video.
+  function cardFromTemplate(m, mid, vals, ord) {
+    const t = m.cloze ? m.tmpls[0] : m.tmpls[ord]; if (!t) return [];
+    const f = {}; m.fields.forEach((k, i) => { f[k] = vals[i] || ""; });
+    const n = m.cloze ? ord + 1 : 0;
+    const ioField = m.cloze && m.fields.find(k => /image-occlusion:/.test(f[k]));
+    if (ioField) return ioCard(m, f, ioField, n);
+    const cF = { cloze: n }, cB = { cloze: n, back: true };
+    const front = renderTpl(t.q, f, "", cF), back = answerPart(renderTpl(t.a, f, front, cB), front);
+    const frontT = renderTpl(t.q, f, "", { cloze: n, text: true }), backT = answerPart(renderTpl(t.a, f, frontT, { cloze: n, back: true, text: true }), frontT);
+    const hrAt = String(t.a || "").search(/<hr[^>]*id\s*=\s*["']?answer/i), refsQ = tplRefs(t.q);
+    const refsA = tplRefs(hrAt >= 0 ? String(t.a).slice(hrAt) : t.a).filter(r => !refsQ.some(x => x.name === r.name));
+    const plain = r => !r.filters.some(x => x === "type" || x === "hint" || x.startsWith("tts") || x.startsWith("cloze"));
+    const txt = r => cleanField(runFilters(f[r.name] || "", r.filters, r.name, { cloze: n, text: true }));
+    const filled = r => !!cleanField(f[r.name]);
+    let q, lines;
+    if (m.cloze) {
+      if (!cF.clozeAns || !cF.clozeAns.length) return [];
+      q = refsQ.filter(r => r.filters.includes("cloze")).map(r => cleanField(renderTpl(`{{cloze:${r.name}}}`, f, "", { cloze: n, text: true }))).filter(Boolean).join(" / ") || cleanField(frontT);
+      lines = [cF.clozeAns.map(cleanField).join(", "), ...refsA.filter(plain).filter(filled).map(txt)];
+    } else {
+      // Templates often wrap fields in labels and headers ("Question", "Answer", a section badge), so read the fields
+      // themselves: the main front field is the question, the first back-only field with text is the answer.
+      const qr = refsQ.filter(plain).filter(filled), ar = refsA.filter(plain).filter(filled);
+      const main = qr.length > 1 ? qr.slice().sort((x, y) => m.fields.indexOf(x.name) - m.fields.indexOf(y.name))[0] : null;
+      q = main ? txt(main) : cleanField(frontT);
+      lines = ar.length ? [...ankiLines(runFilters(f[ar[0].name], ar[0].filters, ar[0].name, { cloze: n, text: true })), ...ar.slice(1).map(txt)] : ankiLines(backT);
+      // A "type the answer" field is the answer to check against.
+      const typed = cF.typeField && cleanField(f[cF.typeField]);
+      if (typed) lines = [typed, ...lines.filter(l => l !== typed)];
+    }
+    lines = lines.filter(Boolean);
+    const img = firstImg(front), aimg = firstImg(back);
+    const fs = soundsIn(front), bs = soundsIn(back).filter(x => !fs.includes(x));
+    const list = a => a.length ? a : null;
+    const snd = list(fs.filter(x => !isVideo(x))), asnd = list(bs.filter(x => !isVideo(x))), vid = list(fs.filter(isVideo)), avid = list(bs.filter(isVideo));
+    if (!lines.length) { if (q && aimg) return [{ q: IMG_Q, a: q, img: aimg, asnd }]; if (q && asnd) return [{ q: SND_Q, a: q, snd: asnd }]; return []; }
+    const c = { q: q || (img || vid || !snd ? IMG_Q : SND_Q), a: lines[0], explain: lines.slice(1).join(" · "), img, aimg, snd, asnd, vid, avid,
+      html: !q && snd && !img ? null : keepHtml(front), ahtml: keepHtml(back), nt: String(mid) };
+    if (cF.typeField) c.typeIn = true;
+    // Templates with their own scripts keep their full HTML, to run in a sealed frame.
+    if (/<script/i.test(String(t.q) + t.a)) c.raw = { q: String(front).slice(0, 60000), a: String(back).slice(0, 60000) };
+    return [c];
+  }
+  // One entry per Anki card (so a note with forward and reverse templates gives two cards), with its deck, tags,
+  // note ID (to update it on a later import) and, if wanted, its schedule.
+  function ankiCardsFromDb(db, opts = {}) {
     const rows = sql => { const r = db.exec(sql); return r.length ? r[0].values : []; };
     const tables = new Set(rows("SELECT name FROM sqlite_master WHERE type='table'").map(r => r[0]));
-    const models = ankiModels(rows, tables);
-    const cardRows = tables.has("cards") ? rows("SELECT n.id, n.mid, n.flds, c.ord FROM cards c JOIN notes n ON c.nid = n.id ORDER BY c.ord, n.id") : [];
-    if (!cardRows.length) return rows("SELECT flds FROM notes").flatMap(r => noteToCards(String(r[0])));
-    const out = [], clozeDone = new Set(), usedMids = new Set();
-    for (const [nid, mid, flds, ord] of cardRows) {
-      const m = models[mid], vals = String(flds).split("\x1f");
-      if (!m || !m.tmpls.length || m.cloze) { if (!clozeDone.has(nid)) { clozeDone.add(nid); out.push(...noteToCards(String(flds))); } continue; }
-      const t = m.tmpls[ord]; if (!t) continue;
-      const f = {}; m.fields.forEach((n, i) => { f[n] = vals[i] || ""; });
-      const front = renderTpl(t.q, f, "");
-      let back = renderTpl(t.a, f, front);
-      const hr = back.search(/<hr[^>]*id\s*=\s*["']?answer/i);
-      if (hr >= 0) back = back.slice(back.indexOf(">", hr) + 1); else if (front && back.includes(front)) back = back.replace(front, "");
-      // Templates often wrap fields in labels and headers ("Question", "Answer", a section badge). Read the fields
-      // themselves: the main front field is the question, the first back-only field with text is the answer.
-      const fq = tplFields(t.q), ahr = String(t.a || "").search(/<hr[^>]*id\s*=\s*["']?answer/i);
-      const fa = tplFields(ahr >= 0 ? String(t.a).slice(ahr) : t.a).filter(n => !fq.includes(n));
-      const hasText = n => !!cleanField(f[n]), fqT = fq.filter(hasText), faT = fa.filter(hasText);
-      const mainQ = fqT.length > 1 ? fqT.slice().sort((x, y) => m.fields.indexOf(x) - m.fields.indexOf(y))[0] : null;
-      const q = mainQ ? cleanField(f[mainQ]) : cleanField(front), img = firstImg(front), aimg = firstImg(back);
-      const lines = faT.length ? [...ankiLines(f[faT[0]]), ...faT.slice(1).map(n => cleanField(f[n]))] : ankiLines(back);
-      const fs = soundsIn(front), bs = soundsIn(back).filter(x => !fs.includes(x)), snd = fs.length ? fs : null, asnd = bs.length ? bs : null;
-      if (!lines.length) { if (q && aimg) out.push({ q: IMG_Q, a: q, img: aimg, asnd }); else if (q && asnd) out.push({ q: SND_Q, a: q, snd: asnd }); continue; }
-      out.push({ q: q || (img || !snd ? IMG_Q : SND_Q), a: lines[0], explain: lines.slice(1).join(" · "), img, aimg, snd, asnd, html: !q && snd && !img ? null : keepHtml(front), ahtml: keepHtml(back), nt: String(mid) });
-      usedMids.add(mid);
+    const models = ankiModels(rows, tables), deckInfo = ankiDecks(rows, tables);
+    const crt = Number((rows("SELECT crt FROM col")[0] || [0])[0]) || 0, now = Date.now();
+    const cardRows = tables.has("cards") ? rows("SELECT n.id, n.mid, n.flds, c.ord, n.guid, n.tags, c.did, c.odid, c.type, c.queue, c.due, c.ivl, c.factor, c.reps, c.lapses, c.flags, c.data FROM cards c JOIN notes n ON c.nid = n.id ORDER BY c.did, c.type, c.due, n.id, c.ord") : [];
+    if (!cardRows.length) { const o = rows("SELECT flds FROM notes").flatMap(r => noteToCards(String(r[0]))); o.decks = deckInfo; return o; }
+    const out = [], usedMids = new Set();
+    for (const [nid, mid, flds, ord, guid, tagStr, did, odid, ...sched] of cardRows) {
+      const m = models[mid], home = Number(odid) ? odid : did, tags = String(tagStr || "").trim().split(/\s+/).filter(Boolean);
+      const made = !m || !m.tmpls.length ? noteToCards(String(flds)).slice(0, 1) : cardFromTemplate(m, mid, String(flds).split("\x1f"), Number(ord));
+      const prog = opts.progress === false ? { c: {}, pos: 0 } : ankiProgress(sched, crt, now);
+      for (const c of made) {
+        Object.assign(c, { guid: String(guid), ord: Number(ord), deckPath: (deckInfo[home] || {}).name || "Imported", pos: prog.pos }, prog.c);
+        if (tags.length) c.tags = tags;
+        if (tags.some(x => x.toLowerCase() === "leech")) c.leech = true;
+        out.push(c);
+        if (c.nt) usedMids.add(mid);
+      }
     }
     out.css = {};
     for (const mid of usedMids) { const c = scopeCss(models[mid] && models[mid].css, ".anki.nt-" + String(mid).replace(/\W/g, "")); if (c) out.css[mid] = c; }
+    out.decks = deckInfo;
     return out;
   }
 
@@ -2956,7 +3211,21 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     }
     return out;
   }
-  function freshFlash(c) { return { id: uid("c"), q: c.q.slice(0, 500), a: c.a.slice(0, 300), explain: c.explain || "", t: null, img: c.img || null, aimg: c.aimg || null, snd: c.snd || null, asnd: c.asnd || null, html: c.html || null, ahtml: c.ahtml || null, nt: c.nt || null, big: !!c.big, lang: c.lang || null, say: c.say || null, listen: !!c.listen, box: 0, due: 0, seen: false, right: 0, wrong: 0 }; }
+  const QMAX = 5000, AMAX = 2000, PART = 1000, DECK_SEP = " › ";
+  // Extra things a card can carry over from Anki: its look and media, tags, flag, note ID, and (when imported) its schedule.
+  const CARRY = ["vid", "avid", "tags", "flag", "guid", "ord", "typeIn", "flipOnly", "raw", "io", "suspended", "buriedUntil", "leech", "seen", "due", "stab", "diff", "last", "reps", "lapses", "right", "wrong", "box"];
+  function freshFlash(c) {
+    const card = { id: uid("c"), q: c.q.slice(0, QMAX), a: c.a.slice(0, AMAX), explain: c.explain || "", t: null, img: c.img || null, aimg: c.aimg || null, snd: c.snd || null, asnd: c.asnd || null, html: c.html || null, ahtml: c.ahtml || null, nt: c.nt || null, big: !!c.big, lang: c.lang || null, say: c.say || null, listen: !!c.listen, box: 0, due: 0, seen: false, right: 0, wrong: 0 };
+    for (const k of CARRY) if (c[k] != null && c[k] !== false && !(Array.isArray(c[k]) && !c[k].length)) card[k] = c[k];
+    return card;
+  }
+  // Importing a deck again: the card keeps its progress and takes the new text, look, media and tags.
+  const CONTENT = ["explain", "img", "aimg", "snd", "asnd", "vid", "avid", "html", "ahtml", "nt", "tags", "typeIn", "flipOnly", "raw", "io", "flag"];
+  function updateCard(old, c) {
+    old.q = c.q.slice(0, QMAX); old.a = c.a.slice(0, AMAX);
+    for (const k of CONTENT) { if (c[k] != null && !(Array.isArray(c[k]) && !c[k].length)) old[k] = c[k]; else delete old[k]; }
+    if (!old.seen && c.seen) for (const k of ["seen", "due", "stab", "diff", "last", "reps", "lapses", "right", "wrong", "box"]) old[k] = c[k];
+  }
   // Wrong choices for a flashcard: other cards' answers from the same deck, closest in length first.
   function flashChoices(deck, card) {
     // Look-alike wrong answers: same part of speech (from the question's tag) and same shape ("to ..." verbs), then closest length.
@@ -2964,19 +3233,111 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     const tag = c => { const m = String(c.q).split(" / ")[0].match(POS_TAIL); return m ? m[1].toLowerCase() : ""; };
     const t = tag(card), verb = /^to /i.test(card.a);
     const score = c => (t && tag(c) !== t ? 1000 : 0) + (/^to /i.test(c.a) !== verb ? 500 : 0) + Math.abs(c.a.length - L);
-    const pool = shuffle(deck.cards.filter(c => c.a && c.a !== card.a)).slice(0, 200).sort((x, y) => score(x) - score(y));
+    const pool = shuffle(deck.cards.filter(c => c.a && c.a !== card.a && !c.flipOnly)).slice(0, 200).sort((x, y) => score(x) - score(y));
     for (const c of pool) { if (!picks.includes(c.a)) picks.push(c.a); if (picks.length === 3) break; }
     return [card.a, ...picks];
   }
-  form.newDay = 20;
+
+  // ---------- Text and CSV files: pick what each column holds ----------
+  // Reads Anki's text-export headers too (#separator:, #columns:, #tags column:, #deck column:).
+  function csvRows(text, sep) {
+    const rows = []; let row = [], f = "", q = false;
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      if (q) { if (ch === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += ch; continue; }
+      if (ch === '"' && f === "") { q = true; continue; }
+      if (text.startsWith(sep, i)) { row.push(f); f = ""; i += sep.length - 1; continue; }
+      if (ch === "\n" || ch === "\r") { if (ch === "\r" && text[i + 1] === "\n") i++; row.push(f); rows.push(row); row = []; f = ""; continue; }
+      f += ch;
+    }
+    if (f || row.length) { row.push(f); rows.push(row); }
+    return rows;
+  }
+  const SEP_NAMES = { tab: "\t", comma: ",", semicolon: ";", space: " ", pipe: "|", colon: ":" };
+  function parseTable(text) {
+    const lines = String(text || "").replace(/^﻿/, "").split(/\r?\n/), head = {};
+    for (const l of lines) { const m = l.match(/^#([a-z ]+):(.*)$/i); if (m) head[m[1].trim().toLowerCase()] = m[2].trim(); }
+    const body = lines.filter(l => !l.startsWith("#")), plain = body.filter(l => l.trim() && !/\{\{c\d+::/.test(l));
+    let sep = head.separator ? SEP_NAMES[head.separator.toLowerCase()] || head.separator : null;
+    if (!sep) sep = ["\t", " :: ", " | ", " - ", ";", ","].find(s => plain.filter(l => l.includes(s)).length >= Math.max(1, plain.length * 0.6)) || "\t";
+    const rows = (sep.length > 1 ? body.map(l => { const i = l.indexOf(sep); return i < 1 ? [l] : [l.slice(0, i), l.slice(i + sep.length)]; }) : csvRows(body.join("\n"), sep))
+      .filter(r => r.some(x => String(x).trim()));
+    const cols = Math.min(12, Math.max(0, ...rows.map(r => r.length)));
+    const names = head.columns ? head.columns.split(sep.length > 1 ? "\t" : sep).map(x => x.trim()) : null;
+    return { rows, cols, names, tagsCol: Number(head["tags column"]) || 0, deckCol: Number(head["deck column"]) || 0 };
+  }
+  const COL_ROLES = [["skip", "Skip"], ["q", "Question"], ["a", "Answer"], ["explain", "Explanation"], ["tags", "Tags"], ["deck", "Deck"]];
+  function defaultRoles(t) {
+    const roles = Array(t.cols).fill("skip");
+    (t.names || []).forEach((n, i) => { if (i < t.cols) roles[i] = /front|question|term|word|prompt|text/i.test(n) ? "q" : /back|answer|definition|meaning/i.test(n) ? "a" : /tag/i.test(n) ? "tags" : /deck/i.test(n) ? "deck" : /extra|explan|note|example/i.test(n) ? "explain" : "skip"; });
+    if (t.tagsCol > 0 && t.tagsCol <= t.cols) roles[t.tagsCol - 1] = "tags";
+    if (t.deckCol > 0 && t.deckCol <= t.cols) roles[t.deckCol - 1] = "deck";
+    if (!roles.includes("q")) { const i = roles.indexOf("skip"); if (i >= 0) roles[i] = "q"; }
+    if (!roles.includes("a")) { const i = roles.indexOf("skip"); if (i >= 0) roles[i] = "a"; }
+    return roles;
+  }
+  let impMap = null, impFileText = "";
+  const unq = s => String(s).trim().replace(/^"([\s\S]*)"$/, "$1").replace(/""/g, '"');
+  function tableCards(text) {
+    const t = parseTable(text), roles = impMap && impMap.length === t.cols ? impMap : defaultRoles(t), out = [];
+    for (const r of t.rows) {
+      const get = role => roles.map((x, i) => x === role && r[i] != null && String(r[i]).trim() ? String(r[i]) : null).filter(v => v != null);
+      const qRaw = get("q").join(" "), extra = { explain: get("explain").map(cleanField).filter(Boolean).join(" · ") };
+      const tags = get("tags").join(" ").split(/\s+/).filter(Boolean), deck = get("deck")[0];
+      if (tags.length) extra.tags = tags;
+      if (deck) extra.deckPath = cleanField(deck);
+      if (/\{\{c\d+::/.test(qRaw)) { out.push(...clozeCards(qRaw).map(c => ({ ...c, ...extra }))); continue; }
+      const q = cleanField(unq(qRaw)), a = cleanField(unq(get("a").join(" / ")));
+      if (q && a) out.push({ q, a, ...extra });
+    }
+    return out;
+  }
+  function renderMap() {
+    const box = $("#imp-map"), f = $("#file-in").files[0], anki = !!f && /\.(apkg|colpkg)$/i.test(f.name);
+    $("#imp-prog-row").classList.toggle("hidden", !anki);
+    const src = f ? (/\.json$/i.test(f.name) || anki ? "" : impFileText) : $("#pairs-in").value;
+    const t = src && src.trim() ? parseTable(src) : null;
+    if (!t || t.cols < 2) { box.classList.add("hidden"); return; }
+    if (!impMap || impMap.length !== t.cols) impMap = defaultRoles(t);
+    const cols = $("#imp-map-cols"); cols.textContent = "";
+    impMap.forEach((role, i) => {
+      const sel = el("select", { class: "sel", onchange: e => { impMap[i] = e.target.value; renderMap(); } });
+      for (const [v, label] of COL_ROLES) sel.append(el("option", { value: v, text: label, selected: v === role }));
+      cols.append(el("label", {}, [(t.names && t.names[i]) || `Column ${i + 1}`, sel]));
+    });
+    const prev = $("#imp-map-prev"); prev.textContent = "";
+    prev.append(el("tr", {}, impMap.map(r => el("th", { text: (COL_ROLES.find(x => x[0] === r) || [, ""])[1] }))));
+    for (const r of t.rows.slice(0, 3)) prev.append(el("tr", {}, impMap.map((_, i) => el("td", { text: cleanField(r[i] || "").slice(0, 80) }))));
+    box.classList.remove("hidden");
+  }
+  $("#file-in").addEventListener("change", async () => {
+    impMap = null; impFileText = "";
+    const f = $("#file-in").files[0];
+    if (f && !/\.(apkg|colpkg|json)$/i.test(f.name)) { try { impFileText = await f.text(); } catch {} }
+    renderMap();
+  });
+  $("#pairs-in").addEventListener("input", () => { clearTimeout(renderMap.t); renderMap.t = setTimeout(renderMap, 250); });
+
+  // Deck names from Anki's deck paths. With a name typed in, it replaces the part every deck shares.
+  function deckTitles(paths, name) {
+    const parts = paths.map(p => String(p).split("::"));
+    let k = 0; while (parts.length > 1 && parts.every(s => s.length > k + 1 && s[k] === parts[0][k])) k++;
+    const out = {};
+    paths.forEach((p, i) => { const rest = parts[i].slice(k); out[p] = name ? (paths.length > 1 ? [name, ...rest] : [name]).join(DECK_SEP) : parts[i].join(DECK_SEP); });
+    return out;
+  }
+  form.newDay = -1;
   wireSeg("#seg-newday", "newDay");
   async function runImport() {
     const st = $("#imp-status"), btn = $("#btn-imp"), say = t => { st.className = "status work"; st.textContent = t; };
     const file = $("#file-in").files[0];
-    let cards = [], apkgZip = null, ankiCss = null, name = $("#imp-title").value.trim();
+    let cards = [], apkgZip = null, ankiCss = null, deckInfo = {}, name = $("#imp-title").value.trim(), isAnki = false;
     btn.disabled = true;
     try {
-      if (file && /\.(apkg|colpkg)$/i.test(file.name)) { const pk = await readApkg(file, say); cards = pk.cards; apkgZip = pk.zip; ankiCss = pk.css; name = name || file.name.replace(/\.[^.]+$/, "").replace(/[_]+/g, " ").trim(); }
+      if (file && /\.(apkg|colpkg)$/i.test(file.name)) {
+        const pk = await readApkg(file, say, { progress: $("#imp-prog").checked });
+        cards = pk.cards; apkgZip = pk.zip; ankiCss = pk.css; deckInfo = pk.decks; isAnki = true;
+      }
       else if (file && /\.json$/i.test(file.name)) {
         let data; try { data = JSON.parse(await file.text()); } catch { throw new Error("That .json file isn't valid JSON."); }
         if (data && data.app === "rapid-recall") throw new Error("That's a backup file. Load it with Load backup file under Stats → Backup.");
@@ -2993,25 +3354,54 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
         cards = arr.filter(c => c && typeof c.q === "string" && typeof c.a === "string" && c.q.trim() && c.a.trim())
           .map(c => ({ q: c.q.trim(), a: c.a.trim(), explain: typeof c.explain === "string" ? c.explain.trim() : "" }));
       }
-      else if (file) { cards = parsePairs(await file.text()); name = name || file.name.replace(/\.[^.]+$/, ""); }
-      else cards = parsePairs($("#pairs-in").value);
+      else if (file) { cards = tableCards(impFileText || await file.text()); name = name || file.name.replace(/\.[^.]+$/, ""); }
+      else cards = tableCards($("#pairs-in").value);
       const seen = new Set();
-      cards = cards.filter(c => { const k = (c.q + "\u0000" + c.a + "\u0000" + (c.img || "") + "\u0000" + (c.snd || []).join("|")).toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; });
-      if (cards.length < 2) throw new Error(file ? "Found fewer than 2 usable cards in that file." : "Add at least 2 cards, one per line, with the question and answer split by a tab, \" :: \", \" - \" or a comma.");
-      if (apkgZip) { cards = await attachAnkiPictures(apkgZip, cards, say); cards = await attachAnkiAudio(apkgZip, cards, say); }
-      name = name || "My cards";
-      const PART = 1000, parts = Math.ceil(cards.length / PART);
-      for (let i = 0; i < parts; i++) {
-        const deck = makeDeck({ title: parts > 1 ? `${name} (part ${i + 1})` : name, seconds: 8, cards: [] });
-        const sayEs = $("#imp-say").value === "es";
-        deck.cards = cards.slice(i * PART, (i + 1) * PART).map(c => { const fc = freshFlash(c); if (sayEs) setSpanishAudio(fc, true); return fc; });
-        deck.newPerDay = form.newDay; deck.source = "import";
-        if (ankiCss && Object.keys(ankiCss).length) deck.ankiCss = ankiCss;
-        decks.set(deck.id, deck); persist(deck);
+      cards = cards.filter(c => { const k = c.guid ? c.guid + "|" + c.ord : (c.q + "\u0000" + c.a + "\u0000" + (c.img || "") + "\u0000" + (c.snd || []).join("|") + "\u0000" + (c.deckPath || "")).toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; });
+      if (cards.length < (isAnki ? 1 : 2)) throw new Error(file ? `Found ${isAnki ? "no" : "fewer than 2"} usable cards in that file.` : "Add at least 2 cards, one per line, with the question and answer split by a tab, \" :: \", \" - \" or a comma.");
+      let media = null;
+      if (apkgZip) { cards = await attachAnkiMedia(apkgZip, cards, ankiCss, say); media = cards.ankiMedia || null; }
+      const sayEs = $("#imp-say").value === "es";
+      // Cards already here from an earlier import of the same Anki deck (same note and card) are updated in place.
+      const have = new Map();
+      for (const d of decks.values()) for (const c of d.cards) if (c.guid) have.set(c.guid + "|" + (c.ord || 0), [d, c]);
+      const groups = new Map();
+      for (const c of cards) { const p = c.deckPath || ""; if (!groups.has(p)) groups.set(p, []); groups.get(p).push(c); }
+      const titles = isAnki ? deckTitles([...groups.keys()], name) : null;
+      const touched = new Set(); let added = 0, updated = 0, made = 0;
+      for (const [path, list] of groups) {
+        const fresh = [];
+        for (const c of list) { const hit = c.guid && have.get(c.guid + "|" + (c.ord || 0)); if (hit) { updateCard(hit[1], c); touched.add(hit[0]); updated++; } else fresh.push(c); }
+        if (!fresh.length) continue;
+        fresh.sort((x, y) => (x.pos || 0) - (y.pos || 0));
+        const info = isAnki ? Object.values(deckInfo).find(x => x.name === path) || {} : {};
+        const perDay = form.newDay < 0 ? (info.newPerDay > 0 ? info.newPerDay : 20) : form.newDay;
+        const typed = $("#imp-title").value.trim();
+        const base = isAnki ? titles[path] : path ? (typed ? typed + DECK_SEP : "") + path.split("::").join(DECK_SEP) : name || "My cards";
+        // New cards join the deck this Anki deck went into last time, or a new one. Big decks split every 1,000 cards.
+        let target = isAnki ? [...decks.values()].filter(d => d.ankiDeck === path && d.cards.length < PART).pop() : null, i = 0;
+        while (i < fresh.length) {
+          if (!target) {
+            const n = isAnki ? [...decks.values()].filter(d => d.ankiDeck === path).length : made && fresh.length > PART ? Math.floor(i / PART) : 0;
+            target = makeDeck({ title: n ? `${base} (part ${n + 1})` : base, seconds: 8, cards: [] });
+            target.newPerDay = perDay; target.source = "import";
+            if (isAnki) { target.ankiDeck = path; target.order = info.random ? "random" : "ordered"; }
+            decks.set(target.id, target); made++;
+          }
+          const take = fresh.slice(i, i + PART - target.cards.length); i += take.length;
+          target.cards.push(...take.map(c => { const fc = freshFlash(c); if (sayEs) setSpanishAudio(fc, true); return fc; }));
+          touched.add(target); added += take.length;
+          if (i < fresh.length) target = null;
+        }
       }
-      $("#file-in").value = ""; $("#pairs-in").value = ""; $("#imp-title").value = ""; st.textContent = "";
+      for (const d of touched) {
+        if (ankiCss && Object.keys(ankiCss).length) d.ankiCss = { ...(d.ankiCss || {}), ...ankiCss };
+        if (media && Object.keys(media).length) d.ankiMedia = { ...(d.ankiMedia || {}), ...media };
+        persist(d);
+      }
+      $("#file-in").value = ""; $("#pairs-in").value = ""; $("#imp-title").value = ""; st.textContent = ""; impFileText = ""; impMap = null; renderMap();
       renderLibrary(); show("library");
-      toast(`Imported ${cards.length} cards${parts > 1 ? ` into ${parts} decks` : ""}`, "gold");
+      toast([added ? `Imported ${plural(added, "card")}${made > 1 ? ` into ${made} decks` : ""}` : "", updated ? `updated ${plural(updated, "card")} you already had` : ""].filter(Boolean).join(", ").replace(/^u/, "U") || "Nothing new in that file", "gold");
     } catch (e) { st.className = "status err"; st.textContent = (e && e.message) || "Import failed. Try exporting the deck again."; }
     finally { btn.disabled = false; }
   }
@@ -3073,30 +3463,64 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     else parseMediaEntries(raw).forEach((n, i) => { if (n) map[n] = String(i); });
     return map;
   }
-  async function attachAnkiPictures(zip, cards, say) {
-    const names = [...new Set(cards.flatMap(c => [c.img, c.aimg]).filter(Boolean))];
-    if (!names.length) return cards;
-    if (!(await getAssets())) {
-      cards.forEach(c => { c.img = null; c.aimg = null; });
-      toast("Pictures skipped: open the app on claude.ai while signed in to keep them");
-      return cards.filter(c => c.q !== IMG_Q);
+  // Every picture (including ones inside the card's layout), sound, video, font and background picture an Anki deck
+  // uses, saved with the app. Files saved by an earlier import of the same deck are reused instead of saved twice.
+  const VIDEO_MIME = { mp4: "video/mp4", m4v: "video/mp4", webm: "video/webm", ogv: "video/ogg", mov: "video/quicktime", mkv: "video/x-matroska", avi: "video/x-msvideo", mpg: "video/mpeg", mpeg: "video/mpeg" };
+  const FONT_MIME = { ttf: "font/ttf", otf: "font/otf", woff: "font/woff", woff2: "font/woff2" };
+  const imgNames = h => [...String(h || "").matchAll(/<img[^>]*?\ssrc\s*=\s*["']?([^"'>\s]+)/gi)].map(m => m[1].replace(/&amp;/g, "&"));
+  async function attachAnkiMedia(zip, cards, css, say) {
+    const want = new Map(), add = (n, kind) => { if (n && !hasScheme(n) && !want.has(n)) want.set(n, kind); };
+    for (const c of cards) {
+      [c.img, c.aimg].forEach(n => add(n, "img"));
+      [c.html, c.ahtml, c.raw && c.raw.q, c.raw && c.raw.a].forEach(h => imgNames(h).forEach(n => add(n, "img")));
+      [...(c.snd || []), ...(c.asnd || [])].forEach(n => add(n, "snd"));
+      [...(c.vid || []), ...(c.avid || [])].forEach(n => add(n, "vid"));
     }
-    let map = {}; try { map = await ankiMediaIndex(zip); } catch {}
-    const ids = {}, todo = names.slice(0, 400);
-    for (let i = 0; i < todo.length; i++) {
-      const n = todo[i];
-      say(`Saving pictures… ${i + 1} of ${todo.length}`);
+    for (const v of Object.values(css || {})) cssUrlNames(v).forEach(n => add(n, /\.(ttf|otf|woff2?)$/i.test(n) ? "font" : "img"));
+    if (!want.size) return cards;
+    const a = await getAssets();
+    if (!a) {
+      cards.forEach(c => { c.img = c.aimg = c.snd = c.asnd = c.vid = c.avid = null; });
+      toast("Pictures and sound skipped: open the app on claude.ai while signed in to keep them");
+      return cards.filter(c => c.q !== IMG_Q && c.q !== SND_Q && !c.io);
+    }
+    const known = {}; for (const d of decks.values()) Object.assign(known, d.ankiMedia || {});
+    let exists = null; try { const l = await a.list(); exists = new Set((l.assets || []).map(x => x.id)); } catch {}
+    let index = {}; try { index = await ankiMediaIndex(zip); } catch {}
+    const ids = {}, names = [...want.keys()].slice(0, 8000); let full = false;
+    for (let i = 0; i < names.length && !full; i++) {
+      const n = names[i], kind = want.get(n);
+      if (known[n] && exists && exists.has(known[n])) { ids[n] = known[n]; continue; }
+      say(`Saving pictures and sound… ${i + 1} of ${names.length}`);
       try {
-        const f = map[n] != null ? zip.file(map[n]) : zip.file(n);
-        const type = MIME[(n.split(".").pop() || "").toLowerCase()];
-        if (!f || !type) continue;
+        let nm = n; if (index[nm] == null && !zip.file(nm)) { try { nm = decodeURIComponent(n); } catch {} }
+        const f = index[nm] != null ? zip.file(index[nm]) : zip.file(nm);
+        if (!f) continue;
         let b = await f.async("uint8array");
         if (isZstd(b)) { await loadLib(LIBS.zstd, () => window.fzstd); b = fzstd.decompress(b); }
-        ids[n] = await uploadImage(await shrink(new Blob([b], { type })));
-      } catch {}
+        const ext = (nm.split(".").pop() || "").toLowerCase();
+        let blob;
+        if (kind === "img") { if (!MIME[ext]) continue; blob = await shrink(new Blob([b], { type: MIME[ext] })); }
+        else if (kind === "snd") blob = await audioBlob(b, nm);
+        else if (kind === "vid") blob = new Blob([b], { type: VIDEO_MIME[ext] || "video/mp4" });
+        else blob = new Blob([b], { type: FONT_MIME[ext] || "font/ttf" });
+        ids[n] = (await a.upload(blob)).id;
+      } catch (e) { if (e && (e.code === "quota_or_state" || e.code === "quota_exceeded")) full = true; }
     }
-    cards.forEach(c => { c.img = c.img ? ids[c.img] || null : null; c.aimg = c.aimg ? ids[c.aimg] || null : null; });
-    return cards.filter(c => c.q !== IMG_Q || c.img);
+    const ref = n => n && ids[n] || null, list = l => { const o = (l || []).map(ref).filter(Boolean); return o.length ? o : null; };
+    const fix = h => h && String(h).replace(/(<img[^>]*?\ssrc\s*=\s*)(["']?)([^"'>\s]+)\2/gi, (m, pre, qt, n) => { const id = ids[n.replace(/&amp;/g, "&")]; return id ? `${pre}"asset:${id}"` : m; });
+    for (const c of cards) {
+      c.img = ref(c.img); c.aimg = ref(c.aimg); c.snd = list(c.snd); c.asnd = list(c.asnd); c.vid = list(c.vid); c.avid = list(c.avid);
+      if (c.html) c.html = fix(c.html); if (c.ahtml) c.ahtml = fix(c.ahtml);
+      if (c.raw) c.raw = { q: fix(c.raw.q), a: fix(c.raw.a) };
+    }
+    for (const k of Object.keys(css || {})) css[k] = css[k].replace(/url\(\s*(['"]?)([^'")]+)\1\s*\)/gi, (m, qt, n) => ids[n.trim()] ? `url("asset:${ids[n.trim()]}")` : hasScheme(n) ? m : "none");
+    const missed = names.length - Object.keys(ids).length;
+    if (full) toast(`Storage is full: ${missed} picture or sound file${missed === 1 ? "" : "s"} left out`);
+    else if (missed) toast(`${missed} picture or sound file${missed === 1 ? "" : "s"} couldn't be saved and ${missed === 1 ? "was" : "were"} left out`);
+    const kept = cards.filter(c => (c.q !== IMG_Q || c.img || c.vid) && (c.q !== SND_Q || c.snd) && (!c.io || c.img));
+    kept.ankiMedia = ids;
+    return kept;
   }
 
   // ---------- Anki audio: card sounds saved as assets. Asset storage takes MP4/WebM, not bare MP3, so MP3 frames are
@@ -3319,11 +3743,14 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
   });
 
   const cardAnswer = c => c.a || (c.choices ? c.choices[c.answer] : "") || "";
+  const FLAGS = [null, ["Red", "#e5484d"], ["Orange", "#f76b15"], ["Green", "#30a46c"], ["Blue", "#0090ff"], ["Pink", "#d6409f"], ["Turquoise", "#12a594"], ["Purple", "#8e4ec6"]];
   function renderCards() {
     const d = editDeck; if (!d) return;
     const term = $("#c-search").value.trim().toLowerCase();
     const flagged = $("#c-leech").checked;
-    const match = d.cards.filter(c => (!flagged || c.leech || c.suspended) && (!term || c.q.toLowerCase().includes(term) || cardAnswer(c).toLowerCase().includes(term)));
+    const tagHit = (c, t) => (c.tags || []).some(x => x.toLowerCase() === t || x.toLowerCase().startsWith(t + "::"));
+    const hit = c => term.startsWith("tag:") ? tagHit(c, term.slice(4).trim()) : c.q.toLowerCase().includes(term) || cardAnswer(c).toLowerCase().includes(term) || (c.tags || []).some(x => x.toLowerCase().includes(term));
+    const match = d.cards.filter(c => (!flagged || c.leech || c.suspended || c.flag) && (!term || hit(c)));
     const shown = match.slice(0, 200);
     const list = $("#c-list"); list.textContent = "";
     for (const c of shown) list.append(c.id === editingId ? cardEditRow(d, c) : cardRow(d, c));
@@ -3338,7 +3765,13 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
       el("div", { class: "ctext" }, [
         el("b", { text: c.q }), el("span", { class: "muted", text: cardAnswer(c) }),
         (c.leech || c.suspended || c.revOf) ? el("span", { class: "badges" }, [c.leech ? el("span", { class: "badge warn", text: `Leech · missed ${c.lapses || 0}x` }) : null, c.suspended ? el("span", { class: "badge", text: "Suspended" }) : null, c.revOf ? el("span", { class: "badge", text: "Reverse" }) : null]) : null,
-        (c.snd || c.asnd) ? el("span", { class: "badges" }, [el("span", { class: "badge", text: "\u{1F50A} Audio" })]) : null
+        (c.snd || c.asnd || c.vid || c.avid || c.flag || c.io || (c.tags && c.tags.length)) ? el("span", { class: "badges" }, [
+          c.flag ? el("span", { class: "badge flag", style: `background:${FLAGS[c.flag][1]}`, text: `${FLAGS[c.flag][0]} flag` }) : null,
+          c.snd || c.asnd ? el("span", { class: "badge", text: "\u{1F50A} Audio" }) : null,
+          c.vid || c.avid ? el("span", { class: "badge", text: "\u{1F3AC} Video" }) : null,
+          c.io ? el("span", { class: "badge", text: "Image occlusion" }) : null,
+          ...(c.tags || []).slice(0, 6).map(t => el("span", { class: "badge", text: "#" + t }))
+        ]) : null
       ]),
       el("div", { class: "deck-actions" }, [
         el("button", { class: "btn small", type: "button", onclick: () => { editingId = c.id; renderCards(); } }, "Edit"),
@@ -3456,7 +3889,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     const note = $("#ed-saved"); note.className = "status work";
     try {
       const pk = await readApkg(f, t => { note.textContent = t; });
-      const key = (q, a) => (String(q).slice(0, 500) + "\u0000" + String(a).slice(0, 300)).toLowerCase();
+      const key = (q, a) => (String(q).slice(0, QMAX) + "\u0000" + String(a).slice(0, AMAX)).toLowerCase();
       const byKey = new Map(pk.cards.filter(c => c.html || c.ahtml || c.snd || c.asnd).map(c => [key(c.q, c.a), c]));
       const hits = [];
       // Older imports turned sound-only fronts into picture questions with no picture; those match the sound card now.
@@ -3490,7 +3923,8 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     ["missed", "Missed in the last 7 days", "Every card you got wrong this week."],
     ["leech", "Leeches", "Cards you keep missing. Drill them, or fix them in the editor."],
     ["hard", "Hardest cards", "Cards the scheduler rates hardest for you."],
-    ["ahead", "Study ahead", "Cards due in the next 24 hours, reviewed early."]
+    ["ahead", "Study ahead", "Cards due in the next 24 hours, reviewed early."],
+    ["flagged", "Flagged cards", "Every card with a flag, from Anki or any deck."]
   ];
   function customPool(kind) {
     const now = Date.now(), cards = [], home = new Map();
@@ -3499,6 +3933,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
       const ok = kind === "missed" ? (c.lastFail && now - c.lastFail < 7 * DAY)
         : kind === "leech" ? !!c.leech
         : kind === "hard" ? (c.seen && (c.diff || 0) >= 7)
+        : kind === "flagged" ? !!c.flag
         : (c.seen && c.due > now && c.due < now + DAY);
       if (ok) { cards.push(c); home.set(c.id, d); }
     }
@@ -3525,8 +3960,10 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     const ids = new Set();
     for (const d of decks.values()) for (const c of d.cards || []) {
       for (const v of [c.img, c.aimg]) if (v && !/^data:/.test(v)) ids.add(v);
-      for (const v of [...(c.snd || []), ...(c.asnd || [])]) ids.add(v);
+      for (const v of [...(c.snd || []), ...(c.asnd || []), ...(c.vid || []), ...(c.avid || [])]) ids.add(v);
+      for (const h of [c.html, c.ahtml, c.raw && c.raw.q, c.raw && c.raw.a]) for (const m of String(h || "").matchAll(/asset:([\w-]+)/g)) ids.add(m[1]);
     }
+    for (const d of decks.values()) for (const v of Object.values(d.ankiCss || {})) for (const m of String(v).matchAll(/asset:([\w-]+)/g)) ids.add(m[1]);
     return ids;
   }
   async function renderStorage() {
@@ -3658,7 +4095,20 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     if (a === localAssets) return localAssets.blob(id);
     const r = await fetch(blobUrl(id)); if (!r.ok) throw new Error("missing"); return r.blob();
   }
-  const EXT_OF = t => ({ "image/jpeg": "jpg", "image/png": "png", "image/gif": "gif", "image/webp": "webp", "image/svg+xml": "svg", "image/bmp": "bmp", "audio/mpeg": "mp3", "audio/ogg": "ogg", "audio/wav": "wav", "audio/flac": "flac", "audio/mp4": "m4a", "audio/aac": "aac", "audio/webm": "webm", "video/mp4": "m4a", "video/webm": "webm" })[String(t || "").split(";")[0]] || "bin";
+  const EXT_OF = t => ({ "image/jpeg": "jpg", "image/png": "png", "image/gif": "gif", "image/webp": "webp", "image/svg+xml": "svg", "image/bmp": "bmp", "audio/mpeg": "mp3", "audio/ogg": "ogg", "audio/wav": "wav", "audio/flac": "flac", "audio/mp4": "m4a", "audio/aac": "aac", "audio/webm": "webm", "video/mp4": "m4a", "video/webm": "webm", "video/ogg": "ogv", "video/quicktime": "mov", "font/ttf": "ttf", "font/otf": "otf", "font/woff": "woff", "font/woff2": "woff2" })[String(t || "").split(";")[0]] || "bin";
+  // Hands a finished file to the person: the share menu on Android, Claude's download prompt, or a normal download.
+  async function saveOut(name, out, say, noDl) {
+    let dl = null; try { dl = HAS_CLAUDE ? await window.claude.use("downloads") : null; } catch {}
+    if (NATIVE) { say("Opening the share menu…"); await nativeSaveFile(name, out); }
+    else if (dl) {
+      say("Confirm the download…");
+      try { await dl.save({ filename: name, data: out }); }
+      catch (e) { throw new Error(e && e.code === "declined" ? "Download cancelled." : e && e.code === "rate_limited" ? "A download is already waiting for you to confirm." : noDl || "Downloads aren't available here."); }
+    } else {
+      const url = URL.createObjectURL(out), link = el("a", { href: url, download: name });
+      document.body.append(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+    }
+  }
   async function saveBackupFile() {
     const st = $("#bk-status"), btn = $("#bk-save"), say = t => { st.className = "status work"; st.textContent = t; };
     btn.disabled = true;
@@ -3678,18 +4128,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
       say("Making the file…");
       const out = await zip.generateAsync({ type: "blob" });
       const name = `rapid-recall-backup-${new Date().toISOString().slice(0, 10)}.zip`;
-      let dl = null; try { dl = HAS_CLAUDE ? await window.claude.use("downloads") : null; } catch {}
-      if (NATIVE) {
-        say("Opening the share menu…");
-        await nativeSaveFile(name, out);
-      } else if (dl) {
-        say("Confirm the download…");
-        try { await dl.save({ filename: name, data: out }); }
-        catch (e) { throw new Error(e && e.code === "declined" ? "Download cancelled." : e && e.code === "rate_limited" ? "A download is already waiting for you to confirm." : "Downloads aren't available here. Use Copy backup instead."); }
-      } else {
-        const url = URL.createObjectURL(out), link = el("a", { href: url, download: name });
-        document.body.append(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
-      }
+      await saveOut(name, out, say, "Downloads aren't available here. Use Copy backup instead.");
       st.className = "status work"; st.textContent = `Saved ${name} (${fmtBytes(out.size)}).` + (missed ? ` ${missed} picture or sound file${missed === 1 ? "" : "s"} couldn't be read and ${missed === 1 ? "was" : "were"} left out.` : "");
     } catch (e) { st.className = "status err"; st.textContent = (e && e.message) || "Couldn't make the backup file."; }
     finally { btn.disabled = false; }
@@ -3734,9 +4173,17 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
       if (entries.length) {
         const fix = v => v && !/^data:/.test(v) ? (map[v] || null) : v;
         const fixL = l => { const o = (l || []).map(v => map[v]).filter(Boolean); return o.length ? o : null; };
+        const fixS = h => h && String(h).replace(/asset:([\w-]+)/g, (m, id) => map[id] ? "asset:" + map[id] : m);
         for (const d of data.decks) for (const c of d.cards || []) {
           if (c.img) c.img = fix(c.img); if (c.aimg) c.aimg = fix(c.aimg);
           if (c.snd) c.snd = fixL(c.snd); if (c.asnd) c.asnd = fixL(c.asnd);
+          if (c.vid) c.vid = fixL(c.vid); if (c.avid) c.avid = fixL(c.avid);
+          if (c.html) c.html = fixS(c.html); if (c.ahtml) c.ahtml = fixS(c.ahtml);
+          if (c.raw) c.raw = { q: fixS(c.raw.q), a: fixS(c.raw.a) };
+        }
+        for (const d of data.decks) {
+          for (const k of Object.keys(d.ankiCss || {})) d.ankiCss[k] = fixS(d.ankiCss[k]);
+          if (d.ankiMedia) for (const [k, v] of Object.entries(d.ankiMedia)) { if (map[v]) d.ankiMedia[k] = map[v]; else delete d.ankiMedia[k]; }
         }
       }
       const n = applyBackup(data);
@@ -3748,6 +4195,134 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
   $("#bk-save").addEventListener("click", saveBackupFile);
   $("#bk-load").addEventListener("click", () => $("#bk-file").click());
   $("#bk-file").addEventListener("change", e => { const f = e.target.files[0]; if (f) loadBackupFile(f); });
+
+  // ---------- Export a deck for Anki (.apkg): cards, progress, tags, flags, pictures, sound, video and styling ----------
+  // Written in Anki's classic package format, which every Anki version (desktop, AnkiDroid, AnkiMobile) can import.
+  const APKG_SCHEMA = `
+    CREATE TABLE col (id integer primary key, crt integer not null, mod integer not null, scm integer not null, ver integer not null, dty integer not null, usn integer not null, ls integer not null, conf text not null, models text not null, decks text not null, dconf text not null, tags text not null);
+    CREATE TABLE notes (id integer primary key, guid text not null, mid integer not null, mod integer not null, usn integer not null, tags text not null, flds text not null, sfld integer not null, csum integer not null, flags integer not null, data text not null);
+    CREATE TABLE cards (id integer primary key, nid integer not null, did integer not null, ord integer not null, mod integer not null, usn integer not null, type integer not null, queue integer not null, due integer not null, ivl integer not null, factor integer not null, reps integer not null, lapses integer not null, left integer not null, odue integer not null, odid integer not null, flags integer not null, data text not null);
+    CREATE TABLE revlog (id integer primary key, cid integer not null, usn integer not null, ease integer not null, ivl integer not null, lastIvl integer not null, factor integer not null, time integer not null, type integer not null);
+    CREATE TABLE graves (usn integer not null, oid integer not null, type integer not null);
+    CREATE INDEX ix_notes_usn on notes (usn); CREATE INDEX ix_cards_usn on cards (usn); CREATE INDEX ix_revlog_usn on revlog (usn);
+    CREATE INDEX ix_cards_nid on cards (nid); CREATE INDEX ix_cards_sched on cards (did, queue, due); CREATE INDEX ix_revlog_cid on revlog (cid); CREATE INDEX ix_notes_csum on notes (csum);`;
+  const escHtml = s => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const newGuid = () => Array.from(crypto.getRandomValues(new Uint8Array(10)), b => "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!#$%&()*+,-./:;<=>?@[]^_`{|}~"[b % 91]).join("");
+  async function fieldChecksum(text) { const h = new Uint8Array(await crypto.subtle.digest("SHA-1", new TextEncoder().encode(text))); return h[0] * 16777216 + h[1] * 65536 + h[2] * 256 + h[3]; }
+  // An image occlusion card as plain HTML: the picture with its masks, which Anki shows as is.
+  function ioHtml(card, back, src) {
+    const io = card.io, parts = [`<img src="${escHtml(src)}" style="display:block;max-width:100%">`];
+    for (const s of io.shapes) {
+      const active = s.c === io.n;
+      if (s.k === "polygon" || (!active && !s.oi)) continue;
+      const look = active ? (back ? "background:transparent;border:3px solid #e5484d" : "background:#ff8e8e;border:2px solid #212121") : "background:#ffeba2;border:2px solid #212121";
+      parts.push(`<div style="position:absolute;box-sizing:border-box;left:${s.l * 100}%;top:${s.t * 100}%;width:${s.w * 100}%;height:${s.h * 100}%;${look}${s.k === "ellipse" ? ";border-radius:50%" : ""}"></div>`);
+    }
+    return `<div style="position:relative;display:inline-block;max-width:100%">${parts.join("")}</div>`;
+  }
+  async function exportApkg(d, say) {
+    say("Getting the Anki writer ready…");
+    await loadLib(LIBS.jszip, () => window.JSZip);
+    await loadLib(LIBS.sql, () => window.initSqlJs);
+    const SQL = await initSqlJs(), db = new SQL.Database();
+    db.run(APKG_SCHEMA);
+    const now = Date.now(), nowS = Math.floor(now / 1000), day0 = new Date(); day0.setHours(0, 0, 0, 0);
+    const crt = Math.floor(+day0 / 1000), mid = now, did = now + 1;
+    // Media: every saved picture, sound and video the cards use gets a file name in the package.
+    const media = new Map(), files = [];
+    // Videos keep a video file ending, and files only the styling uses (fonts, backgrounds) start with "_", which Anki keeps.
+    const videos = new Set(d.cards.flatMap(c => [...(c.vid || []), ...(c.avid || [])])), styling = new Set();
+    for (const v of Object.values(d.ankiCss || {})) for (const m of String(v).matchAll(/asset:([\w-]+)/g)) styling.add(m[1]);
+    const nameFor = async id => {
+      if (!id) return null;
+      if (media.has(id)) return media.get(id);
+      let name = null;
+      try {
+        const blob = /^data:/.test(id) ? await (await fetch(id)).blob() : await mediaBlob(id);
+        if (blob) {
+          const ext = videos.has(id) ? (/webm/.test(blob.type) ? "webm" : "mp4") : EXT_OF(blob.type);
+          name = `${styling.has(id) ? "_" : ""}rr-${files.length + 1}-${String(id).replace(/[^\w-]/g, "").slice(-16)}.${ext}`; files.push([name, blob]);
+        }
+      } catch {}
+      media.set(id, name);
+      return name;
+    };
+    const ids = new Set(styling);
+    for (const c of d.cards) {
+      [c.img, c.aimg, ...(c.snd || []), ...(c.asnd || []), ...(c.vid || []), ...(c.avid || [])].forEach(v => v && ids.add(v));
+      for (const h of [c.html, c.ahtml, c.raw && c.raw.q, c.raw && c.raw.a]) for (const m of String(h || "").matchAll(/asset:([\w-]+)/g)) ids.add(m[1]);
+    }
+    let i = 0;
+    for (const id of ids) { say(`Packing pictures and sound… ${++i} of ${ids.size}`); await nameFor(id); }
+    const fixRefs = h => String(h || "").replace(/asset:([\w-]+)/g, (m, id) => media.get(id) || "");
+    const sounds = l => (l || []).map(id => media.get(id)).filter(Boolean).map(n => `[sound:${n}]`).join("");
+    const pic = id => media.get(id) ? `<img src="${escHtml(media.get(id))}">` : "";
+    const css = ".card { font-family: arial; font-size: 20px; text-align: center; color: black; background-color: white; }\n.rr-explain { margin-top: 14px; font-size: 16px; color: #555; }\n.rr-choices { display: inline-block; text-align: left; }\n.cloze { font-weight: bold; color: blue; }\n.nightMode .rr-explain { color: #aaa; }\n" + fixRefs(Object.values(d.ankiCss || {}).join("\n"));
+    const model = { id: mid, name: "Rapid Recall", type: 0, mod: nowS, usn: -1, sortf: 0, did,
+      tmpls: [{ name: "Card 1", ord: 0, qfmt: '{{Front}}{{#Choices}}<br><ol class="rr-choices" type="A">{{Choices}}</ol>{{/Choices}}', afmt: '{{FrontSide}}\n\n<hr id=answer>\n\n{{Back}}{{#Explanation}}<div class="rr-explain">{{Explanation}}</div>{{/Explanation}}', did: null, bqfmt: "", bafmt: "", bfont: "", bsize: 0 }],
+      flds: ["Front", "Back", "Explanation", "Choices"].map((name, ord) => ({ name, ord, sticky: false, rtl: false, font: "Arial", size: 20, media: [], description: "" })),
+      css, latexPre: "\\documentclass[12pt]{article}\n\\special{papersize=3in,5in}\n\\usepackage[utf8]{inputenc}\n\\usepackage{amssymb,amsmath}\n\\pagestyle{empty}\n\\setlength{\\parindent}{0in}\n\\begin{document}\n",
+      latexPost: "\\end{document}", latexsvg: false, req: [[0, "any", [0]]], tags: [], vers: [] };
+    const deckName = d.ankiDeck || d.title.split(DECK_SEP).join("::");
+    const deckObj = (id, name) => ({ id, name, mod: nowS, usn: -1, lrnToday: [0, 0], revToday: [0, 0], newToday: [0, 0], timeToday: [0, 0], collapsed: false, browserCollapsed: false, desc: "", dyn: 0, conf: 1, extendNew: 0, extendRev: 0 });
+    const dconf = { 1: { id: 1, name: "Default", mod: 0, usn: 0, maxTaken: 60, autoplay: true, timer: 0, replayq: true, dyn: false,
+      new: { delays: [1, 10], ints: [1, 4, 0], initialFactor: 2500, order: d.order === "random" ? 0 : 1, perDay: d.newPerDay || 9999, bury: false },
+      rev: { perDay: 200, ease4: 1.3, ivlFct: 1, maxIvl: 36500, hardFactor: 1.2, bury: false }, lapse: { delays: [10], mult: 0, minInt: 1, leechFails: 8, leechAction: 1 } } };
+    const conf = { nextPos: d.cards.length + 1, estTimes: true, activeDecks: [1], sortType: "noteFld", timeLim: 0, sortBackwards: false, addToCur: true, curDeck: 1, newSpread: 0, dueCounts: true, curModel: mid, collapseTime: 1200 };
+    db.run("INSERT INTO col VALUES (1,?,?,?,11,0,0,0,?,?,?,?,'{}')", [crt, now, now, JSON.stringify(conf), JSON.stringify({ [mid]: model }), JSON.stringify({ 1: deckObj(1, "Default"), [did]: deckObj(did, deckName) }), JSON.stringify(dconf)]);
+    const nIns = db.prepare("INSERT INTO notes VALUES (?,?,?,?,-1,?,?,?,?,0,'')"), cIns = db.prepare("INSERT INTO cards VALUES (?,?,?,0,?,-1,?,?,?,?,?,?,?,0,0,0,?,?)");
+    let pos = 0, n = 0;
+    say("Writing cards…");
+    for (const c of d.cards) {
+      const id = now + n++, nt = String(c.nt || "").replace(/\W/g, "");
+      const wrap = h => `<div class="anki nt-${nt}"><div class="card">${fixRefs(h)}</div></div>`;
+      const answer = c.a || (c.choices ? c.choices[c.answer] : "") || "";
+      let front, back, explain = "";
+      if (c.io) { front = escHtml(c.q) + "<br>" + ioHtml(c, false, media.get(c.img) || ""); back = ioHtml(c, true, media.get(c.img) || ""); explain = escHtml(c.explain); }
+      else {
+        // Cards with their own scripts go back to Anki with the scripts, where they run as they did before.
+        const fh = c.raw ? c.raw.q : c.html, bh = c.raw ? c.raw.a : c.ahtml;
+        front = (fh ? wrap(fh) : escHtml(c.q)) + (c.img && !hasImg(fh) ? "<br>" + pic(c.img) : "") + sounds(c.snd) + sounds(c.vid);
+        back = (bh ? wrap(bh) : escHtml(answer)) + (c.aimg && !hasImg(bh) ? "<br>" + pic(c.aimg) : "") + sounds(c.asnd) + sounds(c.avid);
+        if (!bh) explain = escHtml(c.explain);
+      }
+      const choices = c.a ? "" : (c.choices || []).map(x => `<li>${escHtml(x)}</li>`).join("");
+      // Cards from Anki get a new note ID here, so Anki doesn't confuse them with the original notes and their note type.
+      c.xguid = c.xguid || newGuid();
+      const tags = (c.tags || []).map(t => String(t).replace(/\s+/g, "_")).filter(Boolean), sortText = cleanField(c.q).slice(0, 500);
+      nIns.run([id, c.xguid, mid, nowS, tags.length ? ` ${tags.join(" ")} ` : "", [front, back, explain, choices].join("\x1f"), sortText, await fieldChecksum(sortText)]);
+      let type = 0, queue = 0, due = pos++, ivl = 0, factor = 0, data = "";
+      if (c.seen) {
+        ivl = Math.max(1, Math.round(c.stab || ((c.due || now) - (c.last || now)) / DAY || 1));
+        type = 2; queue = 2; due = Math.max(0, Math.round(((c.due || now) - crt * 1000) / DAY));
+        factor = Math.round(Math.min(3500, Math.max(1300, 2500 - ((c.diff || 5) - 5) * 200)));
+        if (c.stab) data = JSON.stringify({ s: Math.round(c.stab * 1e4) / 1e4, d: Math.round((c.diff || 5) * 1e4) / 1e4 });
+      }
+      if (c.suspended) queue = -1;
+      cIns.run([id, id, did, nowS, type, queue, due, ivl, factor, c.reps || (c.right || 0) + (c.wrong || 0), c.lapses || 0, c.flag || 0, data]);
+    }
+    nIns.free(); cIns.free();
+    const zip = new JSZip();
+    zip.file("collection.anki2", db.export()); db.close();
+    const map = {};
+    files.forEach(([name, blob], k) => { zip.file(String(k), blob); map[k] = name; });
+    zip.file("media", JSON.stringify(map));
+    say("Making the file…");
+    const blob = await zip.generateAsync({ type: "blob", compression: "DEFLATE" });
+    return { blob, n, name: (d.title.replace(/[^\w\- ]+/g, " ").replace(/\s+/g, " ").trim() || "Rapid Recall deck") + ".apkg" };
+  }
+  $("#ed-export").addEventListener("click", async () => {
+    const d = editDeck; if (!d || d.example || !d.cards.length) return;
+    const note = $("#ed-saved"), btn = $("#ed-export"), say = t => { note.className = "status work"; note.textContent = t; };
+    btn.disabled = true;
+    try {
+      const out = await exportApkg(d, say);
+      persist(d); // keeps the note IDs, so exporting again updates the same notes in Anki
+      await saveOut(out.name, out.blob, say);
+      note.textContent = ""; toast(`Exported ${out.n} cards for Anki`, "gold");
+    } catch (e) { note.className = "status err"; note.textContent = (e && e.message) || "Couldn't make the Anki file."; }
+    finally { btn.disabled = false; }
+  });
 
   // A deck from pictures: Claude reads the images and writes questions; each card shows its picture.
   async function deckFromPictures() {
@@ -3922,8 +4497,11 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
   function renderQuestion(card, short) {
     const dq = $("#d-q"); dq.textContent = "";
     if (card.listen) { dq.textContent = "Listen, then pick what it means"; return; }
-    if (card.html) { const box = ankiBox(card.html, card.nt); if (short) firstLineOnly(box.querySelector(".card")); dq.append(box); return; }
+    if (card.io) { dq.append(el("div", { text: card.q }), ioBox(card, false)); return; }
+    if (card.raw) { dq.append(scriptFrame(card.raw.q, card.nt, S && S.deck)); return; }
+    if (card.html) { const box = ankiBox(card.html, card.nt); if (short) firstLineOnly(box.querySelector(".card")); dq.append(box); typesetMath(dq); return; }
     dq.textContent = short && card.q.includes(" / ") ? card.q.split(" / ")[0] : card.q;
+    typesetMath(dq);
   }
   function revealSentence() {
     if (S && S.hidSentence && S.card) { S.hidSentence = false; renderQuestion(S.card, false); }
@@ -3934,7 +4512,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     const cram = which === "cram", now = Date.now();
     if (ids) pool = deck.cards.filter(c => ids.includes(c.id));
     else if (which === "due") pool = dueCards(deck);
-    else if (cram) pool = deck.cards.filter(c => !c.suspended && (pick === "new" ? !c.seen : pick === "seen" ? c.seen : pick === "missed" ? (c.lastFail && now - c.lastFail < 7 * DAY) : true));
+    else if (cram) pool = deck.cards.filter(c => !c.suspended && (pick === "new" ? !c.seen : pick === "seen" ? c.seen : pick === "missed" ? (c.lastFail && now - c.lastFail < 7 * DAY) : pick === "flagged" ? !!c.flag : /^tag:/.test(pick) ? (c.tags || []).includes(pick.slice(4)) : true));
     else pool = deck.cards.filter(c => !c.suspended);
     if (!pool.length) { if (cram) toast("No cards in this deck match that."); return; }
     // Random: missed-before cards first, then shuffled, capped for a rapid session. Cram takes the whole set and loops.
@@ -3990,7 +4568,10 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     renderQuestion(card, S.hidSentence);
     $("#d-q").classList.toggle("big", !!card.big);
     const qi = $("#d-img");
-    if (card.img) { qi.src = imgSrc(card.img); qi.classList.remove("hidden"); } else { qi.removeAttribute("src"); qi.classList.add("hidden"); }
+    // The card's own layout shows its pictures, so the separate picture only shows when the layout has none.
+    if (card.img && !card.io && !hasImg(card.raw ? card.raw.q : card.html)) { qi.src = imgSrc(card.img); qi.classList.remove("hidden"); } else { qi.removeAttribute("src"); qi.classList.add("hidden"); }
+    const dv = $("#d-vid"); dv.textContent = "";
+    for (const id of card.vid || []) dv.append(videoEl(id, P.sound));
     // "Hear it" before answering only when the Spanish is the question; otherwise it would give the answer away.
     $("#d-say").classList.toggle("hidden", !(card.say && (card.say === card.q || card.listen || card.sayQ)));
     if (card.listen) speak(card.say, card.lang);
@@ -4007,6 +4588,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
         el("span", { class: "key", text: String(i + 1) }), el("span", { text: card.choices[ci] })
       ]));
     });
+    typesetMath(box);
     // Type it mode: hide the choices and show a text box; typing gets more time.
     $("#d-choices").classList.toggle("hidden", S.typing || S.flip || S.think);
     $("#d-thinkbar").classList.toggle("hidden", !S.think);
@@ -4232,6 +4814,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
 
   function finishDrill() {
     cancelAnimationFrame(raf);
+    $("#d-vid").textContent = ""; $("#d-avid").textContent = "";
     const d = S.deck;
     d.lastStudied = Date.now(); d.sessions = (d.sessions || 0) + 1;
     persist(d); flush(); writeProfile();
@@ -4269,7 +4852,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
 
   function endDrill() {
     if (!S) return;
-    cancelAnimationFrame(raf); stopSnd();
+    cancelAnimationFrame(raf); stopSnd(); $("#d-vid").textContent = ""; $("#d-avid").textContent = "";
     if (S.answered) finishDrill(); else { S = null; renderLibrary(); show("library"); }
   }
 
@@ -4281,13 +4864,21 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     fb.classList.toggle("good", good); fb.classList.toggle("bad", !good);
     $("#d-verdict").textContent = verdict;
     $("#d-answer").textContent = card.choices[card.answer];
+    $("#d-arow").classList.toggle("hidden", !!card.io);
     const ai = $("#d-aimg");
-    if (card.aimg) { ai.src = imgSrc(card.aimg); ai.classList.remove("hidden"); } else { ai.removeAttribute("src"); ai.classList.add("hidden"); }
+    if (card.aimg && !card.io && !hasImg(card.raw ? card.raw.a : card.ahtml)) { ai.src = imgSrc(card.aimg); ai.classList.remove("hidden"); } else { ai.removeAttribute("src"); ai.classList.add("hidden"); }
+    const io = $("#d-io"); io.textContent = "";
+    if (card.io) io.append(ioBox(card, true));
+    io.classList.toggle("hidden", !card.io);
+    const av = $("#d-avid"); av.textContent = "";
+    for (const id of card.avid || []) av.append(videoEl(id, P.sound));
     $("#d-explain").textContent = card.explain || "";
     const ah = $("#d-ahtml"); ah.textContent = "";
-    if (card.ahtml) ah.append(ankiBox(card.ahtml, card.nt));
-    ah.classList.toggle("hidden", !card.ahtml);
-    $("#d-explain").classList.toggle("hidden", !!card.ahtml);
+    if (card.raw) ah.append(scriptFrame(card.raw.a, card.nt, S && S.deck));
+    else if (card.ahtml) ah.append(ankiBox(card.ahtml, card.nt));
+    ah.classList.toggle("hidden", !(card.ahtml || card.raw));
+    $("#d-explain").classList.toggle("hidden", !!(card.ahtml || card.raw));
+    typesetMath(fb);
     const link = timeLink(S.deck, card.t), a = $("#d-rewatch");
     if (link) { a.href = link; a.textContent = `Rewatch this part (${fmtStamp(card.t)})`; a.classList.remove("hidden"); }
     else a.classList.add("hidden");
