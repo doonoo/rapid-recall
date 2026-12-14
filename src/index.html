@@ -2574,7 +2574,9 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
       cb.addEventListener("change", () => applyAll(k, cb.checked));
       return el("label", { class: "check" }, [cb, label]);
     };
-    const more = el("details", { class: "more" }, [
+    // Remember that the panel is open, so changing a setting (which redraws the page) doesn't close it.
+    const moreKey = "opts:" + treeKey(node);
+    const more = el("details", { class: "more", open: openMore.has(moreKey), ontoggle: e => { if (e.currentTarget.open) openMore.add(moreKey); else openMore.delete(moreKey); } }, [
       el("summary", { text: "Options for every subdeck" }),
       modeBox,
       el("div", { class: "opts" }, [
