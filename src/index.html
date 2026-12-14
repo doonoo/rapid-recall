@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rapid Recall</title>
-<meta name="claude:search" content="A game-style study app with spaced repetition: starter decks, your own cards, Anki imports, and decks made from videos, notes or pictures, drilled as timed quizzes. Players earn coins for right answers, build combo multipliers, open loot crates, level up, keep a daily streak, and spend coins in a shop on upgrades and power-ups. Steel-grey instrument styling with safety-orange and gold accents. Imports Anki decks and pasted card lists, and plays chiptune background music. Similar to Gimkit or Anki.">
+<meta name="claude:search" content="A game-style study app with spaced repetition: starter decks, your own cards, Anki imports, and decks made from videos, notes or pictures, drilled as timed quizzes. Players earn coins for right answers, build combo multipliers, open loot crates, level up, keep a daily streak, and spend coins in a shop on upgrades and power-ups. Steel-grey instrument styling with safety-orange and gold accents. Imports Anki decks and pasted card lists, and plays background music in many styles. Similar to Gimkit or Anki.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
@@ -1467,32 +1467,143 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     { id: "volcano", name: "Volcano", price: 12000, colors: ["#140a07", "#ffece2", "#ff4d12"], desc: "Black rock and molten orange." },
     { id: "platinum", name: "Platinum", price: 0, prestige: 1, colors: ["#0e0f12", "#f4f5f8", "#d8dde8"], desc: "Prestige only. Unlocks at 1 prestige star." }
   ];
+  // ---------- Music: every track is a real song, played live with Web Audio ----------
+  // A song is A A B A (8 bars each, about a minute before it repeats). Each section has its own melody, built from a
+  // short motif that repeats and answers itself and lands home at the end, over chords, a bass line and drums in the
+  // track's style, mixed in stereo with reverb and echo. Off the drill it plays softly; in a drill the full band comes
+  // in and it speeds up; on a 5+ combo a harmony line joins, cymbals crash and it speeds up again.
+  // Chords are written by name ("Am F C G", "Dm7 G7 Cmaj7"): 4 chords take a bar each and repeat, 8 chords fill a section.
   const TRACKS = [
-    { id: "shop", name: "Shop Floor", price: 0, desc: "The original chiptune.", prog: [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]], bpm: [100, 124, 138], lead: "square", bass: "triangle" },
-    { id: "island", name: "Island Breeze", price: 400, desc: "Bright and sunny, major key.", prog: [[48, 52, 55], [55, 59, 62], [57, 60, 64], [53, 57, 60]], bpm: [96, 112, 128], lead: "triangle", bass: "triangle" },
-    { id: "lofi", name: "Lo-fi Study", price: 600, desc: "Slow and mellow for long sessions.", prog: [[53, 57, 60], [52, 55, 59], [50, 53, 57], [55, 59, 62]], bpm: [72, 86, 98], lead: "triangle", bass: "sine" },
-    { id: "synth", name: "Synthwave", price: 800, desc: "Moody 80s drive with saw synths.", prog: [[50, 53, 57], [46, 50, 53], [53, 57, 60], [48, 52, 55]], bpm: [92, 112, 130], lead: "sawtooth", bass: "sawtooth" },
-    { id: "boss", name: "Boss Battle", price: 1200, desc: "Fast and intense. Gets wild on a combo.", prog: [[52, 55, 59], [48, 52, 55], [50, 54, 57], [47, 51, 54]], bpm: [124, 146, 166], lead: "square", bass: "sawtooth" },
-    { id: "jazz", name: "Jazz Caf\u00e9", price: 1500, desc: "Smooth seventh chords, laid back.", prog: [[50, 53, 57, 60], [55, 59, 62, 65], [48, 52, 55, 59], [57, 60, 64, 67]], bpm: [84, 100, 116], lead: "triangle", bass: "sine" },
-    { id: "arcade", name: "Arcade Rush", price: 1800, desc: "Fast and bright, pure 8-bit.", prog: [[48, 52, 55], [53, 57, 60], [55, 59, 62], [48, 52, 55]], bpm: [132, 150, 172], lead: "square", bass: "square" },
-    { id: "caravan", name: "Desert Caravan", price: 2200, desc: "Exotic and mysterious.", prog: [[52, 55, 59], [53, 57, 60], [55, 59, 62], [53, 57, 60]], bpm: [90, 108, 126], lead: "sawtooth", bass: "triangle" },
-    { id: "night", name: "Night Drive", price: 2600, desc: "Dark minor-key cruise.", prog: [[57, 60, 64], [53, 57, 60], [55, 59, 62], [52, 56, 59]], bpm: [100, 118, 136], lead: "sawtooth", bass: "sawtooth" },
-    { id: "victory", name: "Victory March", price: 3500, desc: "Big, triumphant, for long streaks.", prog: [[48, 52, 55], [53, 57, 60], [55, 59, 62], [55, 59, 62]], bpm: [112, 128, 146], lead: "square", bass: "triangle" },
-    { id: "rock", name: "Garage Rock", price: 1200, desc: "Power chords, driving bass, backbeat drums.", prog: [[57, 60, 64], [55, 59, 62], [53, 57, 60], [55, 59, 62]], bpm: [112, 128, 144], lead: "square", bass: "sawtooth",
-      groove: { kick: [0, 8, 10], snare: [4, 12], hat: 8, bass: [0, 2, 4, 6, 8, 10, 12, 14], blen: 1.8, style: "power", lead: [0, 6, 8, 14] } },
-    { id: "rap", name: "Boom Bap", price: 1200, desc: "Laid-back hip-hop beat with a deep 808.", prog: [[57, 60, 64], [53, 57, 60], [52, 55, 59], [52, 56, 59]], bpm: [84, 90, 96], lead: "triangle", bass: "sine",
-      groove: { kick: [0, 3, 10], snare: [4, 12], hat: 8, hatVol: 0.18, bass: [0, 10], blen: 6, style: "808", lead: [0, 4, 8, 12] } },
-    { id: "dubstep", name: "Dubstep Drop", price: 1800, desc: "Half-time drums and a wobble bass that doubles speed on a combo.", prog: [[50, 53, 57], [50, 53, 57], [46, 50, 53], [48, 52, 55]], bpm: [136, 140, 150], lead: "sawtooth", bass: "sawtooth",
-      groove: { kick: [0, 10], snare: [8], hat: 8, bass: [0, 4, 8, 12], blen: 4, style: "wobble", wob: 2, lead: [0, 8] } },
-    { id: "dnb", name: "Drum & Bass", price: 1800, desc: "Fast breakbeat over a rolling reese bass.", prog: [[45, 48, 52], [41, 45, 48], [48, 52, 55], [43, 47, 50]], bpm: [164, 172, 178], lead: "triangle", bass: "sawtooth",
-      groove: { kick: [0, 10], snare: [4, 12], hat: 16, hatVol: 0.15, bass: [0, 8], blen: 8, style: "reese", lead: [0, 6, 12] } },
-    { id: "bluegrass", name: "Smoky Mountain Pickin'", price: 4000, desc: "Fast, bright and twangy. Tennessee in 8-bit.", prog: [[55, 59, 62], [48, 52, 55], [55, 59, 62], [50, 54, 57]], bpm: [126, 144, 164], lead: "triangle", bass: "triangle" },
-    { id: "trap", name: "Trap Lab", price: 5000, desc: "Rolling hi-hats and a heavy 808.", prog: [[50, 53, 57], [46, 50, 53], [45, 48, 52], [45, 49, 52]], bpm: [70, 74, 80], lead: "triangle", bass: "sine",
-      groove: { kick: [0, 7, 10], snare: [8], hat: 16, hatVol: 0.14, bass: [0, 7, 10], blen: 5, style: "808", lead: [0, 8] } },
-    { id: "neon", name: "Tokyo Neon", price: 6000, desc: "Glittery city-pop synths.", prog: [[53, 57, 60, 64], [52, 55, 59, 62], [50, 53, 57, 60], [55, 59, 62, 65]], bpm: [104, 120, 136], lead: "sawtooth", bass: "square" },
-    { id: "metal", name: "Shred Metal", price: 8000, desc: "Chugging power chords at full speed.", prog: [[52, 55, 59], [48, 52, 55], [50, 53, 57], [47, 50, 54]], bpm: [150, 168, 186], lead: "sawtooth", bass: "sawtooth",
-      groove: { kick: [0, 2, 4, 6, 8, 10, 12, 14], snare: [4, 12], hat: 8, bass: [0, 2, 4, 6, 8, 10, 12, 14], blen: 1.6, style: "power", lead: [0, 4, 8, 12] } }
+    { id: "shop", name: "Shop Floor", price: 0, desc: "The original chiptune, now a full song.", style: "chip", A: "Am F C G", B: "F G Em Am", bpm: [100, 124, 138], lead: "square" },
+    { id: "island", name: "Island Breeze", price: 400, desc: "Steel drums over a sunny calypso groove.", style: "island", A: "C G Am F", B: "F G C Am", bpm: [96, 112, 128], lead: "steel" },
+    { id: "lofi", name: "Lo-fi Study", price: 600, desc: "Dusty keys, soft flute and vinyl crackle.", style: "lofi", A: "Fmaj7 Em7 Dm7 G7", B: "Cmaj7 Am7 Dm7 G7", bpm: [72, 82, 92], lead: "flute" },
+    { id: "synth", name: "Synthwave", price: 800, desc: "80s drive: gated drums, arps and a big saw lead.", style: "synth", A: "Dm Bb F C", B: "Bb C Dm Dm", bpm: [92, 108, 124], lead: "sawtooth" },
+    { id: "boss", name: "Boss Battle", price: 1200, desc: "Fast, dark and relentless.", style: "boss", A: "Em C D B", B: "Am C B B", scale: "harmonic", bpm: [124, 146, 166], lead: "square" },
+    { id: "jazz", name: "Jazz Café", price: 1500, desc: "Swinging vibes, walking bass and brushed ride.", style: "jazz", A: "Dm7 G7 Cmaj7 Am7", B: "Fmaj7 Em7 Dm7 G7", bpm: [96, 112, 128], lead: "vibes" },
+    { id: "arcade", name: "Arcade Rush", price: 1800, desc: "Fast and bright, pure 8-bit.", style: "chip", A: "C F G C", B: "Am F G G", bpm: [132, 150, 172], lead: "square" },
+    { id: "caravan", name: "Desert Caravan", price: 2200, desc: "Hand drums and a winding desert melody.", style: "caravan", A: "Em F G F", B: "Am G F E", scale: "phrygian", bpm: [90, 108, 126], lead: "reed" },
+    { id: "night", name: "Night Drive", price: 2600, desc: "Dark minor-key cruise down an empty highway.", style: "synth", A: "Am F G E", B: "F G Am Am", scale: "harmonic", bpm: [100, 116, 132], lead: "sawtooth" },
+    { id: "victory", name: "Victory March", price: 3500, desc: "Brass and snare drums for long streaks.", style: "march", A: "C F G C", B: "F C G G", bpm: [112, 126, 144], lead: "brass" },
+    { id: "rock", name: "Garage Rock", price: 1200, desc: "Power chords, driving bass, backbeat drums.", style: "rock", A: "Am G F G", B: "F C G Am", bpm: [112, 128, 144], lead: "square" },
+    { id: "rap", name: "Boom Bap", price: 1200, desc: "Laid-back hip-hop beat with a deep 808.", style: "boombap", A: "Am F Em E", B: "Dm Am E E", scale: "harmonic", bpm: [84, 90, 96], lead: "keys" },
+    { id: "dubstep", name: "Dubstep Drop", price: 1800, desc: "Half-time drums and a wobble bass that speeds up on a combo.", style: "dubstep", A: "Dm Dm Bb C", B: "Gm Gm Bb A", bpm: [136, 140, 150], lead: "sawtooth" },
+    { id: "dnb", name: "Drum & Bass", price: 1800, desc: "Fast breakbeat over a rolling reese bass.", style: "dnb", A: "Am F C G", B: "Dm F Am G", bpm: [164, 172, 178], lead: "triangle" },
+    { id: "bluegrass", name: "Smoky Mountain Pickin'", price: 4000, desc: "Banjo rolls and a boom-chick bass. Tennessee in 8-bit.", style: "bluegrass", A: "G C G D", B: "C G D G", bpm: [126, 144, 164], lead: "banjo" },
+    { id: "trap", name: "Trap Lab", price: 5000, desc: "Rolling hi-hats and a heavy 808.", style: "trap", A: "Dm Bb Am A", B: "Gm Bb Am A", scale: "harmonic", bpm: [70, 74, 80], lead: "bell" },
+    { id: "neon", name: "Tokyo Neon", price: 6000, desc: "Glittery city-pop synths and slap bass.", style: "citypop", A: "Fmaj7 Em7 Dm7 G7", B: "Am7 Dm7 Gsus4 G", bpm: [104, 118, 134], lead: "sawtooth" },
+    { id: "metal", name: "Shred Metal", price: 8000, desc: "Chugging power chords and double kick.", style: "metal", A: "Em C D B", B: "C D Em Em", scale: "harmonic", bpm: [150, 168, 186], lead: "sawtooth" },
+    // New in this update
+    { id: "overworld", name: "Overworld Adventure", price: 1500, desc: "An 8-bit quest theme, like the start of a big RPG.", style: "chip", A: "C G Am Em F C F G", B: "F G Em Am Dm G C C", bpm: [108, 126, 144], lead: "square" },
+    { id: "piano", name: "Rainy Day Piano", price: 1000, desc: "Gentle piano and soft strings. Good for long, calm sessions.", style: "ballad", A: "C G Am F", B: "F C Dm G", bpm: [76, 88, 100], lead: "keys" },
+    { id: "funk", name: "Garage Funk", price: 2000, desc: "Slap bass, clavinet and tight sixteenth hats.", style: "funk", A: "E7 E7 A7 E7", B: "A7 A7 B7 B7", scale: "mixo", bpm: [100, 112, 124], lead: "clav" },
+    { id: "reggae", name: "Sunrise Reggae", price: 2000, desc: "One-drop drums, offbeat skank and a round bass.", style: "reggae", A: "C F G F", B: "Am F C G", bpm: [74, 82, 92], lead: "organ" },
+    { id: "starpop", name: "Star Pop", price: 2000, desc: "Shiny synth-pop with a big singalong chorus.", style: "pop", A: "F G Em Am", B: "Dm G C C", bpm: [108, 120, 132], lead: "sawtooth" },
+    { id: "salsa", name: "Salsa Caliente", price: 2400, desc: "Clave, congas, piano montuno and a tumbao bass.", style: "salsa", A: "Am Dm E7 Am", B: "Dm G C E7", scale: "harmonic", bpm: [96, 108, 120], lead: "brass" },
+    { id: "afro", name: "Lagos Afrobeat", price: 2400, desc: "Shakers, talking drums and a bouncing guitar line.", style: "afro", A: "Am D Am D", B: "F G Am Am", scale: "dorian", bpm: [100, 108, 118], lead: "pluck" },
+    { id: "house", name: "Deep House", price: 2800, desc: "Four-on-the-floor kick, offbeat bass and warm chords.", style: "house", A: "Am7 Dm7 Fmaj7 Em7", B: "Dm7 Em7 Fmaj7 G", bpm: [118, 122, 126], lead: "bell" },
+    { id: "klezmer", name: "Freylekh Dance", price: 3000, desc: "A whirling clarinet dance that speeds up as you go.", style: "oompah", A: "D D Gm D", B: "Gm Cm D D", scale: "freygish", bpm: [120, 140, 160], lead: "reed" },
+    { id: "soul", name: "Memphis Soul", price: 3200, desc: "Organ, horns and a deep pocket groove. Straight out of Tennessee.", style: "soul", A: "C Am F G", B: "F G Em Am", bpm: [92, 104, 116], lead: "brass" },
+    { id: "epic", name: "Epic Quest", price: 4500, desc: "Strings, brass and timpani for boss-level studying.", style: "orchestral", A: "Dm Bb F C", B: "Gm Bb F A", scale: "harmonic", bpm: [84, 96, 108], lead: "brass" }
   ];
+  // Each style: drum patterns (16 steps, x = hit), bass and chord parts, melody rhythm, swing, sound of the pad.
+  const STYLES = {
+    chip: { kick: "x...x...x...x...", snare: "....x.......x...", hat: "x.x.x.x.x.x.x.x.", bass: "root8", bassVoice: "chipbass", arp: "square", rhy: "pop" },
+    island: { kick: "x.....x.x.......", snare: "........x.......", rim: "...x..x....x..x.", shaker: "xxxxxxxxxxxxxxxx", bass: "calypso", bassVoice: "pluck", keys: [2, 6, 10, 14], keysVoice: "keys", rhy: "latin" },
+    lofi: { kick: "x......x..x.....", snare: "....x.......x...", hat: "x.x.x.x.x.x.x.x.", hatVol: 0.5, bass: "long", bassVoice: "sub", keys: [0, 7, 11], keysVoice: "rhodes", swing: 0.2, rhy: "slow", lofi: true },
+    synth: { kick: "x...x...x...x...", snare: "....x.......x...", hat: "..x...x...x...x.", bass: "octave", bassVoice: "saw", pad: "saw", arp: "sawtooth", rhy: "pop", gated: true },
+    boss: { kick: "x.x...x.x.x...x.", snare: "....x.......x...", hat: "xxxxxxxxxxxxxxxx", bass: "root16", bassVoice: "saw", pad: "saw", arp: "square", rhy: "busy" },
+    jazz: { kick: "x.........x.....", snare: "......x.......x.", ride: "x...x.xx..x.x.xx", bass: "walk", bassVoice: "upright", keys: [6, 10], keysVoice: "rhodes", swing: 0.33, rhy: "swing", brush: true },
+    caravan: { kick: "x.....x.x.......", conga: "...x.x....x.xx..", rim: "..x.......x.....", shaker: "x.x.x.x.x.x.x.x.", bass: "drone", bassVoice: "pluck", pad: "soft", rhy: "latin" },
+    march: { kick: "x.......x.......", snare: "x.xxx.x.x.xxx.x.", snareVol: 0.5, bass: "oompah", bassVoice: "tuba", pad: "strings", rhy: "march" },
+    rock: { kick: "x.....x.x.x.....", snare: "....x.......x...", hat: "x.x.x.x.x.x.x.x.", bass: "root8", bassVoice: "saw", strum: "power", rhy: "pop" },
+    boombap: { kick: "x..x......x.....", snare: "....x.......x...", hat: "x.x.x.x.x.x.x.x.", hatVol: 0.6, bass: "808", bassVoice: "808", keys: [0, 6], keysVoice: "rhodes", swing: 0.16, rhy: "swing" },
+    dubstep: { kick: "x.........x.....", snare: "........x.......", hat: "x.x.x.x.x.x.x.x.", bass: "wobble", bassVoice: "wobble", pad: "saw", rhy: "slow" },
+    dnb: { kick: "x.........x.....", snare: "....x.......x...", hat: "xxxxxxxxxxxxxxxx", hatVol: 0.5, bass: "reese", bassVoice: "reese", pad: "soft", rhy: "slow" },
+    bluegrass: { kick: "x.......x.......", snare: "....x.......x...", hat: "..x...x...x...x.", bass: "oompah", bassVoice: "upright", arp: "banjo", rhy: "busy" },
+    trap: { kick: "x......x..x.....", snare: "........x.......", hat: "xxxxxxxxxxxxxxxx", hatVol: 0.45, rolls: true, bass: "808", bassVoice: "808", pad: "soft", rhy: "slow" },
+    citypop: { kick: "x.....x.x.......", snare: "....x.......x...", hat: "x.xxx.xxx.xxx.xx", bass: "funk", bassVoice: "slap", keys: [0, 3, 6, 10], keysVoice: "rhodes", rhy: "pop" },
+    metal: { kick: "xxxxxxxxxxxxxxxx", kickVol: 0.6, snare: "....x.......x...", hat: "x.x.x.x.x.x.x.x.", bass: "root16", bassVoice: "saw", strum: "chug", rhy: "busy" },
+    ballad: { kick: "x.......x.......", kickVol: 0.5, snare: "............x...", snareVol: 0.4, bass: "long", bassVoice: "sub", keys: [0, 4, 8, 12], keysVoice: "piano", pad: "strings", rhy: "slow" },
+    funk: { kick: "x..x..x...x..x..", snare: "....x..x.x..x...", hat: "xxxxxxxxxxxxxxxx", hatVol: 0.45, bass: "funk", bassVoice: "slap", keys: [2, 5, 9, 13], keysVoice: "clav", rhy: "busy" },
+    reggae: { kick: "........x.......", snare: "........x.......", rim: "........x.......", hat: "x.x.x.x.x.x.x.x.", hatVol: 0.5, bass: "reggae", bassVoice: "sub", keys: [4, 12], keysVoice: "skank", swing: 0.12, rhy: "slow" },
+    pop: { kick: "x...x...x...x...", clap: "....x.......x...", hat: "..x...x...x...x.", bass: "octave", bassVoice: "saw", pad: "saw", arp: "triangle", rhy: "pop" },
+    salsa: { cowbell: "x.x.x.x.x.x.x.x.", conga: "..x..xx...x..xx.", clave: "x..x...x..x.x...", kick: "...x.......x....", bass: "tumbao", bassVoice: "upright", keys: [0, 3, 6, 8, 11, 14], keysVoice: "piano", montuno: true, rhy: "latin" },
+    afro: { kick: "x.....x...x.....", snare: "....x.......x...", shaker: "xxxxxxxxxxxxxxxx", conga: "x..x..x.x..x..x.", bass: "afro", bassVoice: "pluck", arp: "pluck", rhy: "latin" },
+    house: { kick: "x...x...x...x...", clap: "....x.......x...", hat: "..x...x...x...x.", openHat: true, shaker: "x.x.x.x.x.x.x.x.", bass: "offbeat", bassVoice: "saw", keys: [0, 3, 6], keysVoice: "stab", pad: "soft", rhy: "pop" },
+    oompah: { kick: "x...x...x...x...", snare: "..x...x...x...x.", snareVol: 0.4, bass: "oompah", bassVoice: "tuba", keys: [2, 6, 10, 14], keysVoice: "accordion", rhy: "busy" },
+    soul: { kick: "x.....x...x.....", snare: "....x.......x...", hat: "x.x.x.x.x.x.x.x.", bass: "pop", bassVoice: "pluck", pad: "organ", keys: [6, 14], keysVoice: "piano", swing: 0.1, rhy: "swing" },
+    orchestral: { timpani: "x.......x.....x.", snare: "............x.x.", snareVol: 0.35, bass: "long", bassVoice: "cello", pad: "strings", arp: "pizz", rhy: "march" }
+  };
+  // Melody rhythms: [start step, length in steps] within a bar.
+  const RHY = {
+    pop: [[[0, 2], [2, 2], [4, 4], [8, 2], [10, 2], [12, 4]], [[0, 3], [3, 3], [6, 2], [8, 4], [12, 4]], [[2, 2], [4, 2], [6, 2], [8, 6], [14, 2]], [[0, 4], [4, 2], [6, 2], [8, 8]], [[0, 2], [2, 4], [6, 2], [8, 2], [10, 6]]],
+    busy: [[[0, 1], [1, 1], [2, 2], [4, 2], [6, 2], [8, 2], [10, 2], [12, 2], [14, 2]], [[0, 2], [2, 1], [3, 1], [4, 2], [6, 2], [8, 4], [12, 2], [14, 2]], [[0, 3], [3, 3], [6, 3], [9, 3], [12, 2], [14, 2]], [[0, 2], [2, 2], [4, 1], [5, 1], [6, 2], [8, 2], [10, 2], [12, 4]]],
+    slow: [[[0, 6], [6, 2], [8, 8]], [[0, 4], [4, 4], [8, 4], [12, 4]], [[2, 6], [8, 6], [14, 2]], [[0, 3], [3, 5], [8, 8]]],
+    swing: [[[0, 3], [3, 1], [4, 3], [7, 1], [8, 4], [12, 4]], [[0, 2], [2, 2], [4, 2], [6, 2], [8, 8]], [[2, 2], [4, 3], [7, 1], [8, 6]], [[0, 4], [6, 2], [8, 2], [10, 6]]],
+    latin: [[[0, 3], [3, 3], [6, 2], [8, 2], [10, 3], [13, 3]], [[0, 2], [3, 2], [6, 2], [10, 2], [12, 4]], [[0, 3], [3, 3], [6, 4], [12, 4]], [[2, 2], [4, 2], [6, 3], [9, 3], [12, 4]]],
+    march: [[[0, 4], [4, 2], [6, 2], [8, 4], [12, 4]], [[0, 3], [3, 1], [4, 4], [8, 3], [11, 1], [12, 4]], [[0, 6], [6, 2], [8, 4], [12, 4]]]
+  };
+  const SCALES = { major: [0, 2, 4, 5, 7, 9, 11], minor: [0, 2, 3, 5, 7, 8, 10], harmonic: [0, 2, 3, 5, 7, 8, 11], dorian: [0, 2, 3, 5, 7, 9, 10], mixo: [0, 2, 4, 5, 7, 9, 10], phrygian: [0, 1, 3, 5, 7, 8, 10], freygish: [0, 1, 4, 5, 7, 8, 10] };
+  const NOTE_PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+  const QUALITY = { "": [0, 4, 7], m: [0, 3, 7], 7: [0, 4, 7, 10], maj7: [0, 4, 7, 11], m7: [0, 3, 7, 10], dim: [0, 3, 6], sus4: [0, 5, 7], 5: [0, 7, 12] };
+  function parseChord(name) {
+    const m = String(name).match(/^([A-G])([#b]?)(.*)$/); if (!m) return [48, 52, 55];
+    const pc = (NOTE_PC[m[1]] + (m[2] === "#" ? 1 : m[2] === "b" ? -1 : 0) + 12) % 12;
+    return (QUALITY[m[3]] || QUALITY[""]).map(i => 48 + pc + i);
+  }
+  const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+  const seeded = s => { let h = 1779033703 ^ s.length; for (let i = 0; i < s.length; i++) { h = Math.imul(h ^ s.charCodeAt(i), 3432918353); h = h << 13 | h >>> 19; } return () => { h = Math.imul(h ^ h >>> 16, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909); h ^= h >>> 16; return (h >>> 0) / 4294967296; }; };
+  // Works out a song's key and scale from its chords (the scale that holds the most chord notes), so melodies stay in key.
+  const SONGS = new Map();
+  function songOf(trk) {
+    if (SONGS.has(trk.id)) return SONGS.get(trk.id);
+    const st = STYLES[trk.style] || STYLES.chip;
+    const sec = s => { const c = String(s).trim().split(/\s+/).map(parseChord); return c.length >= 8 ? c.slice(0, 8) : [...c, ...c].slice(0, 8); };
+    const A = sec(trk.A), B = sec(trk.B || trk.A), all = [...A, ...B];
+    let best = null;
+    for (let t = 0; t < 12; t++) for (const mode of trk.scale ? [trk.scale] : ["major", "minor"]) {
+      const sc = SCALES[mode].map(i => (t + i) % 12), score = all.reduce((n, ch) => n + ch.filter(x => sc.includes(x % 12)).length, 0) + (t === A[0][0] % 12 ? 2 : 0);
+      if (!best || score > best.score) best = { score, tonic: t, sc };
+    }
+    const song = { st, A, B, tonic: best.tonic, scale: best.sc };
+    song.melA = writeMelody(trk, song, "A", A); song.melB = writeMelody(trk, song, "B", B);
+    SONGS.set(trk.id, song);
+    return song;
+  }
+  // The melody: a one-bar motif and its answer, repeated a step higher or lower over the next chords, ending on a
+  // half cadence after four bars and on the home note after eight. Strong beats land on chord notes.
+  function writeMelody(trk, song, name, chords) {
+    const rnd = seeded(trk.id + ":" + name), pick = a => a[Math.floor(rnd() * a.length)];
+    const center = (trk.center || 71) + (name === "B" ? 4 : 0), lo = center - 9, hi = center + 10;
+    const inScale = m => song.scale.includes(((m % 12) + 12) % 12);
+    const notes = []; for (let m = lo - 2; m <= hi + 2; m++) if (inScale(m)) notes.push(m);
+    const step = (m, k) => { let i = notes.findIndex(x => x >= m); if (i < 0) i = notes.length - 1; i = Math.max(0, Math.min(notes.length - 1, i + k)); return notes[i]; };
+    const chordTone = (ch, near) => { let best = near, d = 99; for (let m = lo; m <= hi; m++) if (ch.some(c => (c - m) % 12 === 0) && Math.abs(m - near) < d) { d = Math.abs(m - near); best = m; } return best; };
+    const rhy = RHY[song.st.rhy] || RHY.pop;
+    const motifR = pick(rhy), answerR = pick(rhy.filter(r => r !== motifR)) || motifR;
+    const contour = motifR.map((_, i) => i ? pick([-2, -1, -1, 1, 1, 2, 0, 3, -3]) : 0), answer = answerR.map((_, i) => i ? pick([-1, 1, -2, 2, 0, -1]) : 0);
+    const half = [[0, 4], [4, 2], [6, 2], [8, 8]], cad = [[0, 4], [4, 4], [8, 8]];
+    const tonicNear = near => { let best = near, d = 99; for (let m = lo; m <= hi; m++) if ((m - song.tonic) % 12 === 0 && Math.abs(m - near) < d) { d = Math.abs(m - near); best = m; } return best; };
+    const bars = []; let prev = chordTone(chords[0], center);
+    for (let b = 0; b < 8; b++) {
+      const ch = chords[b], pos = b % 4, R = b === 7 ? cad : b === 3 ? half : pos % 2 === 0 ? motifR : answerR, shape = pos % 2 === 0 ? contour : answer;
+      const bar = [];
+      R.forEach(([s, d], i) => {
+        let m;
+        if (i === 0) m = chordTone(ch, b === 0 ? center : prev + (pos === 2 ? 2 : 0));
+        else if (R === motifR || R === answerR) m = step(prev, shape[i] || 0);
+        else m = step(prev, pick([-1, 1, -2]));
+        if (s % 4 === 0 && !ch.some(c => (c - m) % 12 === 0) && rnd() < 0.7) m = chordTone(ch, m);
+        m = Math.max(lo, Math.min(hi, m));
+        bar.push({ s, d, m }); prev = m;
+      });
+      if (b === 7) bar[bar.length - 1].m = tonicNear(prev);
+      if (b === 3) bar[bar.length - 1].m = chordTone(ch, prev);
+      bars.push(bar);
+    }
+    return bars;
+  }
+
   const TITLES = [
     ["Packet Pusher", 150], ["Grease Monkey", 150], ["Root Bridge", 250], ["Polyglot", 300], ["Subnet Sorcerer", 400], ["Torque Master", 500], ["Data Center Legend", 800], ["Rapid Recall Champion", 1500], ["Cable Whisperer", 600], ["Spanish Speedrunner", 700], ["Root Access", 900], ["Combo King", 1000], ["Leech Slayer", 1200], ["BGP Boss", 1500], ["Shop Floor Legend", 2000], ["GB300 Whisperer", 2500], ["Memory Palace Architect", 3000], ["Polyglot Prodigy", 3500], ["The Unforgettable", 5000], ["Hall of Fame", 8000],
     ["Fiber Splicer", 4000], ["NOC Night Owl", 4500], ["Wrench Wizard", 5000], ["Port 443 Guardian", 6000], ["Rack & Stack Pro", 7000], ["Diesel Doctor", 8000], ["Packet Prophet", 10000], ["Zero Packet Loss", 12000], ["Five Nines", 15000], ["The Final Boss", 25000]
@@ -1933,7 +2044,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     powerups: `Pick ${LOADOUT_MAX} for your loadout. They fire on their own when you get that many right in a row in a drill. A miss resets the count unless a Trophy System or shield saves it. The Tactical Nuke is always on at ${NUKE_AT}.`,
     mystery: "A random prize every time. Bigger boxes cost more but pay out better, and the Legendary box always gives a theme or track you don't own yet.",
     themes: "Change the whole look of the app. Buy once, switch any time.",
-    music: "New soundtracks. Each one speeds up in a drill and goes wild on a 5+ combo.",
+    music: "Full songs in every style: verse, chorus and a real band. Preview any track for 20 seconds. In a drill the band comes in and speeds up, and a 5+ combo adds a harmony line.",
     titles: "Show off a title under your level."
   };
   function shopCard(cls, kids) { return el("article", { class: "item " + (cls || "") }, kids); }
@@ -2017,9 +2128,12 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
         body.append(shopCard((owned ? "owned" : "") + (on ? " equipped" : ""), [
           el("div", { class: "item-top" }, [el("h3", { text: t.name }), el("span", { class: "count", text: `${t.bpm[0]}\u2013${t.bpm[2]} BPM` })]),
           el("p", { class: "muted", text: t.desc }),
-          on ? el("span", { class: "badge on", text: "Playing" })
-            : owned ? el("button", { class: "btn small", type: "button", onclick: () => { P.track = t.id; P.music = true; saveProfile(); musicStart(); renderShop(); } }, "Play this track")
-            : buyBtn(t.price, () => buyCosmetic("tracks", t.id, t.price, () => { P.track = t.id; P.music = true; musicStart(); }))
+          el("div", { class: "deck-actions" }, [
+            on ? el("span", { class: "badge on", text: "Playing" })
+              : owned ? el("button", { class: "btn small", type: "button", onclick: () => { MUS.preview = null; P.track = t.id; P.music = true; saveProfile(); musicStart(); renderShop(); } }, "Play this track")
+              : buyBtn(t.price, () => buyCosmetic("tracks", t.id, t.price, () => { MUS.preview = null; P.track = t.id; P.music = true; musicStart(); })),
+            on ? null : el("button", { class: "btn small", type: "button", "aria-pressed": String(MUS.preview === t.id), onclick: () => previewTrack(t.id) }, MUS.preview === t.id ? "\u25A0 Stop preview" : "\u25B6 Preview")
+          ])
         ]));
       }
     } else if (shopTab === "pets") {
@@ -2739,109 +2853,235 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     renderLibrary(); show("library");
   });
 
-  // ---------- Music: a looping chiptune made live with Web Audio. It speeds up in a drill and adds a lead line on a 5+ combo. ----------
+  // Sound: every note runs through its own envelope, then a stereo pan, with sends to a shared reverb and echo.
   function ctx() { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === "suspended") actx.resume(); return actx; }
-  const PROG = [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]]; // Am F C G
-  const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
-  const MUS = { timer: 0, next: 0, step: 0, out: null, noise: null };
-  function mNote(freq, t, dur, type, vol) {
-    const o = actx.createOscillator(), g = actx.createGain();
-    o.type = type; o.frequency.setValueAtTime(freq, t);
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g).connect(MUS.out); o.start(t); o.stop(t + dur + 0.05);
-    return o;
+  const MUS = { timer: 0, next: 0, step: 0, out: null, cur: "", preview: null, previewEnd: 0 };
+  function noiseBuf(sec) { const b = actx.createBuffer(1, Math.floor(actx.sampleRate * sec), actx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return b; }
+  function musicBus() {
+    if (MUS.out) return;
+    MUS.out = actx.createGain(); MUS.out.gain.value = musicGain();
+    MUS.tone = actx.createBiquadFilter(); MUS.tone.type = "lowpass"; MUS.tone.frequency.value = 20000;
+    // A limiter keeps busy moments (drums + bass + lead + harmony on a combo) from crackling.
+    const lim = actx.createDynamicsCompressor();
+    lim.threshold.value = -10; lim.knee.value = 6; lim.ratio.value = 12; lim.attack.value = 0.003; lim.release.value = 0.15;
+    MUS.norm = actx.createGain();
+    MUS.out.connect(MUS.norm).connect(MUS.tone).connect(lim).connect(actx.destination);
+    MUS.mix = actx.createGain(); MUS.mix.connect(MUS.out);
+    // Reverb: a short room made from fading noise. Echo: a dotted-eighth delay that feeds back a little.
+    const len = Math.floor(actx.sampleRate * 1.8), ir = actx.createBuffer(2, len, actx.sampleRate);
+    for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3); }
+    MUS.verb = actx.createConvolver(); MUS.verb.buffer = ir; const vg = actx.createGain(); vg.gain.value = 0.5; MUS.verb.connect(vg).connect(MUS.out);
+    MUS.dly = actx.createDelay(1.5); const fb = actx.createGain(), dg = actx.createGain(), df = actx.createBiquadFilter();
+    fb.gain.value = 0.3; dg.gain.value = 0.35; df.type = "lowpass"; df.frequency.value = 3000;
+    MUS.dly.connect(df).connect(fb).connect(MUS.dly); df.connect(dg).connect(MUS.out);
+    MUS.noise = noiseBuf(1.2);
   }
-  function mKick(t) { const o = mNote(150, t, 0.18, "sine", 0.9); o.frequency.exponentialRampToValueAtTime(40, t + 0.15); }
-  function mHat(t, vol) {
-    if (!MUS.noise) { const b = actx.createBuffer(1, Math.floor(actx.sampleRate * 0.05), actx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; MUS.noise = b; }
-    const s = actx.createBufferSource(), f = actx.createBiquadFilter(), g = actx.createGain();
-    s.buffer = MUS.noise; f.type = "highpass"; f.frequency.value = 7000;
-    g.gain.setValueAtTime(vol || 0.25, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.04);
-    s.connect(f).connect(g).connect(MUS.out); s.start(t);
+  // A destination for one note: panned left or right, with some of it sent to the reverb and the echo.
+  function dest(pan = 0, verb = 0.15, echo = 0) {
+    const g = actx.createGain();
+    if (actx.createStereoPanner && pan) { const p = actx.createStereoPanner(); p.pan.value = pan; g.connect(p).connect(MUS.mix); } else g.connect(MUS.mix);
+    if (verb) { const v = actx.createGain(); v.gain.value = verb; g.connect(v).connect(MUS.verb); }
+    if (echo) { const e = actx.createGain(); e.gain.value = echo; g.connect(e).connect(MUS.dly); }
+    return g;
   }
-  function mSnare(t) {
-    if (!MUS.snoise) { const b = actx.createBuffer(1, Math.floor(actx.sampleRate * 0.25), actx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; MUS.snoise = b; }
-    const s = actx.createBufferSource(), f = actx.createBiquadFilter(), g = actx.createGain();
-    s.buffer = MUS.snoise; f.type = "bandpass"; f.frequency.value = 1800; f.Q.value = 0.7;
-    g.gain.setValueAtTime(0.6, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
-    s.connect(f).connect(g).connect(MUS.out); s.start(t); s.stop(t + 0.25);
-    mNote(190, t, 0.08, "triangle", 0.4);
+  function env(g, t, a, peak, dur, rel = 0.08) {
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(peak, 0.0002), t + a);
+    g.gain.setValueAtTime(Math.max(peak, 0.0002), t + Math.max(a, dur - rel)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur + rel);
   }
-  // Dubstep: saw + sub square through a resonant filter swept by an LFO locked to the beat.
-  function mWobble(freq, t, dur, rate) {
-    const o = actx.createOscillator(), o2 = actx.createOscillator(), f = actx.createBiquadFilter(), g = actx.createGain(), lfo = actx.createOscillator(), lg = actx.createGain();
-    o.type = "sawtooth"; o2.type = "square"; o.frequency.value = freq; o2.frequency.value = freq / 2;
-    f.type = "lowpass"; f.Q.value = 9; f.frequency.value = 500;
-    lfo.type = "sine"; lfo.frequency.value = rate; lg.gain.value = 420; lfo.connect(lg).connect(f.frequency);
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.35, t + 0.02);
-    g.gain.setValueAtTime(0.35, t + Math.max(0.03, dur - 0.03)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(f); o2.connect(f); f.connect(g).connect(MUS.out);
-    for (const x of [o, o2, lfo]) { x.start(t); x.stop(t + dur + 0.05); }
-  }
-  // Drum & bass: two detuned saws through a low-pass filter.
-  function mReese(freq, t, dur) {
-    const f = actx.createBiquadFilter(), g = actx.createGain();
-    f.type = "lowpass"; f.frequency.value = 650; f.Q.value = 2;
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.28, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    f.connect(g).connect(MUS.out);
-    for (const d of [-9, 9]) { const o = actx.createOscillator(); o.type = "sawtooth"; o.frequency.value = freq; o.detune.value = d; o.connect(f); o.start(t); o.stop(t + dur + 0.05); }
-  }
-  // Rap: a long sine 808 with a quick pitch drop at the start.
-  function mBoom(freq, t, dur) { const o = mNote(freq, t, dur, "sine", 0.9); o.frequency.setValueAtTime(freq * 2, t); o.frequency.exponentialRampToValueAtTime(freq, t + 0.06); }
-  // Genre tracks play a 16-step drum and bass pattern; the lead joins in a drill and doubles up on a 5+ combo.
-  function grooveStep(trk, t, s, sp, chord, drilling, hot) {
-    const g = trk.groove, root = chord[0], note = i => chord[i % chord.length];
-    if (g.kick.includes(s)) mKick(t);
-    if (g.snare.includes(s)) mSnare(t);
-    if (g.hat === 16 || (g.hat === 8 && s % 2 === 0)) mHat(t, g.hatVol);
-    if (g.bass.includes(s)) {
-      const f = mtof(root - 24), dur = sp * g.blen;
-      if (g.style === "wobble") mWobble(f, t, dur, (hot ? 4 : g.wob) / (sp * 4));
-      else if (g.style === "reese") mReese(f, t, dur);
-      else if (g.style === "808") mBoom(f, t, dur);
-      else mNote(f, t, dur, "sawtooth", 0.3);
+  function osc(type, f, t, end, out, detune = 0) { const o = actx.createOscillator(); o.type = type; o.frequency.value = f; o.detune.value = detune; o.connect(out); o.start(t); o.stop(end + 0.1); return o; }
+  // Instruments, all made from a few oscillators, filters and envelopes.
+  function inst(name, m, t, dur, vol, out) {
+    const f = mtof(m), g = actx.createGain(); g.connect(out);
+    const end = t + dur;
+    const lp = (freq, q = 1) => { const x = actx.createBiquadFilter(); x.type = "lowpass"; x.frequency.value = freq; x.Q.value = q; x.connect(g); return x; };
+    const vib = (o, depth = 5, delay = 0.15) => { if (dur < 0.3) return; const l = actx.createOscillator(), lg = actx.createGain(); l.frequency.value = 5.5; lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(depth, t + delay + 0.1); l.connect(lg).connect(o.detune); l.start(t); l.stop(end + 0.1); };
+    switch (name) {
+      case "square": case "triangle": case "sine": { env(g, t, 0.01, vol, dur * 0.95); vib(osc(name, f, t, end, g)); break; }
+      case "sawtooth": { const x = lp(2600, 2); env(g, t, 0.02, vol, dur); vib(osc("sawtooth", f, t, end, x, -7)); osc("sawtooth", f, t, end, x, 7); break; }
+      case "chipbass": { env(g, t, 0.005, vol, dur * 0.9); osc("triangle", f, t, end, g); break; }
+      case "steel": { g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + Math.max(0.5, dur)); osc("sine", f, t, end + 0.4, g); const h = actx.createGain(); h.gain.value = 0.35; h.connect(g); osc("sine", f * 2.76, t, end, h); break; }
+      case "bell": { g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.2); osc("sine", f, t, t + 1.2, g); const h = actx.createGain(); h.gain.setValueAtTime(0.5, t); h.gain.exponentialRampToValueAtTime(0.001, t + 0.3); h.connect(g); osc("sine", f * 3.5, t, t + 0.4, h); break; }
+      case "vibes": { g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + Math.max(0.8, dur * 1.5)); osc("sine", f, t, end + 0.8, g); const h = actx.createGain(); h.gain.value = 0.2; h.connect(g); osc("sine", f * 4, t, t + 0.3, h); break; }
+      case "keys": case "piano": case "rhodes": {
+        const dec = name === "rhodes" ? 1.4 : 1, x = lp(name === "rhodes" ? 1800 : 3200);
+        g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(vol * 0.4, t + 0.12 * dec); g.gain.exponentialRampToValueAtTime(0.0001, t + Math.max(0.4, dur) * dec + 0.3);
+        osc("triangle", f, t, end + 0.6, x); const h = actx.createGain(); h.gain.value = name === "rhodes" ? 0.25 : 0.4; h.connect(x); osc("sine", f * 2, t, end + 0.6, h);
+        if (name === "rhodes") { const tr = actx.createOscillator(), tg = actx.createGain(); tr.frequency.value = 4.5; tg.gain.value = 0.25 * vol; tr.connect(tg).connect(g.gain); tr.start(t); tr.stop(end + 0.7); }
+        break;
+      }
+      case "flute": { const x = lp(2200); env(g, t, 0.06, vol, dur); vib(osc("sine", f, t, end, x), 8, 0.1); const n = actx.createBufferSource(), ng = actx.createGain(), bp = actx.createBiquadFilter(); n.buffer = MUS.noise; bp.type = "bandpass"; bp.frequency.value = f * 2; bp.Q.value = 3; ng.gain.value = 0.15; n.connect(bp).connect(ng).connect(x); n.start(t); n.stop(end); break; }
+      case "reed": { const x = lp(1700, 3); env(g, t, 0.04, vol, dur); vib(osc("square", f, t, end, x), 12, 0.08); break; }
+      case "brass": { const x = actx.createBiquadFilter(); x.type = "lowpass"; x.Q.value = 2; x.frequency.setValueAtTime(400, t); x.frequency.exponentialRampToValueAtTime(2600, t + 0.08); x.frequency.exponentialRampToValueAtTime(1400, t + 0.4); x.connect(g); env(g, t, 0.04, vol, dur); vib(osc("sawtooth", f, t, end, x, -5), 6, 0.2); osc("sawtooth", f, t, end, x, 5); break; }
+      case "organ": { env(g, t, 0.02, vol, dur, 0.05); for (const [k, v] of [[1, 1], [2, 0.5], [3, 0.3], [4, 0.2]]) { const h = actx.createGain(); h.gain.value = v; h.connect(g); osc("sine", f * k, t, end, h); } break; }
+      case "clav": { const x = actx.createBiquadFilter(); x.type = "bandpass"; x.frequency.value = f * 3; x.Q.value = 2; x.connect(g); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + Math.min(0.35, dur + 0.1)); osc("square", f, t, end, x); osc("sawtooth", f * 2, t, end, x); break; }
+      case "banjo": case "pluck": case "pizz": { const x = lp(name === "banjo" ? 3500 : 2000); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + (name === "pizz" ? 0.25 : 0.45)); osc(name === "banjo" ? "square" : "triangle", f, t, t + 0.5, x); break; }
+      case "accordion": { const x = lp(2400); env(g, t, 0.02, vol, dur, 0.04); osc("sawtooth", f, t, end, x, -8); osc("sawtooth", f, t, end, x, 8); break; }
+      case "skank": case "stab": { const x = lp(name === "stab" ? 1500 : 2400, 4); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18); osc(name === "stab" ? "sawtooth" : "square", f, t, t + 0.2, x); break; }
+      // Bass voices
+      case "sub": { env(g, t, 0.01, vol, dur); osc("sine", f, t, end, g); break; }
+      case "pluck2": case "upright": { const x = lp(name === "upright" ? 900 : 1200); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(vol * 0.5, t + 0.08); g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.1); osc("triangle", f, t, end, x); osc("sine", f, t, end, x); break; }
+      case "tuba": { const x = lp(700); env(g, t, 0.03, vol, dur * 0.8); osc("sawtooth", f, t, end, x); osc("sine", f, t, end, g); break; }
+      case "cello": { const x = lp(900, 1.5); env(g, t, 0.12, vol, dur); vib(osc("sawtooth", f, t, end, x), 6, 0.3); break; }
+      case "slap": { const x = actx.createBiquadFilter(); x.type = "lowpass"; x.Q.value = 6; x.frequency.setValueAtTime(3000, t); x.frequency.exponentialRampToValueAtTime(400, t + 0.15); x.connect(g); env(g, t, 0.003, vol, dur * 0.8); osc("sawtooth", f, t, end, x); osc("sine", f, t, end, g); break; }
+      case "saw": { const x = actx.createBiquadFilter(); x.type = "lowpass"; x.Q.value = 4; x.frequency.setValueAtTime(1600, t); x.frequency.exponentialRampToValueAtTime(300, t + Math.min(0.3, dur)); x.connect(g); env(g, t, 0.005, vol, dur); osc("sawtooth", f, t, end, x); osc("square", f / 2, t, end, x); break; }
+      case "808": { env(g, t, 0.005, vol, dur, 0.15); const o = osc("sine", f, t, end + 0.2, g); o.frequency.setValueAtTime(f * 2.2, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.07); break; }
+      case "reese": { const x = lp(650, 2); env(g, t, 0.03, vol, dur); osc("sawtooth", f, t, end, x, -12); osc("sawtooth", f, t, end, x, 12); osc("sine", f, t, end, g); break; }
+      case "wobble": {
+        const x = actx.createBiquadFilter(), l = actx.createOscillator(), lg = actx.createGain();
+        x.type = "lowpass"; x.Q.value = 9; x.frequency.value = 500; x.connect(g);
+        l.frequency.value = MUS.wob || 4; lg.gain.value = 450; l.connect(lg).connect(x.frequency); l.start(t); l.stop(end + 0.1);
+        env(g, t, 0.02, vol, dur); osc("sawtooth", f, t, end, x); osc("square", f / 2, t, end, x); break;
+      }
+      // Pads: held chords
+      case "pad-saw": case "pad-soft": case "pad-strings": case "pad-organ": {
+        const kind = name.slice(4), x = lp(kind === "saw" ? 1400 : kind === "strings" ? 2200 : 1000);
+        if (kind === "organ") { env(g, t, 0.05, vol, dur, 0.1); osc("sine", f, t, end, x); osc("sine", f * 2, t, end, x); break; }
+        env(g, t, kind === "strings" ? 0.35 : 0.25, vol, dur, 0.4);
+        osc(kind === "soft" ? "triangle" : "sawtooth", f, t, end + 0.4, x, -10); osc(kind === "soft" ? "triangle" : "sawtooth", f, t, end + 0.4, x, 10);
+        if (MUS.gated) { for (let k = 1; k < 8; k++) g.gain.setValueAtTime(k % 2 ? vol * 0.25 : vol, t + k * dur / 8); }
+        break;
+      }
+      default: { env(g, t, 0.01, vol, dur); osc("triangle", f, t, end, g); }
     }
-    if (g.style === "power" && s % 2 === 0) { const v = drilling ? 0.05 : 0.03; mNote(mtof(root), t, sp * 1.8, "sawtooth", v); mNote(mtof(root + 7), t, sp * 1.8, "sawtooth", v * 0.8); }
-    if (drilling && (g.lead || []).includes(s)) mNote(mtof(note(s >> 1) + 12), t, sp * 1.5, trk.lead, trk.lead === "sawtooth" ? 0.035 : 0.05);
-    if (hot && s % 2 === 1) mNote(mtof(note(s >> 1) + 24), t, sp * 0.8, trk.lead, 0.03);
   }
+  // Drums
+  function noiseHit(t, vol, type, freq, dec, out, q = 0.7) {
+    const s = actx.createBufferSource(), fl = actx.createBiquadFilter(), g = actx.createGain();
+    s.buffer = MUS.noise; fl.type = type; fl.frequency.value = freq; fl.Q.value = q;
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dec);
+    s.connect(fl).connect(g).connect(out); s.start(t, Math.random() * 0.5); s.stop(t + dec + 0.05);
+  }
+  function drum(kind, t, vol = 1) {
+    const out = dest(kind === "hat" || kind === "shaker" || kind === "ride" ? 0.25 : kind === "conga" || kind === "cowbell" ? -0.25 : 0, kind === "snare" || kind === "clap" || kind === "crash" ? 0.25 : 0.06);
+    const tone = (f0, f1, dec, v, type = "sine") => { const g = actx.createGain(); g.connect(out); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dec); const o = osc(type, f0, t, t + dec, g); if (f1) o.frequency.exponentialRampToValueAtTime(f1, t + dec * 0.8); };
+    switch (kind) {
+      case "kick": tone(160, 42, 0.22, 0.9 * vol); break;
+      case "snare": noiseHit(t, 0.55 * vol, "bandpass", MUS.brush ? 3500 : 1800, MUS.brush ? 0.12 : 0.18, out); tone(200, 160, 0.08, 0.35 * vol, "triangle"); break;
+      case "clap": for (const k of [0, 0.012, 0.024]) noiseHit(t + k, 0.45 * vol, "bandpass", 1400, k === 0.024 ? 0.16 : 0.02, out, 1.5); break;
+      case "hat": noiseHit(t, 0.22 * vol, "highpass", 7500, 0.04, out); break;
+      case "openhat": noiseHit(t, 0.18 * vol, "highpass", 7000, 0.25, out); break;
+      case "ride": noiseHit(t, 0.12 * vol, "bandpass", 9000, 0.35, out, 2); tone(3200, 0, 0.3, 0.03 * vol, "square"); break;
+      case "crash": noiseHit(t, 0.3 * vol, "highpass", 4500, 1.6, out); break;
+      case "shaker": noiseHit(t, 0.1 * vol, "highpass", 9000, 0.05, out); break;
+      case "rim": tone(1700, 0, 0.03, 0.3 * vol, "triangle"); break;
+      case "clave": tone(2500, 0, 0.06, 0.3 * vol); break;
+      case "cowbell": { const g = actx.createGain(), bp = actx.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 800; bp.connect(g).connect(out); g.gain.setValueAtTime(0.18 * vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.25); osc("square", 540, t, t + 0.25, bp); osc("square", 800, t, t + 0.25, bp); break; }
+      case "conga": tone(220, 190, 0.18, 0.45 * vol); break;
+      case "tom": tone(140, 80, 0.25, 0.6 * vol); break;
+      case "timpani": tone(90, 70, 0.9, 0.8 * vol); noiseHit(t, 0.1 * vol, "lowpass", 400, 0.3, out); break;
+      case "crackle": noiseHit(t, 0.05 * vol, "highpass", 3000, 0.008, out); break;
+    }
+  }
+  // Bass lines: [step, semitones above the chord root (or "n" for the next chord's root), length in steps].
+  const BASS = {
+    root8: [[0, 0, 2], [2, 0, 2], [4, 0, 2], [6, 0, 2], [8, 0, 2], [10, 0, 2], [12, 0, 2], [14, 7, 2]],
+    root16: Array.from({ length: 16 }, (_, i) => [i, 0, 1]),
+    octave: [[0, 0, 2], [2, 12, 2], [4, 0, 2], [6, 12, 2], [8, 0, 2], [10, 12, 2], [12, 0, 2], [14, 12, 2]],
+    pop: [[0, 0, 3], [3, 0, 3], [6, 0, 2], [8, 0, 3], [11, 7, 3], [14, 12, 2]],
+    long: [[0, 0, 8], [8, 7, 8]],
+    oompah: [[0, 0, 4], [8, 7, 4]],
+    calypso: [[0, 0, 3], [3, 0, 1], [6, 7, 2], [8, 0, 3], [11, 4, 1], [14, 7, 2]],
+    reggae: [[0, 0, 4], [6, 7, 2], [8, 0, 2], [10, 12, 2], [14, 10, 2]],
+    tumbao: [[6, 7, 6], [12, "n", 4]],
+    afro: [[0, 0, 3], [3, 0, 1], [6, 7, 3], [10, 0, 2], [12, 10, 2], [14, 7, 2]],
+    funk: [[0, 0, 2], [3, 12, 1], [6, 0, 1], [7, 0, 1], [10, 12, 1], [12, 7, 2], [14, 10, 1]],
+    offbeat: [[2, 0, 2], [6, 0, 2], [10, 0, 2], [14, 12, 2]],
+    drone: [[0, 0, 6], [6, 0, 2], [8, 7, 8]],
+    "808": [[0, 0, 6], [10, 0, 6]],
+    wobble: [[0, 0, 4], [4, 0, 4], [8, 0, 4], [12, 0, 4]],
+    reese: [[0, 0, 8], [8, 0, 8]]
+  };
+  // Loudness matching, measured from each track's drill mix, so switching tracks doesn't jump in volume.
+  const LOUD = {"shop": 1.26, "island": 2.2, "lofi": 0.86, "synth": 0.71, "boss": 1.19, "jazz": 1.27, "arcade": 1.28, "caravan": 2.2, "night": 0.71, "victory": 0.93, "rock": 0.66, "rap": 0.68, "dubstep": 0.62, "dnb": 0.6, "bluegrass": 1.52, "trap": 0.67, "neon": 1.17, "metal": 1.5, "overworld": 1.24, "piano": 0.87, "funk": 1.11, "reggae": 1.1, "starpop": 0.72, "salsa": 1.73, "afro": 2.2, "house": 0.97, "klezmer": 0.94, "soul": 2.01, "epic": 1.08};
   const musicGain = () => 0.2 * (P.musicVol ?? 70) / 100;
   function setMusicVol() { if (actx && MUS.out) MUS.out.gain.setTargetAtTime(musicGain(), actx.currentTime, 0.05); }
+  const hits = (pat, s) => !!pat && pat[s] === "x";
+  function playStep(trk, song, step, t, sp, drilling, hot) {
+    const st = song.st, s = step % 16, bar = Math.floor(step / 16), form = ["A", "A", "B", "A"], secName = form[Math.floor(bar / 8) % 4], b = bar % 8;
+    const chords = secName === "B" ? song.B : song.A, ch = chords[b], next = chords[(b + 1) % 8], mel = secName === "B" ? song.melB : song.melA;
+    const level = drilling ? 1 : 0.6, swingT = st.swing && s % 2 === 1 ? sp * st.swing : 0, T = t + swingT;
+    const root = 36 + ch[0] % 12, fill = drilling && b === 7 && s >= 12 && !st.timpani;
+    MUS.brush = !!st.brush; MUS.gated = !!st.gated;
+    // Drums (lighter off a drill: kick and hats only, plus a soft backbeat)
+    if (b === 0 && s === 0 && (drilling || bar === 0)) drum("crash", T, hot ? 1 : 0.7);
+    if (hot && b % 4 === 0 && s === 0 && b) drum("crash", T, 0.6);
+    if (fill) drum(s % 2 ? "tom" : "snare", T, 0.5 + (s - 12) * 0.15);
+    else {
+      if (hits(st.kick, s)) drum("kick", T, (st.kickVol || 1) * (drilling ? 1 : 0.8));
+      if (hits(st.snare, s)) drum("snare", T, (st.snareVol || 1) * level);
+      if (hits(st.clap, s)) drum("clap", T, level);
+      if (drilling && hits(st.rim, s)) drum("rim", T);
+    }
+    if (hits(st.hat, s) || (hot && !st.hat && !st.ride && s % 2 === 0)) drum("hat", T, (st.hatVol || 1) * level * (s % 4 === 2 ? 0.7 : 1));
+    if (st.rolls && drilling && b % 2 === 1 && s >= 12) { drum("hat", T + sp / 3, 0.35); drum("hat", T + sp * 2 / 3, 0.35); }
+    if (st.openHat && s % 4 === 2) drum("openhat", T, level * 0.8);
+    if (hits(st.ride, s)) drum("ride", T, level);
+    if (hits(st.shaker, s)) drum("shaker", T, level);
+    if (drilling && hits(st.conga, s)) drum("conga", T);
+    if (hits(st.cowbell, s)) drum("cowbell", T, level);
+    if (hits(st.clave, s)) drum("clave", T, level);
+    if (hits(st.timpani, s)) drum("timpani", T, level);
+    if (st.lofi && Math.random() < 0.3) drum("crackle", t + Math.random() * sp);
+    // Bass
+    for (const [bs, iv, len] of st.bass === "walk" ? [] : BASS[st.bass] || BASS.root8) if (bs === s) {
+      const m = iv === "n" ? 36 + next[0] % 12 : root + iv;
+      MUS.wob = (hot ? 4 : 2) / (sp * 4);
+      inst(st.bassVoice || "chipbass", m, T, sp * len * 0.95, (st.bassVoice === "808" ? 0.7 : 0.45) * (drilling ? 1 : 0.8), dest(0, 0.03));
+    }
+    if (st.bass === "walk" && s % 4 === 0) {
+      const k = s / 4, tones = [root, root + (ch[1] - ch[0]), root + 7, 36 + next[0] % 12 + (Math.random() < 0.5 ? -1 : 1)];
+      inst("upright", tones[k], T, sp * 3.6, 0.5, dest(0, 0.05));
+    }
+    // Chords: a held pad, piano/keys on the style's rhythm, guitar strums, a montuno or an arpeggio.
+    const voicing = ch.slice(0, 4).map(n => { let m = n; while (m < 55) m += 12; while (m > 67) m -= 12; return m; }).sort((x, y) => x - y);
+    if (st.pad && s === 0) for (const m of voicing) inst("pad-" + st.pad, m, t, sp * 16, (st.pad === "organ" ? 0.06 : 0.05) * level, dest(m % 2 ? -0.35 : 0.35, 0.35));
+    if (st.keys && st.keys.includes(s) && !st.montuno) for (const m of voicing) inst(st.keysVoice || "keys", m, T, sp * (st.keysVoice === "skank" || st.keysVoice === "stab" ? 1 : 3), 0.07 * level, dest(-0.2, 0.25, st.keysVoice === "stab" ? 0.2 : 0));
+    if (st.montuno && st.keys.includes(s)) { const k = st.keys.indexOf(s); inst("piano", voicing[k % voicing.length] + 12, T, sp * 2, 0.11 * level, dest(-0.25, 0.2)); }
+    if (st.strum && drilling && s % 2 === 0) { const len = st.strum === "chug" ? 0.9 : 1.8; inst("saw", root + 12, T, sp * len, 0.12, dest(-0.3, 0.08)); inst("saw", root + 19, T, sp * len, 0.09, dest(0.3, 0.08)); }
+    if (st.arp && (drilling || st.arp === "pizz") && (hot || s % 2 === 0)) {
+      const seq = [...voicing, voicing[1] + 12, voicing[2] + 12], m = seq[(hot ? s : s >> 1) % seq.length] + (st.arp === "banjo" || st.arp === "pizz" ? 12 : 0);
+      inst(st.arp, m, T, sp * 0.9, (st.arp === "sawtooth" ? 0.03 : 0.045) * level, dest(0.35, 0.15, 0.15));
+    }
+    // Melody (softer off a drill), and a harmony a third below on a combo.
+    for (const n of mel[b]) if (n.s === s) {
+      const lead = trk.lead, v = { square: 0.07, triangle: 0.1, sine: 0.1, sawtooth: 0.045, keys: 0.14, piano: 0.14, steel: 0.12, bell: 0.1, vibes: 0.12, flute: 0.11, reed: 0.07, brass: 0.06, organ: 0.05, clav: 0.12, banjo: 0.08, pluck: 0.12 }[lead] || 0.08;
+      const dur = sp * n.d * (st.swing ? 0.95 : 0.9);
+      inst(lead, n.m, T, dur, v * (drilling ? 1 : 0.55), dest(0.1, 0.22, 0.18));
+      if (hot) { const sc = song.scale, below = [...Array(5).keys()].map(k => n.m - 3 - k).find(x => sc.includes(((x % 12) + 12) % 12) && ch.some(c => (c - x) % 12 === 0)) || n.m - 4; inst(lead, below, T, dur, v * 0.6, dest(-0.3, 0.22, 0.1)); }
+    }
+  }
   function musicTick() {
     if (!actx || !MUS.out) return;
-    const drilling = !!S && !$("#view-drill").classList.contains("hidden");
+    if (MUS.preview && actx.currentTime > MUS.previewEnd) { MUS.preview = null; if (!P.music) { musicStop(); renderShopIfOpen(); return; } renderShopIfOpen(); }
+    const drilling = !MUS.preview && !!S && !$("#view-drill").classList.contains("hidden");
     const hot = drilling && S.streak >= 5;
-    const trk = TRACKS.find(x => x.id === P.track) || TRACKS[0];
+    const trk = TRACKS.find(x => x.id === (MUS.preview || P.track)) || TRACKS[0], song = songOf(trk);
+    if (MUS.cur !== trk.id) { MUS.cur = trk.id; MUS.step = 0; MUS.tone.frequency.setTargetAtTime(song.st.lofi ? 3200 : 20000, actx.currentTime, 0.1); MUS.norm.gain.setTargetAtTime(LOUD[trk.id] || 1, actx.currentTime, 0.05); }
     const sp = 60 / (hot ? trk.bpm[2] : drilling ? trk.bpm[1] : trk.bpm[0]) / 4;
-    const lv = trk.lead === "sawtooth" ? 0.6 : 1;
+    MUS.dly.delayTime.setTargetAtTime(Math.min(1.4, sp * 3), actx.currentTime, 0.1);
     if (MUS.next < actx.currentTime) MUS.next = actx.currentTime + 0.05;
     while (MUS.next < actx.currentTime + 0.2) {
-      const t = MUS.next, s = MUS.step % 16, chord = trk.prog[Math.floor(MUS.step / 16) % 4];
-      if (trk.groove) grooveStep(trk, t, s, sp, chord, drilling, hot);
-      else {
-        if (s % 2 === 0) mNote(mtof(chord[0] - 24), t, sp * 1.8, trk.bass, trk.bass === "sawtooth" ? 0.3 : 0.5);
-        if (drilling || s % 2 === 0) mNote(mtof(chord[s % 3] + 12), t, sp * 0.9, trk.lead, (drilling ? 0.08 : 0.05) * lv);
-        if (hot && s % 2 === 1) mNote(mtof(chord[(s >> 1) % 3] + 24), t, sp * 0.8, trk.lead, 0.06 * lv);
-        if (drilling ? s % 4 === 0 : s % 8 === 0) mKick(t);
-        if (s % 4 === 2) mHat(t);
-      }
+      try { playStep(trk, song, MUS.step, MUS.next, sp, drilling || !!MUS.preview, hot); } catch {}
       MUS.next += sp; MUS.step++;
     }
   }
-  function musicStart() {
-    if (MUS.timer || !P.music || document.hidden || audioQuiet) return;
+  function musicStart(force) {
+    if (MUS.timer || (!P.music && !force) || document.hidden || audioQuiet) return;
     try {
-      ctx();
-      if (!MUS.out) { MUS.out = actx.createGain(); MUS.out.gain.value = musicGain();
-        // A limiter after the louder mix keeps busy tracks (drums + bass + lead on a combo) from crackling.
-        const lim = actx.createDynamicsCompressor();
-        lim.threshold.value = -10; lim.knee.value = 6; lim.ratio.value = 12; lim.attack.value = 0.003; lim.release.value = 0.15;
-        MUS.out.connect(lim).connect(actx.destination); }
+      ctx(); musicBus();
       MUS.next = actx.currentTime + 0.1;
       MUS.timer = setInterval(musicTick, 50); musicTick();
     } catch {}
   }
   function musicStop() { clearInterval(MUS.timer); MUS.timer = 0; }
+  // Shop previews: 20 seconds of a track, full band, then back to your own track (or silence if music is off).
+  function previewTrack(id) {
+    try { ctx(); musicBus(); } catch { return; }
+    if (MUS.preview === id) { MUS.preview = null; MUS.cur = ""; if (!P.music) musicStop(); renderShopIfOpen(); return; }
+    MUS.preview = id; MUS.cur = ""; MUS.previewEnd = actx.currentTime + 20;
+    musicStart(true); renderShopIfOpen();
+  }
+  function renderShopIfOpen() { if (!$("#view-shop").classList.contains("hidden") && shopTab === "music") renderShop(); }
   // If the app is open twice (an old copy still alive in the background after an update, or a second tab),
   // only the copy you last used keeps playing: starting music tells every other copy to go quiet.
   // Only a real tap or key press hands the sound over, so a copy you aren't touching can never silence the one you are.
