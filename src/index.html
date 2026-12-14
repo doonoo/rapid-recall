@@ -1214,7 +1214,8 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     local: true,
     async upload(blob) {
       const id = uid("L"), rec = { blob, type: blob.type || "application/octet-stream", size: blob.size, createdAt: new Date().toISOString() };
-      try { await IDB.set("media", id, rec); } catch { const e = new Error("full"); e.code = "quota_exceeded"; throw e; }
+      // Only a real "storage full" error counts as full; anything else is a hiccup that gets tried again.
+      try { await IDB.set("media", id, rec); } catch (err) { const full = err && err.name === "QuotaExceededError", e = new Error(full ? "full" : "save failed"); e.code = full ? "quota_exceeded" : "save_failed"; throw e; }
       localMedia.set(id, { url: URL.createObjectURL(blob), type: rec.type, size: rec.size, createdAt: rec.createdAt });
       return { id };
     },
@@ -3843,10 +3844,22 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     return assetsNs;
   }
   const imgSrc = v => /^data:image\//.test(v) ? v : blobUrl(v);
+  // Saves one file, trying again after a short wait if a save hiccups (a network blip or a busy moment), so a big
+  // import doesn't lose files to one bad second. A full store is never retried.
+  const FULL_CODES = ["quota_exceeded", "quota_or_state"];
+  async function saveAsset(a, blob) {
+    let last;
+    for (const wait of [0, 800, 2500, 6000]) {
+      if (wait) await new Promise(r => setTimeout(r, wait));
+      try { return (await a.upload(blob)).id; }
+      catch (e) { last = e; if (e && FULL_CODES.includes(e.code)) break; }
+    }
+    throw last;
+  }
   async function uploadImage(blob) {
     const a = await getAssets();
     if (!a) throw new Error("Pictures need the app open on claude.ai while you're signed in.");
-    try { const r = await a.upload(blob); return r.id; }
+    try { return await saveAsset(a, blob); }
     catch (e) { throw new Error(e && e.code === "quota_exceeded" ? "Picture storage is full." : "Couldn't save that picture. Try a smaller one."); }
   }
   // Big photos are scaled down before saving so decks stay fast.
@@ -3929,7 +3942,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
         else if (kind === "snd") blob = await audioBlob(b, nm);
         else if (kind === "vid") blob = new Blob([b], { type: VIDEO_MIME[ext] || "video/mp4" });
         else blob = new Blob([b], { type: FONT_MIME[ext] || "font/ttf" });
-        ids[n] = (await a.upload(blob)).id;
+        ids[n] = await saveAsset(a, blob);
       } catch (e) { if (e && (e.code === "quota_or_state" || e.code === "quota_exceeded")) full = true; }
     }
     const ref = n => n && ids[n] || null, list = l => { const o = (l || []).map(ref).filter(Boolean); return o.length ? o : null; };
@@ -3942,7 +3955,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     for (const k of Object.keys(css || {})) css[k] = css[k].replace(/url\(\s*(['"]?)([^'")]+)\1\s*\)/gi, (m, qt, n) => ids[n.trim()] ? `url("asset:${ids[n.trim()]}")` : hasScheme(n) ? m : "none");
     const missed = names.length - Object.keys(ids).length;
     if (full) toast(`Storage is full: ${missed} picture or sound file${missed === 1 ? "" : "s"} left out`);
-    else if (missed) toast(`${missed} picture or sound file${missed === 1 ? "" : "s"} couldn't be saved and ${missed === 1 ? "was" : "were"} left out`);
+    else if (missed) toast(`${missed} picture or sound file${missed === 1 ? "" : "s"} couldn't be saved. Import the same file again to retry ${missed === 1 ? "it" : "them"}; your progress is kept.`);
     const kept = cards.filter(c => (c.q !== IMG_Q || c.img || c.vid) && (c.q !== SND_Q || c.snd) && (!c.io || c.img));
     kept.ankiMedia = ids;
     return kept;
@@ -4048,8 +4061,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
         if (!f) { failed++; continue; }
         let b = await f.async("uint8array");
         if (isZstd(b)) { await loadLib(LIBS.zstd, () => window.fzstd); b = fzstd.decompress(b); }
-        const a = await getAssets(), r = await a.upload(await audioBlob(b, n));
-        ids[n] = r.id;
+        ids[n] = await saveAsset(await getAssets(), await audioBlob(b, n));
       } catch (e) { if (e && (e.code === "quota_or_state" || e.code === "quota_exceeded")) full = true; else failed++; }
     }
     const keep = l => { const o = (l || []).map(n => ids[n]).filter(Boolean); return o.length ? o : null; };
@@ -4591,7 +4603,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
             const f = zip.file(m.file); if (!f) { missed++; continue; }
             const bytes = await f.async("uint8array"), type = m.type || "";
             const blob = /^(audio|video)\//.test(type) ? await audioBlob(bytes, "x." + EXT_OF(type)) : new Blob([bytes], { type });
-            map[oldId] = (await a.upload(blob)).id;
+            map[oldId] = await saveAsset(a, blob);
           } catch (e) { missed++; if (e && (e.code === "quota_exceeded" || e.code === "quota_or_state")) { missed += entries.length - i - 1; break; } }
         }
       }
