@@ -1,8 +1,75 @@
 # Rapid Recall
 
-A game-style study app with spaced repetition. Drill flashcards as timed quizzes, earn coins, build combos, open crates and keep a streak, while an Anki-style scheduler decides what comes back when. It works fully offline.
+**Learn anything. Play it like a game. Remember it for good.**
 
-**Use it:** https://doonoo.github.io/rapid-recall/
+Rapid Recall is a flashcard app that plays like an arcade game. You drill your cards as fast, timed quizzes: right answers earn coins and XP, streaks of right answers set off combo rewards, and every session ends with a score. Behind the game, a spaced-repetition scheduler (the same idea Anki uses) decides which cards come back and when, so the cards you know drift away and the ones you miss come back sooner.
+
+It's made for things you have to know cold: certification exams like CompTIA Network+, trade skills like auto repair, and languages. It runs in the browser, installs as an app on Android or desktop, works fully offline, and imports your Anki decks with their progress.
+
+<p align="center">
+  <a href="docs/media/trailer.mp4"><img src="docs/media/trailer.gif" alt="Trailer: a drill session on an auto-mechanic deck. Right answers build a combo, setting off UAV, Care Package and Trophy System rewards, a level-up, and a results screen." width="720"></a>
+  <br>
+  <sub>▶ <a href="docs/media/trailer.mp4"><b>Watch the trailer with music</b></a> (the soundtrack is the app's own Overworld Adventure track)</sub>
+</p>
+
+<p align="center">
+  <a href="https://doonoo.github.io/rapid-recall/"><b>Open the web app</b></a> ·
+  <a href="../../releases/latest"><b>Download for Android</b></a> ·
+  <a href="../../releases/latest"><b>Offline single-file version</b></a>
+</p>
+
+## A look inside
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/media/library.png" alt="Library: a level and XP bar, coins, daily streak, and an Automotive Mechanic parent deck with its 12 subdecks in an Anki-style table with New, Learn and Due counts."><br><b>Your decks, organized like Anki.</b> Parent decks hold their subdecks, with New / Learn / Due counts and one Play button for the whole tree.</td>
+    <td width="50%"><img src="docs/media/drill.png" alt="A drill card from the Engine Fundamentals subdeck with four choices, a countdown bar, combo and multiplier gauges, and the reward ladder."><br><b>Timed drills.</b> Pick from four, type the answer, think first, or flip and grade yourself. Fast right answers push a card further out.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/media/killstreak.png" alt="A UAV combo reward going off with confetti after three right answers in a row."><br><b>Combos set off rewards.</b> 3 in a row calls a UAV, 4 a Care Package, 5 a Trophy System that saves your streak from one miss, all the way up to a Nuke at 30.</td>
+    <td><img src="docs/media/answer.png" alt="The answer side of an imported Anki card, in the card's own layout and colors, with the explanation underneath."><br><b>Anki cards look like they did in Anki.</b> The card's own layout, colors, pictures, sound and math come over.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/media/summary.png" alt="Results screen: 100% accuracy, 0.8 second average answer, best streak 16, 20 cards, coins and XP earned, level 5."><br><b>Every session ends with a score.</b> Accuracy, speed, best streak, coins and XP, and the cards you missed to drill again.</td>
+    <td><img src="docs/media/shop.png" alt="The shop's Music tab: song cards like Shop Floor, Island Breeze, Lo-fi Study, Synthwave, Boss Battle and Jazz Café with prices and Preview buttons."><br><b>Spend what you earn.</b> 29 soundtracks in every style (preview any of them), plus upgrades, pets, themes, titles and mystery boxes.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/media/pets.png" alt="The shop's Pets tab: Shop Cat, Night Owl, Lucky Fox, Iron Turtle, Robo Pup and Combo Eagle with their perks."><br><b>Pets with perks.</b> A pet levels up as you study and boosts coins, XP, crates or your combo cap.</td>
+    <td><img src="docs/media/stats.png" alt="Stats: reviews today, 30-day retention, day streak, cards learned, storage use and a study-days heatmap."><br><b>Stats that matter.</b> Retention, reviews coming up, a study-days heatmap, custom study across decks, and backups.</td>
+  </tr>
+</table>
+
+<p align="center"><img src="docs/media/phones.png" alt="Three phone screens: the deck library with level and coins, a drill question from the Lubrication and Cooling subdeck, and the same card answered correctly." width="760"><br><sub>The same app on a phone, installed from the APK or added to the home screen.</sub></p>
+
+## What makes it different
+
+- **A game you actually want to open.** Coins, XP, levels and prestige, daily chests and goals, a day streak, combo multipliers, combo rewards, power-ups, loot crates, pets, trophies, themes, card effects and 29 music tracks. The music speeds up in a drill, and a harmony line comes in on a 5+ combo.
+- **A real memory scheduler underneath.** Every answer updates how well you know that card and when it should come back. You pick how sure you want to be (85%, 90% or 95% retention), and leeches, suspended cards and new-cards-a-day limits work the way Anki users expect.
+- **Your Anki decks, with their history.** Import `.apkg` files with sub-decks, tags, review progress, pictures, sound, video, math, cloze and image occlusion, and export any deck back to Anki. Importing the same deck again updates it and keeps your progress.
+- **Yours, and offline.** No account and no server: decks and progress stay on your device. A backup file moves everything between the web app, the Android app and the single-file version.
+
+## Features
+
+**Studying**
+- Four ways to answer: pick from 4, type it, think first then pick, or flip and grade yourself (Again / Hard / Good / Easy)
+- A countdown timer per card (or none), undo, pause, auto-next, and hotkeys (1–4 or A–D, Space, Enter, U, P, T, M)
+- "Drill your misses" at the end of a session, cram modes (new cards, studied cards, last week's misses, by tag, flagged), and custom study across every deck
+- Language cards: read aloud in Spanish, and "hide the example sentence until I answer" for word-and-sentence cards
+
+**The game**
+- Coins and XP with a combo multiplier; levels and prestige stars
+- Combo rewards you equip and upgrade: UAV, Care Package, Trophy System, Precision Airstrike, Gunship, Nuke and more
+- Daily chest, daily goal and day streak; loot crates and mystery boxes
+- Shop: upgrades, pets, themes, titles, card effects, sound packs and music; trophies to collect
+
+**Decks**
+- Deck trees like Anki: parents with subdecks, combined counts, Play all, and settings for every subdeck at once
+- Folders, search, a deck editor with pictures, multiple-choice or Q&A cards, bulk add, and reverse cards
+- Import Anki (`.apkg`, `.colpkg`), JSON, and text or CSV (Quizlet exports work); export to Anki
+
+**Music**
+- 29 songs, each with a verse and chorus, a melody and a full band in its style: chiptune, lo-fi, synthwave, jazz, salsa, reggae, funk, house, bluegrass, klezmer, soul, orchestral and more
+- Played live by the app (no audio files), mixed in stereo with reverb and echo, with a 20-second preview in the shop
 
 ## Ways to run it
 
