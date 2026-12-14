@@ -2553,8 +2553,30 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     };
     const cram = el("select", {});
     for (const [v, t] of [["all", "All cards"], ["new", "New cards only"], ["seen", "Cards I've studied"], ["missed", "Missed in the last 7 days"]]) cram.append(el("option", { value: v, text: t }));
+    // Answer styles and the two checkboxes, set for every subdeck at once. A box that's on in only some subdecks shows a dash.
+    const modeSets = ds.map(d => modesOf(d).slice().sort().join(","));
+    const sameModes = modeSets.every(m => m === modeSets[0]);
+    const modeBox = el("fieldset", { class: "modes" }, [el("legend", { text: sameModes ? "Answer styles for every subdeck: tick one or more" : "Answer styles (subdecks differ now; a change sets them all)" })]);
+    for (const [v, t] of MODES) {
+      const on = ds.filter(d => modesOf(d).includes(v)).length;
+      const cb = el("input", { type: "checkbox", value: v, checked: on === ds.length });
+      if (on && on < ds.length) cb.indeterminate = true;
+      cb.addEventListener("change", () => {
+        const picked = [...modeBox.querySelectorAll("input")].filter(x => x.checked && !x.indeterminate).map(x => x.value);
+        if (!picked.length) { cb.checked = true; toast("Keep at least one answer style on."); return; }
+        applyAll("answerModes", picked);
+      });
+      modeBox.append(el("label", { class: "check" }, [cb, t]));
+    }
+    const flag = (k, label, isOn) => {
+      const n = ds.filter(isOn).length, cb = el("input", { type: "checkbox", checked: n === ds.length });
+      if (n && n < ds.length) cb.indeterminate = true;
+      cb.addEventListener("change", () => applyAll(k, cb.checked));
+      return el("label", { class: "check" }, [cb, label]);
+    };
     const more = el("details", { class: "more" }, [
       el("summary", { text: "Options for every subdeck" }),
+      modeBox,
       el("div", { class: "opts" }, [
         pick("New cards a day (each)", "newPerDay", [[0, "No limit"], [10, "10"], [20, "20"], [30, "30"], [50, "50"]]),
         pick("Timer", "seconds", [[0, "No timer"], [5, "5 seconds"], [8, "8 seconds"], [12, "12 seconds"], [20, "20 seconds"], [30, "30 seconds"]]),
@@ -2563,7 +2585,9 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
       el("div", { class: "opts" }, [
         el("label", {}, ["Cram the whole deck", cram]),
         el("div", { style: "display:flex;align-items:end" }, [el("button", { class: "btn small primary", type: "button", disabled: !cards.length, onclick: () => startDrill(stackDeck(node), "cram", null, cram.value) }, "Start cram")])
-      ])
+      ]),
+      flag("prove", "Recall check: cards you know for 7+ days must be typed (or flipped) from memory", d => d.prove !== false),
+      flag("hideSentence", "Hide the example sentence until I answer", d => hideOn(d))
     ]);
     return el("article", { class: "stack" + (due ? " has-due" : "") }, [
       el("div", { class: "stack-head" }, [
@@ -5019,7 +5043,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     if (card.a) { card.choices = flashChoices(S.deck.custom ? (S.deck.home.get(card.id) || S.deck) : S.deck, card); card.answer = 0; }
     // Recall check: once a card would wait 7+ days, it has to be produced from memory, not picked out of a lineup.
     const mode = pickMode(S.deck.custom ? (S.deck.home.get(card.id) || S.deck) : S.deck, card), ansText = card.a || (card.choices ? card.choices[card.answer] : "") || "";
-    S.proving = !S.cram && S.deck.prove !== false && (mode === "pick" || mode === "think") && card.seen && (card.stab || 0) >= 7;
+    S.proving = !S.cram && (S.deck.custom ? (S.deck.home.get(card.id) || S.deck) : S.deck).prove !== false && (mode === "pick" || mode === "think") && card.seen && (card.stab || 0) >= 7;
     S.typing = S.proving ? ansText.length <= 40 : mode === "type";
     S.flip = mode === "flip" || (S.proving && !S.typing); S.revealed = false;
     S.think = !S.typing && !S.flip && mode === "think";
