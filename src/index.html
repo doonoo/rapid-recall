@@ -1025,9 +1025,9 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
   const MASTERED_BOX = 5; // a card counts as mastered once it should stick for 21+ days
   const SESSION_CAP = 30;
   const BOX_GROUPS = [
-    { label: "New", test: c => !c.seen, color: "var(--line)" },
+    { label: "Not started", test: c => !c.seen, color: "color-mix(in srgb, var(--muted) 45%, var(--line))" },
     { label: "Learning", test: c => c.seen && c.box < 2, color: "var(--bad)" },
-    { label: "Reviewing", test: c => c.seen && c.box >= 2 && c.box < MASTERED_BOX, color: "var(--accent)" },
+    { label: "Learned", test: c => c.seen && c.box >= 2 && c.box < MASTERED_BOX, color: "var(--accent)" },
     { label: "Mastered", test: c => c.seen && c.box >= MASTERED_BOX, color: "var(--good)" }
   ];
 
@@ -2483,9 +2483,13 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
   const countsEl = c => el("span", { class: "counts" }, [["nw", "new", "New today"], ["lrn", "lrn", "Learning"], ["rev", "rev", "Reviews due"]]
     .map(([k, cls, title]) => el("b", { class: `cnt ${cls}${c[k] ? "" : " zero"}`, title, text: String(c[k]) })));
   function miniBar(cards) {
-    const bar = el("div", { class: "mini", "aria-hidden": "true" });
+    const bar = el("div", { class: "mini", "aria-hidden": "true", title: BOX_GROUPS.map(g => `${g.label} ${cards.filter(g.test).length}`).join(" · ") });
     if (cards.length) for (const g of BOX_GROUPS) { const n = cards.filter(g.test).length; if (n) bar.append(el("span", { style: `width:${n / cards.length * 100}%;background:${g.color}` })); }
     return bar;
+  }
+  // Key under a parent deck's bar: what each color means, with how many cards are in it.
+  function boxLegend(cards) {
+    return el("div", { class: "boxlegend" }, BOX_GROUPS.map(g => el("span", {}, [el("i", { style: `background:${g.color}` }), `${g.label} ${cards.filter(g.test).length.toLocaleString()}`])));
   }
   function stackDeck(node) {
     const ds = decksUnder(node), home = new Map();
@@ -2571,6 +2575,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
         ring(pct)
       ]),
       miniBar(cards),
+      boxLegend(cards),
       el("div", { class: "stack-actions" }, [
         el("button", { class: "btn primary play", type: "button", disabled: !cards.length, onclick: () => playStack(node) }, due ? `Play all ${due} due` : "Practice all"),
         countsEl(c)
