@@ -4679,6 +4679,13 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
       if (hide) n.remove();
     }
   }
+  // A word-and-sentence card: a short word or phrase, then a longer example sentence after " / ".
+  // A slash inside an ordinary question ("public / private subnets") doesn't count, so it's never cut.
+  function hasSentence(q) {
+    const i = String(q).indexOf(" / "); if (i < 0) return false;
+    const a = q.slice(0, i).trim(), b = q.slice(i + 3).trim();
+    return a.length <= 40 && a.split(/\s+/).length <= 4 && !/[.?!:]$/.test(a) && b.length > a.length;
+  }
   function renderQuestion(card, short) {
     const dq = $("#d-q"); dq.textContent = "";
     if (card.listen) { dq.textContent = "Listen, then pick what it means"; return; }
@@ -4688,7 +4695,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
       const box = ankiBox(card.html, card.nt);
       // Only the question's own lines are trimmed (word on top, example sentence below). Headers and labels around it
       // in the card's layout are left alone, so the question itself can never be hidden.
-      if (short && card.q.includes(" / ")) {
+      if (short && hasSentence(card.q)) {
         const [first, second] = card.q.split(" / ").map(x => x.replace(/\s+/g, " ").trim()), txt = e => e.textContent.replace(/\s+/g, " ");
         let target = null;
         for (const e of box.querySelectorAll(".card, .card *")) if (txt(e).includes(first) && txt(e).includes(second)) target = e;
@@ -4696,7 +4703,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
       }
       dq.append(box); typesetMath(dq); return;
     }
-    dq.textContent = short && card.q.includes(" / ") ? card.q.split(" / ")[0] : card.q;
+    dq.textContent = short && hasSentence(card.q) ? card.q.split(" / ")[0] : card.q;
     typesetMath(dq);
   }
   function revealSentence() {
@@ -4760,7 +4767,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     S.flip = mode === "flip" || (S.proving && !S.typing); S.revealed = false;
     S.think = !S.typing && !S.flip && mode === "think";
     S.order = shuffle(card.choices.map((_, i) => i));
-    S.hidSentence = !card.listen && hideOn(S.deck.custom ? (S.deck.home.get(card.id) || S.deck) : S.deck);
+    S.hidSentence = !card.listen && hasSentence(card.q) && hideOn(S.deck.custom ? (S.deck.home.get(card.id) || S.deck) : S.deck);
     renderQuestion(card, S.hidSentence);
     $("#d-q").classList.toggle("big", !!card.big);
     const qi = $("#d-img");
