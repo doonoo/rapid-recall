@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rapid Recall</title>
-<meta name="claude:search" content="A game-style study app with spaced repetition: starter decks, your own cards, Anki imports, and decks made from videos, notes or pictures, drilled as timed quizzes. Players earn coins for right answers, build combo multipliers, open loot crates, level up, keep a daily streak, and spend coins in a shop on upgrades and power-ups. Steel-grey instrument styling with safety-orange and gold accents. Imports Anki decks and pasted card lists, and plays background music in many styles. Similar to Gimkit or Anki.">
+<meta name="claude:search" content="A game-style study app with spaced repetition: starter decks, your own cards, Anki imports, and decks made from videos, notes or pictures, drilled as timed quizzes. Players earn coins for right answers, build combo multipliers, open loot crates, level up, keep a daily streak, and spend coins in a shop on upgrades and power-ups, with a long endgame of Legend ranks, collectible relics and daily contracts. Steel-grey instrument styling with safety-orange and gold accents. Imports Anki decks and pasted card lists, and plays background music in many styles. Similar to Gimkit or Anki.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
@@ -266,6 +266,12 @@ body { background-color: var(--bg); background-image: radial-gradient(1100px 380
 /* Pets, effects, trophies, prestige */
 .pet-face { font-size: 40px; line-height: 1; width: 58px; height: 58px; display: grid; place-items: center; border-radius: 14px; background: var(--bg); border: 1px solid var(--line); }
 .item.locked { opacity: .6; }
+.item.relic.r1 { border-color: #3b82f6; }
+.item.relic.r2 { border-color: var(--coin); background: linear-gradient(160deg, var(--surface), color-mix(in srgb, var(--coin) 12%, var(--surface))); }
+.item.relic.r3 { border-color: #ff2d95; background: linear-gradient(160deg, var(--surface), color-mix(in srgb, #ff2d95 14%, var(--surface))); }
+.item.relic.locked h3 { color: var(--muted); }
+.hud-title .legend { color: var(--coin); font-family: var(--font-mono); font-size: .85em; margin-right: 6px; }
+.tokens { font-family: var(--font-mono); color: var(--coin); }
 .hud-pet { display: flex; gap: 8px; align-items: center; font: 500 12px/1.2 var(--font-mono); color: var(--muted); }
 .hud-pet b { font-size: 26px; line-height: 1; }
 .hud-pet span { white-space: pre-line; }
@@ -486,6 +492,15 @@ html:root[data-skin="glacier"] { --bg: #eef7fb; --surface: #ffffff; --ink: #0d26
 html:root[data-skin="copper"] { --bg: #f5ede6; --surface: #fffaf6; --ink: #2d1d14; --muted: #7c6455; --line: #e6d3c4; --accent: #b0532b; --accent-ink: #ffffff; --good: #3d7f4a; --bad: #b3261e; --good-soft: #e1efe2; --bad-soft: #f6dcd8; --coin: #8e5600; color-scheme: light; }
 html:root[data-skin="lavender"] { --bg: #f4f0fb; --surface: #ffffff; --ink: #2a2140; --muted: #74698f; --line: #e0d8f0; --accent: #7b4bd6; --accent-ink: #ffffff; --good: #2e8a5a; --bad: #c0392b; --good-soft: #dff2e8; --bad-soft: #f9e0de; --coin: #9a6200; color-scheme: light; }
 html:root[data-skin="platinum"] { --bg: #0e0f12; --surface: #1a1c21; --ink: #f4f5f8; --muted: #a3a8b4; --line: #31343d; --accent: #d8dde8; --accent-ink: #111216; --good: #7be0b0; --bad: #ff7a8a; --good-soft: #15302a; --bad-soft: #3a1820; --coin: #e9d8a6; color-scheme: dark; }
+html:root[data-skin="obsidian"] { --bg: #0b0b0d; --surface: #151419; --ink: #ecebf2; --muted: #9b98ab; --line: #2a2833; --accent: #8b5cf6; --accent-ink: #ffffff; --good: #6ee7b7; --bad: #fb7185; --good-soft: #12302a; --bad-soft: #3a1622; --coin: #f5c451; color-scheme: dark; }
+html:root[data-skin="diamond"] { --bg: #f2f8ff; --surface: #ffffff; --ink: #0c1d33; --muted: #52698a; --line: #cfe0f5; --accent: #1f8fff; --accent-ink: #ffffff; --good: #16895a; --bad: #c0392b; --good-soft: #dcf2e8; --bad-soft: #f9e0de; --coin: #8a5c00; color-scheme: light; }
+html:root[data-skin="prismatic"] { --bg: #100c1c; --surface: #1b1530; --ink: #f7f3ff; --muted: #b3a8d6; --line: #352b5c; --accent: #ff5fd2; --accent-ink: #1a0614; --good: #5ff2c0; --bad: #ff6b6b; --good-soft: #10352c; --bad-soft: #3d1420; --coin: #ffe066; color-scheme: dark; }
+html:root[data-skin="prismatic"] .btn.primary { background: linear-gradient(90deg, #ff5fd2, #ffb84d, #5ff2c0, #5fb4ff, #b06bff); color: #1a0614; border-color: transparent; }
+html:root[data-skin="eternal"] { --bg: #060504; --surface: #13110c; --ink: #fff4d6; --muted: #b9a77c; --line: #3a3220; --accent: #ffcc33; --accent-ink: #1a1200; --good: #b5f08a; --bad: #ff7a59; --good-soft: #1f3316; --bad-soft: #3b1a10; --coin: #ffe17a; color-scheme: dark; }
+html:root[data-skin="eternal"] .btn.primary { background: linear-gradient(180deg, #ffe17a, #d99a00); color: #1a1200; border-color: transparent; }
+html:root[data-skin="blackops"] { --bg: #0c0f0a; --surface: #151a12; --ink: #dfe6d8; --muted: #8a9a80; --line: #28311f; --accent: #9acd32; --accent-ink: #0c0f0a; --good: #9acd32; --bad: #ff5f45; --good-soft: #1c2b12; --bad-soft: #351610; --coin: #e6d24a; --font-body: "IBM Plex Mono", ui-monospace, monospace; color-scheme: dark; }
+html:root[data-skin="noir"] { --bg: #0a0a12; --surface: #13131f; --ink: #f0f0ff; --muted: #9a9ab8; --line: #262640; --accent: #00e5ff; --accent-ink: #001a1f; --good: #5cffb0; --bad: #ff3d7f; --good-soft: #0d3326; --bad-soft: #3a0e20; --coin: #ffd166; color-scheme: dark; }
+html:root[data-skin="mythicskin"] { --bg: #12060f; --surface: #1f0b1a; --ink: #ffe9f6; --muted: #c08fae; --line: #44193a; --accent: #ff2d95; --accent-ink: #ffffff; --good: #7cf5c8; --bad: #ff8a65; --good-soft: #123528; --bad-soft: #3a1414; --coin: #ffcf5a; color-scheme: dark; }
 html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e0; --muted: #c89fb0; --line: #4a2a50; --accent: #ff7849; --accent-ink: #1d0b05; --good: #7ee0b5; --bad: #ff5e7a; --good-soft: #173528; --bad-soft: #3d1522; --coin: #ffc94a; color-scheme: dark; }
 
 /* Deck options: one column on narrow tiles, two when there's room; checkboxes sit beside the first line of their text */
@@ -1466,7 +1481,15 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     { id: "lavender", name: "Lavender Haze", price: 7000, colors: ["#f4f0fb", "#2a2140", "#7b4bd6"], desc: "Soft purple, calm for long sessions." },
     { id: "server", name: "Server Room", price: 9000, colors: ["#0a0f14", "#dfe9f2", "#2fa8ff"], desc: "Dark racks with blue status LEDs." },
     { id: "volcano", name: "Volcano", price: 12000, colors: ["#140a07", "#ffece2", "#ff4d12"], desc: "Black rock and molten orange." },
-    { id: "platinum", name: "Platinum", price: 0, prestige: 1, colors: ["#0e0f12", "#f4f5f8", "#d8dde8"], desc: "Prestige only. Unlocks at 1 prestige star." }
+    { id: "platinum", name: "Platinum", price: 0, prestige: 1, colors: ["#0e0f12", "#f4f5f8", "#d8dde8"], desc: "Prestige only. Unlocks at 1 prestige star." },
+    // Earned, not bought (see exclOk)
+    { id: "obsidian", name: "Obsidian", price: 0, excl: "legend:5", colors: ["#0b0b0d", "#ecebf2", "#8b5cf6"], desc: "Volcanic glass with a violet edge." },
+    { id: "diamond", name: "Diamond", price: 0, excl: "legend:30", colors: ["#f2f8ff", "#0c1d33", "#1f8fff"], desc: "Ice-white and brilliant blue." },
+    { id: "prismatic", name: "Prismatic", price: 0, excl: "legend:50", colors: ["#100c1c", "#f7f3ff", "#ff5fd2"], desc: "Rainbow buttons on deep night." },
+    { id: "eternal", name: "Eternal", price: 0, excl: "legend:100", colors: ["#060504", "#fff4d6", "#ffcc33"], desc: "The last theme there is." },
+    { id: "blackops", name: "Black Ops", price: 0, excl: "bm:blackops", colors: ["#0c0f0a", "#dfe6d8", "#9acd32"], desc: "Night-vision green on matte black." },
+    { id: "noir", name: "Neon Noir", price: 0, excl: "bm:noir", colors: ["#0a0a12", "#f0f0ff", "#00e5ff"], desc: "A rain-soaked city at 3 a.m." },
+    { id: "mythicskin", name: "Mythic", price: 0, excl: "set:myth", colors: ["#12060f", "#ffe9f6", "#ff2d95"], desc: "Only for those who finish the Mythic relic set." }
   ];
   // ---------- Music: every track is a real song, played live with Web Audio ----------
   // A song is A A B A (8 bars each, about a minute before it repeats). Each section has its own melody, built from a
@@ -1474,38 +1497,63 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
   // track's style, mixed in stereo with reverb and echo. Off the drill it plays softly; in a drill the full band comes
   // in and it speeds up; on a 5+ combo a harmony line joins, cymbals crash and it speeds up again.
   // Chords are written by name ("Am F C G", "Dm7 G7 Cmaj7"): 4 chords take a bar each and repeat, 8 chords fill a section.
+  // Melodies marked mel are written out note by note: "E5:2" is E in octave 5 for 2 sixteenths, "-:4" a rest, "|" a new bar.
+  // Garage Funk is the one track still played from its generated melody, exactly as before.
+  // excl: earned, not bought ("legend:20" = Legend rank 20, "set:myth" = finish that relic set, "bm:<id>" = Black Market).
   const TRACKS = [
-    { id: "shop", name: "Shop Floor", price: 0, desc: "The original chiptune, now a full song.", style: "chip", A: "Am F C G", B: "F G Em Am", bpm: [100, 124, 138], lead: "square" },
-    { id: "island", name: "Island Breeze", price: 400, desc: "Steel drums over a sunny calypso groove.", style: "island", A: "C G Am F", B: "F G C Am", bpm: [96, 112, 128], lead: "steel" },
-    { id: "lofi", name: "Lo-fi Study", price: 600, desc: "Dusty keys, soft flute and vinyl crackle.", style: "lofi", A: "Fmaj7 Em7 Dm7 G7", B: "Cmaj7 Am7 Dm7 G7", bpm: [72, 82, 92], lead: "flute" },
-    { id: "synth", name: "Synthwave", price: 800, desc: "80s drive: gated drums, arps and a big saw lead.", style: "synth", A: "Dm Bb F C", B: "Bb C Dm Dm", bpm: [92, 108, 124], lead: "sawtooth" },
-    { id: "boss", name: "Boss Battle", price: 1200, desc: "Fast, dark and relentless.", style: "boss", A: "Em C D B", B: "Am C B B", scale: "harmonic", bpm: [124, 146, 166], lead: "square" },
-    { id: "jazz", name: "Jazz Café", price: 1500, desc: "Swinging vibes, walking bass and brushed ride.", style: "jazz", A: "Dm7 G7 Cmaj7 Am7", B: "Fmaj7 Em7 Dm7 G7", bpm: [96, 112, 128], lead: "vibes" },
-    { id: "arcade", name: "Arcade Rush", price: 1800, desc: "Fast and bright, pure 8-bit.", style: "chip", A: "C F G C", B: "Am F G G", bpm: [132, 150, 172], lead: "square" },
-    { id: "caravan", name: "Desert Caravan", price: 2200, desc: "Hand drums and a winding desert melody.", style: "caravan", A: "Em F G F", B: "Am G F E", scale: "phrygian", bpm: [90, 108, 126], lead: "reed" },
-    { id: "night", name: "Night Drive", price: 2600, desc: "Dark minor-key cruise down an empty highway.", style: "synth", A: "Am F G E", B: "F G Am Am", scale: "harmonic", bpm: [100, 116, 132], lead: "sawtooth" },
-    { id: "victory", name: "Victory March", price: 3500, desc: "Brass and snare drums for long streaks.", style: "march", A: "C F G C", B: "F C G G", bpm: [112, 126, 144], lead: "brass" },
-    { id: "rock", name: "Garage Rock", price: 1200, desc: "Power chords, driving bass, backbeat drums.", style: "rock", A: "Am G F G", B: "F C G Am", bpm: [112, 128, 144], lead: "square" },
-    { id: "rap", name: "Boom Bap", price: 1200, desc: "Laid-back hip-hop beat with a deep 808.", style: "boombap", A: "Am F Em E", B: "Dm Am E E", scale: "harmonic", bpm: [84, 90, 96], lead: "keys" },
-    { id: "dubstep", name: "Dubstep Drop", price: 1800, desc: "Half-time drums and a wobble bass that speeds up on a combo.", style: "dubstep", A: "Dm Dm Bb C", B: "Gm Gm Bb A", bpm: [136, 140, 150], lead: "sawtooth" },
-    { id: "dnb", name: "Drum & Bass", price: 1800, desc: "Fast breakbeat over a rolling reese bass.", style: "dnb", A: "Am F C G", B: "Dm F Am G", bpm: [164, 172, 178], lead: "triangle" },
-    { id: "bluegrass", name: "Smoky Mountain Pickin'", price: 4000, desc: "Banjo rolls and a boom-chick bass. Tennessee in 8-bit.", style: "bluegrass", A: "G C G D", B: "C G D G", bpm: [126, 144, 164], lead: "banjo" },
-    { id: "trap", name: "Trap Lab", price: 5000, desc: "Rolling hi-hats and a heavy 808.", style: "trap", A: "Dm Bb Am A", B: "Gm Bb Am A", scale: "harmonic", bpm: [70, 74, 80], lead: "bell" },
-    { id: "neon", name: "Tokyo Neon", price: 6000, desc: "Glittery city-pop synths and slap bass.", style: "citypop", A: "Fmaj7 Em7 Dm7 G7", B: "Am7 Dm7 Gsus4 G", bpm: [104, 118, 134], lead: "sawtooth" },
-    { id: "metal", name: "Shred Metal", price: 8000, desc: "Chugging power chords and double kick.", style: "metal", A: "Em C D B", B: "C D Em Em", scale: "harmonic", bpm: [150, 168, 186], lead: "sawtooth" },
-    // New in this update
-    { id: "overworld", name: "Overworld Adventure", price: 1500, desc: "An 8-bit quest theme, like the start of a big RPG.", style: "chip", A: "C G Am Em F C F G", B: "F G Em Am Dm G C C", bpm: [108, 126, 144], lead: "square" },
-    { id: "piano", name: "Rainy Day Piano", price: 1000, desc: "Gentle piano and soft strings. Good for long, calm sessions.", style: "ballad", A: "C G Am F", B: "F C Dm G", bpm: [76, 88, 100], lead: "keys" },
+    { id: "shop", name: "Shop Floor", price: 0, desc: "The free theme, rewritten: a bouncy chiptune with a real hook.", style: "chip2", A: "Am F C G", B: "F G Em Am", bpm: [104, 124, 140], lead: "pulse",
+      melA: "E5:2 E5:2 -:2 C5:2 E5:2 A5:4 G5:2 | F5:2 E5:2 C5:2 A4:2 -:2 C5:2 F5:4 | E5:2 G5:2 -:2 E5:2 G5:2 C6:4 B5:2 | D6:4 B5:2 G5:2 -:4 D5:4 | E5:2 E5:2 -:2 C5:2 E5:2 A5:4 G5:2 | A5:2 G5:2 F5:2 E5:2 F5:2 A5:2 C6:4 | B5:2 C6:2 G5:2 E5:2 D5:2 E5:2 G5:4 | G5:4 D5:2 B4:2 D5:8",
+      melB: "A5:6 G5:2 F5:4 C5:4 | B4:2 D5:2 G5:4 A5:2 B5:2 -:4 | B5:6 A5:2 G5:4 E5:4 | C6:4 B5:2 A5:2 E5:8 | A5:2 C6:2 A5:2 F5:2 A5:2 C6:2 F6:4 | E6:2 D6:2 B5:2 G5:2 D6:4 B5:4 | G5:2 B5:2 E6:4 D6:2 B5:2 G5:4 | A5:12 -:4" },
     { id: "funk", name: "Garage Funk", price: 2000, desc: "Slap bass, clavinet and tight sixteenth hats.", style: "funk", A: "E7 E7 A7 E7", B: "A7 A7 B7 B7", scale: "mixo", bpm: [100, 112, 124], lead: "clav" },
-    { id: "reggae", name: "Sunrise Reggae", price: 2000, desc: "One-drop drums, offbeat skank and a round bass.", style: "reggae", A: "C F G F", B: "Am F C G", bpm: [74, 82, 92], lead: "organ" },
-    { id: "starpop", name: "Star Pop", price: 2000, desc: "Shiny synth-pop with a big singalong chorus.", style: "pop", A: "F G Em Am", B: "Dm G C C", bpm: [108, 120, 132], lead: "sawtooth" },
-    { id: "salsa", name: "Salsa Caliente", price: 2400, desc: "Clave, congas, piano montuno and a tumbao bass.", style: "salsa", A: "Am Dm E7 Am", B: "Dm G C E7", scale: "harmonic", bpm: [96, 108, 120], lead: "brass" },
-    { id: "afro", name: "Lagos Afrobeat", price: 2400, desc: "Shakers, talking drums and a bouncing guitar line.", style: "afro", A: "Am D Am D", B: "F G Am Am", scale: "dorian", bpm: [100, 108, 118], lead: "pluck" },
-    { id: "house", name: "Deep House", price: 2800, desc: "Four-on-the-floor kick, offbeat bass and warm chords.", style: "house", A: "Am7 Dm7 Fmaj7 Em7", B: "Dm7 Em7 Fmaj7 G", bpm: [118, 122, 126], lead: "bell" },
-    { id: "klezmer", name: "Freylekh Dance", price: 3000, desc: "A whirling clarinet dance that speeds up as you go.", style: "oompah", A: "D D Gm D", B: "Gm Cm D D", scale: "freygish", bpm: [120, 140, 160], lead: "reed" },
-    { id: "soul", name: "Memphis Soul", price: 3200, desc: "Organ, horns and a deep pocket groove. Straight out of Tennessee.", style: "soul", A: "C Am F G", B: "F G Em Am", bpm: [92, 104, 116], lead: "brass" },
-    { id: "epic", name: "Epic Quest", price: 4500, desc: "Strings, brass and timpani for boss-level studying.", style: "orchestral", A: "Dm Bb F C", B: "Gm Bb F A", scale: "harmonic", bpm: [84, 96, 108], lead: "brass" }
+    { id: "nightshift", name: "Night Shift Funk", price: 3000, desc: "Garage Funk's little brother: minor-key slap bass, guitar chanks and a horn section.", style: "nshift", A: "Dm7 G7 Dm7 G7", B: "Bbmaj7 Am7 Gm7 A7", scale: "dorian", bpm: [96, 108, 120], lead: "horns",
+      melA: "D5:1 -:1 F5:1 -:1 G5:2 A5:2 -:2 C6:1 -:1 A5:2 G5:2 | B5:2 A5:1 G5:1 F5:2 D5:2 -:8 | D5:1 -:1 F5:1 -:1 G5:2 A5:2 -:2 C6:1 -:1 A5:2 G5:2 | -:4 F5:1 G5:1 A5:2 B5:2 D6:2 -:4 | D5:1 -:1 F5:1 -:1 G5:2 A5:2 -:2 C6:1 -:1 A5:2 G5:2 | B5:2 A5:1 G5:1 F5:2 G5:2 A5:4 -:4 | D6:2 C6:2 A5:2 G5:2 F5:2 D5:2 -:4 | F5:1 G5:1 B5:2 D6:4 -:8",
+      melB: "D6:4 C6:2 Bb5:2 F5:4 -:4 | C6:4 B5:2 A5:2 E5:4 -:4 | Bb5:4 A5:2 G5:2 D5:4 F5:4 | E5:2 G5:2 C#6:4 E6:4 -:4 | F6:2 -:2 D6:2 -:2 Bb5:2 C6:2 D6:4 | E6:2 -:2 C6:2 -:2 A5:2 B5:2 C6:4 | D6:2 C6:2 Bb5:2 A5:2 G5:2 F5:2 D5:4 | C#5:2 E5:2 G5:2 A5:2 C#6:8" },
+    { id: "gfunk", name: "Westside Cruise", price: 3500, desc: "Laid-back G-funk: a whiny synth lead, deep sub bass and Rhodes. Windows down.", style: "gfunk", A: "Am7 D7 Am7 D7", B: "Fmaj7 Em7 Dm7 E7", bpm: [86, 92, 98], lead: "whine",
+      melA: "E6:6 D6:2 C6:4 A5:4 | F#6:8 E6:4 D6:4 | C6:6 B5:2 A5:4 G5:4 | A5:12 -:4 | E6:6 G6:2 E6:4 D6:4 | C6:4 D6:4 F#6:8 | E6:4 D6:2 C6:2 B5:4 A5:4 | A5:8 -:8",
+      melB: "A6:8 G6:4 E6:4 | G6:8 E6:4 D6:4 | F6:8 E6:4 C6:4 | B5:6 G#5:2 E5:8 | C6:4 E6:4 A6:8 | B6:4 G6:4 E6:8 | D6:4 F6:4 A6:4 G6:4 | G#6:8 E6:8" },
+    { id: "disco", name: "Roller Disco", price: 3000, desc: "Four on the floor, octave bass, strings and a horn hook.", style: "disco", A: "Cmaj7 Am7 Dm7 G7", B: "Fmaj7 Em7 Dm7 G7", bpm: [112, 120, 128], lead: "horns",
+      melA: "E5:2 G5:2 -:2 E5:2 G5:2 A5:2 G5:4 | E5:2 C5:2 -:4 A4:2 C5:2 E5:4 | F5:2 A5:2 -:2 F5:2 A5:2 C6:2 A5:4 | B5:4 A5:2 G5:2 F5:4 D5:4 | E5:2 G5:2 -:2 E5:2 G5:2 A5:2 G5:4 | C6:2 B5:2 A5:2 G5:2 E5:4 C5:4 | D5:2 F5:2 A5:2 C6:2 D6:4 C6:4 | B5:8 G5:8",
+      melB: "A5:4 C6:4 E6:6 D6:2 | D6:4 B5:4 G5:6 E5:2 | F5:4 A5:4 D6:6 C6:2 | B5:4 D6:4 F6:4 G6:4 | E6:2 D6:2 C6:2 A5:2 C6:8 | B5:2 A5:2 G5:2 E5:2 G5:8 | A5:2 G5:2 F5:2 D5:2 F5:4 A5:4 | G5:4 B5:4 D6:8" },
+    { id: "soul", name: "Memphis Soul", price: 3200, desc: "Organ, a horn hook and a deep pocket groove. Straight out of Tennessee.", style: "soul2", A: "C Am F G", B: "F G Em Am", bpm: [92, 104, 116], lead: "horns",
+      melA: "-:2 G5:2 E5:2 G5:2 A5:2 G5:2 E5:4 | C5:2 D5:2 E5:4 -:4 G5:2 E5:2 | F5:2 A5:2 C6:4 A5:2 F5:2 A5:4 | G5:6 F5:2 D5:4 B4:4 | -:2 G5:2 E5:2 G5:2 C6:4 B5:2 A5:2 | A5:2 E5:2 C5:4 -:4 E5:2 G5:2 | A5:4 G5:2 F5:2 E5:2 D5:2 C5:4 | D5:8 G4:4 B4:4",
+      melB: "C6:4 A5:4 C6:2 A5:2 F5:4 | D6:4 B5:4 D6:2 B5:2 G5:4 | E6:4 B5:2 G5:2 E5:4 G5:4 | A5:12 -:4 | F5:2 G5:2 A5:2 C6:2 D6:4 C6:4 | B5:4 G5:4 D5:4 G5:4 | E5:2 G5:2 B5:2 D6:2 E6:4 D6:4 | C6:8 A5:8" },
+    { id: "neosoul", name: "Late Night Neo-Soul", price: 3500, desc: "Warm electric piano, lazy swung drums and a round sub bass.", style: "neosoul", A: "Cm7 Fm7 Bbmaj7 Ebmaj7", B: "Abmaj7 G7 Cm7 Cm7", bpm: [80, 88, 96], lead: "ep", leadVol: 1.6,
+      melA: "G5:3 Bb5:1 G5:2 F5:2 Eb5:4 C5:4 | Ab5:3 G5:1 F5:2 Eb5:2 C5:8 | D5:2 F5:2 A5:4 Bb5:2 A5:2 F5:4 | G5:12 -:4 | Eb6:3 D6:1 C6:2 Bb5:2 G5:4 Bb5:4 | C6:4 Ab5:2 F5:2 Eb5:4 C5:4 | D5:2 F5:2 Bb5:2 D6:2 C6:4 Bb5:4 | G5:8 -:8",
+      melB: "C6:4 Eb6:4 G6:6 F6:2 | F6:4 D6:4 B5:6 G5:2 | Eb6:4 D6:2 C6:2 G5:8 | Bb5:4 G5:4 Eb5:4 C5:4 | Eb5:2 G5:2 C6:4 Eb6:4 C6:4 | D6:2 B5:2 G5:4 F5:4 D5:4 | Eb5:2 G5:2 Bb5:2 D6:2 C6:8 | G5:4 Eb5:4 C5:8" },
+    { id: "lofi", name: "Lo-fi Study", price: 600, desc: "Dusty electric piano, a lazy swing and vinyl crackle. Rewritten with a real tune.", style: "lofi2", A: "Fmaj7 Em7 Dm7 Cmaj7", B: "Dm7 G7 Cmaj7 Am7", bpm: [72, 80, 88], lead: "ep", leadVol: 1.7,
+      melA: "-:2 A4:2 C5:2 E5:6 D5:2 C5:2 | B4:4 -:2 G4:2 B4:2 D5:6 | C5:2 A4:2 F4:4 -:2 A4:2 C5:4 | B4:8 G4:4 -:4 | -:2 A4:2 C5:2 E5:4 G5:2 F5:2 E5:2 | D5:6 B4:2 G4:4 -:4 | F5:4 E5:2 D5:2 C5:4 A4:4 | G4:2 C5:2 E5:12",
+      melB: "F5:4 E5:2 D5:2 A4:8 | B4:2 D5:2 F5:4 E5:2 D5:2 B4:4 | C5:2 E5:2 G5:2 B5:6 A5:2 G5:2 | E5:12 -:4 | A5:4 G5:2 F5:2 E5:2 D5:2 C5:4 | B4:4 D5:4 F5:4 G5:4 | E5:4 D5:2 C5:2 B4:4 G4:4 | A4:12 -:4" },
+    { id: "piano", name: "Rainy Day Piano", price: 1000, desc: "A gentle piano tune over soft strings. Good for long, calm sessions.", style: "ballad2", A: "C G Am F", B: "F G Em Am", bpm: [72, 84, 96], lead: "piano", leadVol: 1.7,
+      melA: "E5:4 G5:4 C6:6 B5:2 | B5:4 A5:2 G5:2 D5:8 | C5:4 E5:4 A5:6 G5:2 | F5:6 E5:2 C5:8 | E5:4 G5:4 E6:6 D6:2 | D6:4 C6:2 B5:2 G5:8 | A5:2 B5:2 C6:4 E5:4 A5:4 | A5:8 G5:4 E5:4",
+      melB: "A5:6 G5:2 F5:4 A5:4 | B5:6 A5:2 G5:4 D6:4 | E6:6 D6:2 B5:4 G5:4 | A5:12 -:4 | C6:4 A5:4 F5:4 C6:4 | D6:4 B5:4 G5:4 D6:4 | E6:4 G6:4 E6:2 D6:2 B5:4 | C6:4 B5:4 A5:8" },
+    { id: "jazz", name: "Jazz Café", price: 1500, desc: "A swinging vibraphone tune, walking bass and brushed ride.", style: "jazz2", A: "Dm7 G7 Cmaj7 Am7", B: "Fmaj7 Em7 Dm7 G7", bpm: [96, 112, 128], lead: "vibes", leadVol: 1.6,
+      melA: "F5:3 E5:1 D5:3 A4:1 C5:4 -:4 | B4:3 D5:1 F5:4 E5:2 D5:2 B4:4 | E5:3 G5:1 B5:6 A5:2 G5:4 | E5:8 -:4 C5:2 D5:2 | F5:2 A5:2 C6:4 B5:2 A5:2 F5:4 | G5:3 F5:1 D5:4 B4:4 -:4 | C5:2 E5:2 G5:2 B5:2 A5:4 G5:4 | A5:8 -:8",
+      melB: "C6:3 A5:1 F5:4 E5:4 C5:4 | D5:3 E5:1 G5:4 B5:4 -:4 | A5:3 G5:1 F5:2 E5:2 D5:4 C5:4 | B4:4 D5:4 F5:4 G5:4 | A5:2 C6:2 E6:4 D6:2 C6:2 A5:4 | B5:3 A5:1 G5:4 E5:4 -:4 | F5:3 E5:1 D5:2 F5:2 A5:4 C6:4 | B5:8 G5:4 F5:4" },
+    { id: "synth", name: "Midnight Synthwave", price: 800, desc: "80s drive: gated drums, a sparkling arp and a big singing lead.", style: "synth2", A: "Dm Bb F C", B: "Gm Bb F A", scale: "harmonic", bpm: [96, 108, 120], lead: "synlead", leadVol: 1.3,
+      melA: "A5:4 F5:2 D5:2 A5:4 C6:4 | D6:4 C6:2 Bb5:2 F5:8 | A5:4 C6:2 A5:2 F5:4 G5:4 | E5:8 G5:4 C6:4 | A5:4 F5:2 D5:2 A5:4 D6:4 | F6:4 E6:2 D6:2 Bb5:8 | C6:2 D6:2 C6:2 A5:2 F5:4 A5:4 | G5:8 E5:8",
+      melB: "Bb5:6 A5:2 G5:4 D5:4 | F5:6 G5:2 Bb5:4 D6:4 | C6:6 A5:2 F5:4 C6:4 | C#6:8 E6:4 A5:4 | D6:4 Bb5:4 G5:4 Bb5:4 | F6:6 D6:2 Bb5:8 | C6:4 A5:4 F5:4 A5:4 | E5:4 A5:4 C#6:8" },
+    { id: "overworld", name: "Overworld Adventure", price: 1500, desc: "An 8-bit quest theme, like the start of a big RPG.", style: "chip2", A: "C G Am Em F C F G", B: "F G Em Am Dm G C C", bpm: [112, 128, 144], lead: "pulse",
+      melA: "G4:2 C5:2 E5:2 G5:6 E5:2 C5:2 | D5:4 B4:2 G4:2 D5:4 G5:4 | E5:2 A5:2 C6:4 B5:2 A5:2 E5:4 | G5:6 E5:2 B4:8 | A5:2 C6:2 F6:4 E6:2 C6:2 A5:4 | G5:2 E5:2 C5:4 E5:4 G5:4 | A5:4 G5:2 F5:2 C5:4 A5:4 | B5:8 D6:8",
+      melB: "C6:6 A5:2 F5:4 A5:4 | B5:6 G5:2 D5:4 G5:4 | E5:2 G5:2 B5:4 E6:6 D6:2 | C6:8 A5:8 | F5:2 A5:2 D6:4 C6:2 A5:2 F5:4 | G5:4 B5:4 D6:4 F6:4 | E6:12 D6:2 C6:2 | C6:8 G5:4 E5:4" },
+    { id: "boss", name: "Boss Battle", price: 1200, desc: "Fast, dark and relentless, with a riff that won't let go.", style: "boss2", A: "Em C D B", B: "Am C B B", scale: "harmonic", bpm: [132, 150, 168], lead: "synlead",
+      melA: "E5:2 E5:1 E5:1 G5:2 E5:2 B5:4 A5:2 G5:2 | E5:2 E5:1 E5:1 G5:2 E5:2 C6:4 B5:2 G5:2 | F#5:2 F#5:1 F#5:1 A5:2 F#5:2 D6:4 C6:2 A5:2 | D#6:4 B5:4 F#5:4 D#5:4 | E5:2 E5:1 E5:1 G5:2 E5:2 B5:4 A5:2 G5:2 | E5:2 E5:1 E5:1 G5:2 E5:2 C6:4 B5:2 G5:2 | A5:2 B5:2 C6:2 D6:2 E6:4 D6:2 C6:2 | B5:8 D#6:4 F#6:4",
+      melB: "A5:6 C6:2 E6:4 C6:4 | G6:6 E6:2 C6:4 G5:4 | F#6:6 D#6:2 B5:4 A5:4 | B5:2 A5:2 G5:2 F#5:2 D#5:4 B4:4 | E6:2 D6:2 C6:2 A5:2 E5:4 A5:4 | E5:2 G5:2 C6:2 E6:2 G6:8 | F#6:4 D#6:4 B5:4 F#5:4 | D#6:2 E6:2 F#6:2 G6:2 F#6:8" },
+    { id: "epic", name: "Epic Quest", price: 4500, desc: "Strings, brass and timpani for boss-level studying.", style: "orch2", A: "Dm Bb F C", B: "Gm Bb F A", scale: "harmonic", bpm: [84, 96, 108], lead: "brass", leadVol: 1.2,
+      melA: "D5:6 A5:2 F5:4 D5:4 | D5:4 F5:4 Bb5:6 A5:2 | A5:6 G5:2 F5:4 C5:4 | E5:8 G5:4 C6:4 | D6:6 C6:2 A5:4 F5:4 | D6:4 F6:4 D6:6 C6:2 | C6:4 A5:4 F5:4 A5:4 | G5:8 E5:8",
+      melB: "G5:4 Bb5:4 D6:8 | F6:6 D6:2 Bb5:8 | C6:4 A5:4 F6:6 E6:2 | E6:8 C#6:8 | D6:4 G6:4 F6:2 D6:2 Bb5:4 | F6:4 D6:4 Bb5:4 D6:4 | C6:4 F6:4 A6:4 G6:2 F6:2 | E6:12 -:4" },
+    // Earned, not bought
+    { id: "legend", name: "Hall of Legends", price: 0, excl: "legend:20", oct: -12, desc: "A synth-funk victory anthem. Unlocks at Legend rank 20.", style: "anthem", A: "Em7 A7 Dmaj7 Bm7", B: "Gmaj7 F#m7 Em7 A7", bpm: [108, 120, 132], lead: "synlead",
+      melA: "B5:2 D6:2 E6:4 -:2 D6:2 B5:4 | C#6:4 A5:2 E5:2 G5:4 A5:4 | F#5:2 A5:2 C#6:4 D6:4 A5:4 | B5:8 F#5:4 A5:4 | E6:2 G6:2 E6:2 D6:2 B5:4 D6:4 | C#6:2 E6:2 A6:4 G6:4 E6:4 | F#6:4 E6:2 D6:2 C#6:4 A5:4 | B5:12 -:4",
+      melB: "D6:4 F#6:4 B6:6 A6:2 | A6:6 F#6:2 C#6:8 | G6:4 E6:4 B5:4 D6:4 | C#6:4 E6:4 G6:4 A6:4 | B6:2 A6:2 F#6:2 D6:2 G6:8 | A6:2 F#6:2 E6:2 C#6:2 F#6:8 | E6:2 F#6:2 G6:2 B6:2 A6:4 G6:4 | A6:8 E6:4 C#6:4" },
+    { id: "spy", name: "Smoke & Mirrors", price: 0, excl: "bm:spy", desc: "Spy jazz with a twangy guitar. Black Market only.", style: "spy", A: "Em7 Em7 Cmaj7 B7", B: "Am7 D7 Gmaj7 B7", scale: "harmonic", bpm: [96, 108, 120], lead: "gtr", leadVol: 1.3,
+      melA: "E5:2 F#5:2 G5:2 E5:2 B5:6 A#5:2 | A5:2 G5:2 E5:4 -:4 B4:2 D5:2 | E5:2 G5:2 B5:4 C6:2 B5:2 G5:4 | D#6:6 C6:2 B5:4 F#5:4 | E5:2 F#5:2 G5:2 E5:2 B5:6 A#5:2 | D6:2 B5:2 G5:2 E5:2 G5:4 F#5:4 | E5:4 G5:4 B5:4 E6:4 | D#6:8 B5:8",
+      melB: "C6:6 B5:2 A5:4 E5:4 | F#5:4 A5:4 C6:6 B5:2 | B5:6 A5:2 G5:4 D5:4 | F#5:4 A5:4 D#6:8 | E6:2 D6:2 C6:2 A5:2 E6:8 | F#6:2 E6:2 D6:2 C6:2 A5:8 | B5:2 D6:2 F#6:4 G6:4 D6:4 | D#6:4 F#6:4 B6:8" },
+    { id: "mythic", name: "Mythbreaker", price: 0, excl: "set:myth", oct: -12, desc: "Dark, fast and huge. Finish the Mythic relic set to unlock it.", style: "mythic", A: "Cm Ab Eb Bb", B: "Fm Ab G G", scale: "harmonic", bpm: [116, 132, 148], lead: "synlead",
+      melA: "G5:4 C6:4 Eb6:6 D6:2 | C6:4 Ab5:4 Eb5:8 | G5:4 Bb5:4 Eb6:4 G6:4 | F6:8 D6:4 Bb5:4 | C6:2 D6:2 Eb6:4 G6:4 Eb6:4 | Ab6:6 G6:2 Eb6:4 C6:4 | Bb5:4 G5:4 Eb6:4 D6:4 | D6:12 -:4",
+      melB: "F6:6 Eb6:2 C6:4 Ab5:4 | Eb6:6 C6:2 Ab5:8 | B5:4 D6:4 G6:8 | F6:4 D6:4 B5:4 G5:4 | Ab5:2 C6:2 F6:4 Ab6:4 F6:4 | Ab6:2 G6:2 Ab6:2 Eb6:2 C6:8 | D6:2 Eb6:2 D6:2 B5:2 G5:4 B5:4 | D6:4 F6:4 G6:8" }
   ];
+  // Tracks from before the new soundtrack: if you bought one, its price comes back to you once.
+  const OLD_TRACKS = { island: 400, arcade: 1800, caravan: 2200, night: 2600, victory: 3500, rock: 1200, rap: 1200, dubstep: 1800, dnb: 1800, bluegrass: 4000, trap: 5000, neon: 6000, metal: 8000, starpop: 2000, reggae: 2000, salsa: 2400, afro: 2400, house: 2800, klezmer: 3000 };
   // Each style: drum patterns (16 steps, x = hit), bass and chord parts, melody rhythm, swing, sound of the pad.
   const STYLES = {
     chip: { kick: "x...x...x...x...", snare: "....x.......x...", hat: "x.x.x.x.x.x.x.x.", bass: "root8", bassVoice: "chipbass", arp: "square", rhy: "pop" },
@@ -1533,7 +1581,23 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     house: { kick: "x...x...x...x...", clap: "....x.......x...", hat: "..x...x...x...x.", openHat: true, shaker: "x.x.x.x.x.x.x.x.", bass: "offbeat", bassVoice: "saw", keys: [0, 3, 6], keysVoice: "stab", pad: "soft", rhy: "pop" },
     oompah: { kick: "x...x...x...x...", snare: "..x...x...x...x.", snareVol: 0.4, bass: "oompah", bassVoice: "tuba", keys: [2, 6, 10, 14], keysVoice: "accordion", rhy: "busy" },
     soul: { kick: "x.....x...x.....", snare: "....x.......x...", hat: "x.x.x.x.x.x.x.x.", bass: "pop", bassVoice: "pluck", pad: "organ", keys: [6, 14], keysVoice: "piano", swing: 0.1, rhy: "swing" },
-    orchestral: { timpani: "x.......x.....x.", snare: "............x.x.", snareVol: 0.35, bass: "long", bassVoice: "cello", pad: "strings", arp: "pizz", rhy: "march" }
+    orchestral: { timpani: "x.......x.....x.", snare: "............x.x.", snareVol: 0.35, bass: "long", bassVoice: "cello", pad: "strings", arp: "pizz", rhy: "march" },
+    // The new soundtrack. kit2 is the newer drum kit; a "g" in a drum pattern is a soft ghost note.
+    chip2: { kit2: true, kick: "x...x...x...x...", snare: "....x.......x...", hat: "x.x.x.x.x.x.x.x.", hatVol: 0.7, bass: "octave", bassVoice: "chipbass", arp: "pulse", rhy: "pop" },
+    nshift: { kick: "x..x..x...x..x..", snare: "....x..x.x..x...", hat: "xxxxxxxxxxxxxxxx", hatVol: 0.45, bass: "nshift", bassVoice: "slap", keys: [2, 6, 10, 14], keysVoice: "mute", rhy: "busy" },
+    gfunk: { kit2: true, bassVol: 0.75, kick: "x......x..x.....", clap: "....x.......x...", hat: "x.x.x.x.x.x.x.x.", hatVol: 0.6, bass: "gfunk", bassVoice: "sub", keys: [0, 6], keysVoice: "ep", pad: "soft", swing: 0.16, rhy: "slow" },
+    disco: { kit2: true, kick: "x...x...x...x...", snare: "....x.......x...", clap: "....x.......x...", hat: "xgxgxgxgxgxgxgxg", hatVol: 0.6, openHat: true, bass: "octave", bassVoice: "slap", keys: [2, 6, 10, 14], keysVoice: "mute", pad: "strings", rhy: "pop" },
+    soul2: { kit2: true, kick: "x.....x...x.....", snare: "....x..g....x...", hat: "x.x.x.x.x.x.x.x.", hatVol: 0.7, bass: "pop", bassVoice: "upright", pad: "organ", keys: [6, 14], keysVoice: "piano", swing: 0.1, rhy: "swing" },
+    neosoul: { kit2: true, bassVol: 0.65, kick: "x......x.x......", snare: "....x..g....x..g", hat: "x.xgx.xgx.xgx.xg", hatVol: 0.6, bass: "neo", bassVoice: "sub", keys: [0, 7], keysVoice: "rhodes", swing: 0.2, rhy: "swing" },
+    lofi2: { kit2: true, bassVol: 0.6, kick: "x......x..x.....", snare: "....x.......x..g", hat: "x.x.x.x.x.x.x.x.", hatVol: 0.45, bass: "long", bassVoice: "sub", keys: [0, 10], keysVoice: "rhodes", swing: 0.22, rhy: "slow", lofi: true },
+    ballad2: { kit2: true, bassVol: 0.55, kick: "x.......x.......", kickVol: 0.45, snare: "............x...", snareVol: 0.35, bass: "long", bassVoice: "sub", keys: [0, 8], keysVoice: "piano", pad: "strings", rhy: "slow" },
+    jazz2: { kit2: true, bassVol: 0.7, kick: "x.........x.....", kickVol: 0.5, snare: "......g.......g.", ride: "x...x.xx..x.x.xx", bass: "walk", bassVoice: "upright", keys: [6, 10], keysVoice: "rhodes", swing: 0.33, rhy: "swing" },
+    synth2: { kit2: true, bassVol: 0.8, kick: "x...x...x...x...", snare: "....x.......x...", hat: "..x...x...x...x.", bass: "octave", bassVoice: "saw", pad: "saw", arp: "pulse", rhy: "pop", gated: true },
+    boss2: { kit2: true, bassVol: 0.85, kick: "x.x...x.x.x...x.", snare: "....x.......x...", hat: "xgxgxgxgxgxgxgxg", bass: "root16", bassVoice: "saw", pad: "saw", arp: "pulse", rhy: "busy" },
+    orch2: { kit2: true, bassVol: 0.8, timpani: "x.......x.....x.", snare: "............x.x.", snareVol: 0.35, bass: "long", bassVoice: "cello", pad: "strings", arp: "pizz", rhy: "march" },
+    anthem: { kit2: true, kick: "x...x...x...x...", clap: "....x.......x...", hat: "xgxgxgxgxgxgxgxg", openHat: true, bass: "funk", bassVoice: "slap", pad: "saw", keys: [2, 6, 10, 14], keysVoice: "mute", arp: "pulse", rhy: "pop" },
+    spy: { kit2: true, bassVol: 0.8, kick: "x.......x.......", kickVol: 0.6, snare: "....g.......x...", snareVol: 0.6, ride: "x.x.x.x.x.x.x.x.", bass: "spy", bassVoice: "upright", keys: [6, 14], keysVoice: "rhodes", rhy: "busy" },
+    mythic: { kit2: true, kick: "x..x..x.x..x..x.", snare: "....x.......x...", hat: "xgxgxgxgxgxgxgxg", timpani: "x...............", bass: "root8", bassVoice: "saw", pad: "strings", arp: "pulse", rhy: "busy" }
   };
   // Melody rhythms: [start step, length in steps] within a bar.
   const RHY = {
@@ -1553,6 +1617,13 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     return (QUALITY[m[3]] || QUALITY[""]).map(i => 48 + pc + i);
   }
   const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+  // A written-out melody: "E5:2 G5:2 -:4 | ..." (note and octave, then length in sixteenths; "-" is a rest; "|" starts a bar).
+  const noteNum = n => { const m = String(n).match(/^([A-G])([#b]?)(-?\d)$/); return m ? 12 * (Number(m[3]) + 1) + NOTE_PC[m[1]] + (m[2] === "#" ? 1 : m[2] === "b" ? -1 : 0) : 72; };
+  function parseMel(str, oct = 0) {
+    const bars = String(str).split("|").map(b => { const bar = []; let s = 0; for (const tok of b.trim().split(/\s+/).filter(Boolean)) { const [n, d] = tok.split(":"), len = Number(d) || 1; if (n !== "-") bar.push({ s, d: len, m: noteNum(n) + oct }); s += len; } return bar; });
+    while (bars.length < 8) bars.push(bars[bars.length % Math.max(1, bars.length)] || []);
+    return bars.slice(0, 8);
+  }
   const seeded = s => { let h = 1779033703 ^ s.length; for (let i = 0; i < s.length; i++) { h = Math.imul(h ^ s.charCodeAt(i), 3432918353); h = h << 13 | h >>> 19; } return () => { h = Math.imul(h ^ h >>> 16, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909); h ^= h >>> 16; return (h >>> 0) / 4294967296; }; };
   // Works out a song's key and scale from its chords (the scale that holds the most chord notes), so melodies stay in key.
   const SONGS = new Map();
@@ -1567,7 +1638,8 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
       if (!best || score > best.score) best = { score, tonic: t, sc };
     }
     const song = { st, A, B, tonic: best.tonic, scale: best.sc };
-    song.melA = writeMelody(trk, song, "A", A); song.melB = writeMelody(trk, song, "B", B);
+    song.melA = trk.melA ? parseMel(trk.melA, trk.oct) : writeMelody(trk, song, "A", A);
+    song.melB = trk.melB ? parseMel(trk.melB, trk.oct) : writeMelody(trk, song, "B", B);
     SONGS.set(trk.id, song);
     return song;
   }
@@ -1618,17 +1690,21 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     { id: "robot", face: "\u{1F916}", name: "Robo Pup", price: 8000, perk: "jackpot", per: 1, desc: "Chance any right answer pays 5x.", fmt: v => `${v}% chance of 5x` },
     { id: "eagle", face: "\u{1F985}", name: "Combo Eagle", price: 15000, perk: "combo", per: 0.3, desc: "Raises your combo cap.", fmt: v => `+x${v} combo cap` },
     { id: "dragon", face: "\u{1F409}", name: "Data Dragon", price: 25000, perk: "both", per: 2, desc: "More coins and more XP.", fmt: v => `+${v}% coins and XP` },
-    { id: "unicorn", face: "\u{1F981}", name: "Legendary Lion", price: 50000, perk: "legend", per: 1, desc: "Every perk at once, smaller.", fmt: v => `+${v}% coins, XP and chest, +${(v * 0.2).toFixed(1)} crate chance` }
+    { id: "unicorn", face: "\u{1F981}", name: "Legendary Lion", price: 50000, perk: "legend", per: 1, desc: "Every perk at once, smaller.", fmt: v => `+${v}% coins, XP and chest, +${(v * 0.2).toFixed(1)} crate chance` },
+    { id: "phoenix", face: "\u{1F525}", name: "Phoenix", price: 0, excl: "bm:phoenix", perk: "relic", per: 4, desc: "The only pet that helps you find relics.", fmt: v => `+${v}% relic find` }
   ];
-  const PET_MAX = 10, TREAT_PRICE = 500, TREAT_XP = 60;
-  const petNeed = lvl => 100 * lvl; // pet XP to go from lvl to lvl+1
+  // Pets level to 10 with study or treats. Past 10 they "ascend" to 25: study only (no treats), steeper, and each level adds half as much.
+  const PET_MAX = 10, PET_ASC = 25, TREAT_PRICE = 500, TREAT_XP = 60;
+  const petNeed = lvl => lvl < PET_MAX ? 100 * lvl : 300 * lvl; // pet XP to go from lvl to lvl+1
   const EFFECTS = [
     { id: "classic", name: "Classic confetti", price: 0, desc: "The original burst." },
     { id: "coins", name: "Coin rain", price: 2000, desc: "Gold coins pour down the screen." },
     { id: "snow", name: "Snowfall", price: 2500, desc: "A slow, calm flurry." },
     { id: "fireworks", name: "Fireworks", price: 4000, desc: "Bursts all over the screen." },
     { id: "sparks", name: "Welding sparks", price: 5000, desc: "Hot sparks fly from the middle." },
-    { id: "emoji", name: "Emoji blast", price: 6000, desc: "Fire, stars, diamonds and trophies." }
+    { id: "emoji", name: "Emoji blast", price: 6000, desc: "Fire, stars, diamonds and trophies." },
+    { id: "aurora", name: "Aurora", price: 0, excl: "legend:15", desc: "Ribbons of colored light drift up the screen." },
+    { id: "starfall", name: "Starfall", price: 0, excl: "bm:starfall", desc: "Shooting stars streak across the screen." }
   ];
   const SOUNDS = [
     { id: "classic", name: "Classic blips", price: 0, desc: "The original sounds." },
@@ -1668,9 +1744,10 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     return { coins: 0, xp: 0, lifetime: 0, bestCombo: 0, streakDays: 0, lastGoalDay: "", goal: 30, today: { day: "", count: 0 }, sound: true, music: true, autoNext: true,
       upgrades: { money: 0, combo: 0, speed: 0, insure: 0, luck: 0, xp: 0 }, items: { fifty: 2, freeze: 2, shield: 1, double: 1, skip: 1, hint: 1, lucky: 0, streakfreeze: 0 },
       skins: ["classic"], skin: "classic", tracks: ["shop"], track: "shop", titles: [], title: "", luckyLeft: 0, xpPotionLeft: 0, lastChest: "", musicVol: 70, sfxVol: 80,
-      pets: [], pet: "", petXp: {}, fxs: ["classic"], fx: "classic", sounds: ["classic"], soundPack: "classic", claimed: [], prestige: 0, stats: { crates: 0, boxes: 0, treats: 0 }, ksOwned: ["uav", "care", "trophy"], loadout: ["uav", "care", "trophy"] };
+      pets: [], pet: "", petXp: {}, fxs: ["classic"], fx: "classic", sounds: ["classic"], soundPack: "classic", claimed: [], prestige: 0, legendXp: 0, relics: {}, dust: 0, tokens: 0, bm: [], stats: { crates: 0, boxes: 0, treats: 0, perfect: 0, studyDays: 0, contracts: 0, relicsFound: 0 }, ksOwned: ["uav", "care", "trophy"], loadout: ["uav", "care", "trophy"] };
   }
   let P = defaultProfile();
+  P.musicV2 = P.petAscV1 = true; // a brand-new profile has nothing to migrate
   function loadProfileData(data) {
     if (!data || typeof data !== "object") return;
     data = JSON.parse(JSON.stringify(data)); // saved data comes back read-only: work on a copy
@@ -1684,13 +1761,26 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
       if (back) setTimeout(() => toast(`Power-ups are now killstreaks. Your leftovers were paid back: +${money(back)}`, "gold"), 600);
       saveProfile();
     }
+    // New soundtrack: retired tracks you bought are paid back once.
+    if (!P.musicV2) {
+      let back = 0;
+      P.tracks = (P.tracks || []).filter(id => { if (OLD_TRACKS[id] == null) return true; back += OLD_TRACKS[id]; return false; });
+      if (!TRACKS.some(t => t.id === P.track)) P.track = P.tracks.includes("funk") ? "funk" : "shop";
+      P.musicV2 = true; P.coins += back;
+      if (back) setTimeout(() => toast(`New soundtrack! Retired tracks were paid back: +${money(back)}`, "gold"), 900);
+      saveProfile();
+    }
+    P.stats.studyDays = Math.max(P.stats.studyDays || 0, Object.keys(P.days || {}).length);
+    // Pets can now ascend past level 10. XP piled up while a pet sat at 10 doesn't count: ascension starts from level 10.
+    if (!P.petAscV1) { const cap = 50 * PET_MAX * (PET_MAX - 1); for (const id of Object.keys(P.petXp || {})) P.petXp[id] = Math.min(P.petXp[id], cap); P.petAscV1 = true; }
     refreshCoins();
   }
   const upv = id => { const u = UPGRADES.find(x => x.id === id); return u.vals[Math.min(P.upgrades[id] || 0, u.vals.length - 1)]; };
-  const petLevel = id => { let xp = (P.petXp || {})[id] || 0, lvl = 1; while (lvl < PET_MAX && xp >= petNeed(lvl)) { xp -= petNeed(lvl); lvl++; } return { lvl, into: xp, need: lvl < PET_MAX ? petNeed(lvl) : 0 }; };
-  const petVal = (pet, lvl) => Math.round(pet.per * lvl * 10) / 10;
+  const petLevel = id => { let xp = (P.petXp || {})[id] || 0, lvl = 1; while (lvl < PET_ASC && xp >= petNeed(lvl)) { xp -= petNeed(lvl); lvl++; } return { lvl, into: xp, need: lvl < PET_ASC ? petNeed(lvl) : 0 }; };
+  const petVal = (pet, lvl) => Math.round(pet.per * (Math.min(lvl, PET_MAX) + 0.5 * Math.max(0, lvl - PET_MAX)) * 10) / 10;
   // Bonus from the equipped pet for one kind of perk.
-  function perk(kind) {
+  function perk(kind) { return petPerk(kind) + relicPerk(kind); }
+  function petPerk(kind) {
     const pet = PETS.find(x => x.id === P.pet); if (!pet || !(P.pets || []).includes(pet.id)) return 0;
     const v = petVal(pet, petLevel(pet.id).lvl);
     if (pet.perk === kind) return v;
@@ -1698,7 +1788,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     if (pet.perk === "legend") return kind === "luck" ? v * 0.2 : (kind === "coins" || kind === "xp" || kind === "chest") ? v : 0;
     return 0;
   }
-  const prestigeMult = () => 1 + 0.1 * (P.prestige || 0);
+  const prestigeMult = () => (1 + 0.1 * (P.prestige || 0)) * (1 + 0.005 * legendRank());
   const comboMult = streak => Math.min(upv("combo") + perk("combo"), 1 + 0.2 * streak);
   function feedPet(n) {
     if (!P.pet || !(P.pets || []).includes(P.pet)) return;
@@ -1708,6 +1798,157 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
   }
   function levelInfo(xp) { let lvl = 1, need = 100, rest = xp; while (rest >= need) { rest -= need; lvl++; need = 100 + (lvl - 1) * 50; } return { lvl, into: rest, need }; }
   function todayTick() { const k = dayKey(); if (!P.today || P.today.day !== k) P.today = { day: k, count: 0 }; }
+  // ---------- Endgame: Legend ranks, relics, contracts and the Black Market ----------
+  // All of it is earned by studying. Coins can't buy any of it, so maxing it out takes months.
+  // Legend ranks: after the last prestige star, XP also fills a Legend bar. Each rank is steeper than the last.
+  const LEGEND_MAX = 100, legendNeed = r => Math.round(1000 * Math.pow(r, 1.35)); // XP to reach rank r from rank r-1
+  const LEGEND_UNLOCKS = [[1, "the title Legend"], [5, "the Obsidian theme"], [10, "the title Living Legend"], [15, "the Aurora effect"], [20, "the Hall of Legends track"], [30, "the Diamond theme"], [40, "the title Mythic Mind"], [50, "the Prismatic theme"], [75, "the title Beyond Prestige"], [100, "the Eternal theme and the title Immortal"]];
+  let legendCache = [-1, null];
+  function legendInfo() {
+    const total = P.legendXp || 0; if (legendCache[0] === total) return legendCache[1];
+    let xp = total, rank = 0; while (rank < LEGEND_MAX && xp >= legendNeed(rank + 1)) { xp -= legendNeed(rank + 1); rank++; }
+    const info = { rank, into: xp, need: rank < LEGEND_MAX ? legendNeed(rank + 1) : 0 }; legendCache = [total, info]; return info;
+  }
+  const legendRank = () => legendInfo().rank;
+  // Relics: a rare drop on right answers you got without help. Duplicates turn into dust, and dust crafts the ones luck won't give you.
+  const RELIC_SETS = [
+    { id: "net", name: "Network Stack", bonus: "+5% coins", title: "Network Architect", relics: [["Cat6 Patch Cable", 0], ["RJ45 Crimper", 0], ["Punch-Down Tool", 0], ["SFP+ Transceiver", 1], ["Core Switch", 1], ["The First Packet", 2]] },
+    { id: "garage", name: "Master Mechanic", bonus: "+5% XP", title: "Master Mechanic", relics: [["Torque Wrench", 0], ["Socket Set", 0], ["Feeler Gauge", 0], ["OBD-II Scanner", 1], ["V8 Crankshaft", 1], ["Golden Wrench", 2]] },
+    { id: "dc", name: "Data Center", bonus: "+2 loot crate chance", title: "Rack Royalty", relics: [["Server Rail Kit", 0], ["Thermal Paste", 0], ["Hot-Swap Drive", 0], ["Liquid Cooling Loop", 1], ["GPU Tray", 1], ["The Superchip", 2]] },
+    { id: "lang", name: "Polyglot", bonus: "+25% daily chest", title: "Living Library", relics: [["Pocket Dictionary", 0], ["Flash Card Deck", 0], ["Phrasebook", 0], ["Rosetta Fragment", 1], ["Ancient Scroll", 1], ["Babel Brick", 2]] },
+    { id: "myth", name: "Mythic", mythic: true, bonus: "+x2 combo cap, plus the Mythbreaker track and the Mythic theme", title: "Mythbreaker", relics: [["Infinite Loop", 3], ["Zero-Day Feather", 3], ["Quantum Bit", 3], ["Phoenix Ember", 3], ["Dragon Scale", 3], ["Crown of Recall", 3]] }
+  ];
+  const RARITY = [{ name: "Common", dust: 2, craft: 30 }, { name: "Rare", dust: 5, craft: 80 }, { name: "Legendary", dust: 15, craft: 250 }, { name: "Mythic", dust: 40, craft: 800 }];
+  const RELIC_CHANCE = 0.4, MYTHIC_COMBO = 50, MYTHIC_CHANCE = 0.08; // percent per right answer
+  const relicId = (set, i) => set.id + i;
+  const relicCount = id => (P.relics || {})[id] || 0;
+  function relicSetDone(id) {
+    if (id === "all") return RELIC_SETS.filter(z => !z.mythic).every(z => relicSetDone(z.id));
+    const set = RELIC_SETS.find(z => z.id === id); return !!set && set.relics.every((_, i) => relicCount(relicId(set, i)) > 0);
+  }
+  function relicPerk(kind) {
+    if (kind === "coins") return relicSetDone("net") ? 5 : 0;
+    if (kind === "xp") return relicSetDone("garage") ? 5 : 0;
+    if (kind === "luck") return relicSetDone("dc") ? 2 : 0;
+    if (kind === "chest") return relicSetDone("lang") ? 25 : 0;
+    if (kind === "combo") return relicSetDone("myth") ? 2 : 0;
+    return 0;
+  }
+  function giveRelic(set, i) {
+    P.relics = P.relics || {}; P.stats.relicsFound = (P.stats.relicsFound || 0) + 1;
+    const id = relicId(set, i), [name, tier] = set.relics[i], r = RARITY[tier], had = relicCount(id);
+    P.relics[id] = had + 1;
+    if (had) { P.dust = (P.dust || 0) + r.dust; toast(`Duplicate relic: ${name} · +${r.dust} dust`); return; }
+    toast(`${r.name.toUpperCase()} RELIC: ${name} (${set.name} set)`, "gold"); confetti(tier >= 2 ? 260 : 140); sfx("level");
+    if (relicSetDone(set.id)) toast(`Set complete: ${set.name}! ${set.bonus}, and the title ${set.title}`, "gold");
+  }
+  function relicRoll() {
+    const boost = 1 + perk("relic") / 100;
+    if ((S && S.streak || 0) >= MYTHIC_COMBO && Math.random() * 100 < MYTHIC_CHANCE * boost) { const set = RELIC_SETS.find(z => z.mythic); giveRelic(set, Math.floor(Math.random() * set.relics.length)); return; }
+    if (Math.random() * 100 >= RELIC_CHANCE * boost) return;
+    const r = Math.random(), tier = r < 0.05 ? 2 : r < 0.32 ? 1 : 0, pool = [];
+    for (const set of RELIC_SETS) if (!set.mythic) set.relics.forEach((x, i) => { if (x[1] === tier) pool.push([set, i]); });
+    const [set, i] = pool[Math.floor(Math.random() * pool.length)]; giveRelic(set, i);
+  }
+  function craftRelic(setId, i) {
+    const set = RELIC_SETS.find(z => z.id === setId); if (!set) return;
+    const r = RARITY[set.relics[i][1]];
+    if (relicCount(relicId(set, i)) || (P.dust || 0) < r.craft) return;
+    P.dust -= r.craft; P.stats.relicsFound = Math.max(0, (P.stats.relicsFound || 0) - 1); giveRelic(set, i); saveProfile(); renderShop();
+  }
+  // Contracts: three a day (easy, medium, hard, picked by the date) and one for the week (weeks start Monday).
+  // They pay tokens, and tokens are the only way into the Black Market.
+  const CT_KINDS = [
+    { id: "answers", text: n => `Answer ${n} cards`, tiers: [100, 250, 500] },
+    { id: "combo", text: n => `Hit a ${n}-answer combo`, tiers: [30, 60, 100], max: true },
+    { id: "fast", text: n => `Get ${n} fast right answers`, tiers: [40, 100, 220] },
+    { id: "ks", text: n => `Fire ${n} killstreaks`, tiers: [5, 12, 25] },
+    { id: "crates", text: n => `Open ${n} loot crates in drills`, tiers: [10, 25, 50] },
+    { id: "drills90", text: n => `Finish ${n} drills at 90%+ (15+ answers each)`, tiers: [2, 4, 7] },
+    { id: "perfect", text: n => `Finish ${n} perfect drill${n > 1 ? "s" : ""} (20+ answers, no misses)`, tiers: [1, 2, 3] },
+    { id: "nukes", text: n => `Call in ${n} Tactical Nuke${n > 1 ? "s" : ""}`, tiers: [1, 2, 4] }
+  ];
+  const CT_TIER = ["Easy", "Medium", "Hard"], CT_PAY = [[1, 1500], [2, 4000], [4, 10000]];
+  const WEEKLY = [
+    { id: "answers", text: "Answer 2,000 cards this week", goal: 2000 },
+    { id: "goaldays", text: "Hit your daily goal on 6 days this week", goal: 6 },
+    { id: "nukes", text: "Call in 5 Tactical Nukes this week", goal: 5 },
+    { id: "drills90", text: "Finish 15 drills at 90%+ this week", goal: 15 },
+    { id: "fast", text: "Get 800 fast right answers this week", goal: 800 },
+    { id: "perfect", text: "Finish 6 perfect drills this week", goal: 6 }
+  ];
+  const WEEKLY_PAY = { tokens: 15, coins: 50000, dust: 10 };
+  const weekKey = (d = new Date()) => { const x = new Date(d); x.setHours(12, 0, 0, 0); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return dayKey(x); };
+  function contractsToday() {
+    const rnd = seeded("ct:" + dayKey()), pool = CT_KINDS.slice(), out = [];
+    for (let tier = 0; tier < 3; tier++) { const k = pool.splice(Math.floor(rnd() * pool.length), 1)[0]; out.push({ key: k.id + tier, kind: k.id, tier, goal: k.tiers[tier], text: k.text(k.tiers[tier]) }); }
+    return out;
+  }
+  const weeklyNow = () => WEEKLY[Math.floor(seeded("wk:" + weekKey())() * WEEKLY.length)];
+  function ctState() {
+    const k = dayKey(), w = weekKey();
+    if (!P.ct || P.ct.day !== k) P.ct = { day: k, n: {}, done: [] };
+    if (!P.cw || P.cw.wk !== w) P.cw = { wk: w, n: {}, done: false };
+  }
+  function ctBump(kind, amt = 1, isMax) {
+    ctState();
+    const n = P.ct.n, wn = P.cw.n;
+    if (isMax) n[kind] = Math.max(n[kind] || 0, amt); else { n[kind] = (n[kind] || 0) + amt; wn[kind] = (wn[kind] || 0) + amt; }
+    for (const c of contractsToday()) if (c.kind === kind && !P.ct.done.includes(c.key) && (n[kind] || 0) >= c.goal) {
+      const [tok, cash] = CT_PAY[c.tier];
+      P.ct.done.push(c.key); P.tokens = (P.tokens || 0) + tok; P.coins += cash; if (S) S.coinsEarned += cash;
+      P.stats.contracts = (P.stats.contracts || 0) + 1;
+      toast(`Contract done: ${c.text} · +${tok} token${tok > 1 ? "s" : ""}, +${money(cash)}`, "gold"); sfx("level");
+    }
+    const wk = weeklyNow();
+    if (wk.id === kind && !P.cw.done && (wn[kind] || 0) >= wk.goal) {
+      P.cw.done = true; P.tokens = (P.tokens || 0) + WEEKLY_PAY.tokens; P.coins += WEEKLY_PAY.coins; P.dust = (P.dust || 0) + WEEKLY_PAY.dust;
+      if (S) S.coinsEarned += WEEKLY_PAY.coins; P.stats.contracts = (P.stats.contracts || 0) + 1;
+      toast(`Weekly contract done! +${WEEKLY_PAY.tokens} tokens, +${money(WEEKLY_PAY.coins)}, +${WEEKLY_PAY.dust} relic dust`, "gold"); confetti(200);
+    }
+  }
+  const BM = [
+    { id: "dust", name: "Relic dust pouch", price: 60, repeat: true, desc: "25 relic dust, for crafting the relics luck won't give you." },
+    { id: "t-contract", name: "Title: Contract Killer", price: 120, desc: "For people who actually finish their contracts." },
+    { id: "t-night", name: "Title: Night Shift Legend", price: 200, desc: "Studying after a twelve-hour shift counts double. Not really, but it should." },
+    { id: "blackops", name: "Black Ops theme", price: 250, desc: "Night-vision green on matte black, monospace everything." },
+    { id: "starfall", name: "Starfall effect", price: 300, desc: "Shooting stars streak across the screen when you win." },
+    { id: "t-ghost", name: "Title: Ghost Protocol", price: 300, desc: "Nobody saw you study. The results speak for themselves." },
+    { id: "spy", name: "Smoke & Mirrors (music)", price: 350, desc: "A spy-jazz track you can't get anywhere else." },
+    { id: "noir", name: "Neon Noir theme", price: 400, desc: "Cyan on near-black. A rain-soaked city at 3 a.m." },
+    { id: "phoenix", name: "Phoenix (pet)", price: 600, desc: "The only pet that finds relics: +4% relic find a level, and like every pet it can ascend to level 25." }
+  ];
+  const BM_TITLES = { "t-contract": "Contract Killer", "t-night": "Night Shift Legend", "t-ghost": "Ghost Protocol" };
+  function buyBM(id) {
+    const it = BM.find(x => x.id === id); P.bm = P.bm || [];
+    if (!it || (P.tokens || 0) < it.price || (!it.repeat && P.bm.includes(id))) return;
+    P.tokens -= it.price;
+    if (it.repeat) P.dust = (P.dust || 0) + 25; else P.bm.push(id);
+    if (id === "phoenix") { P.pets = P.pets || []; if (!P.pets.includes(id)) P.pets.push(id); if (!P.pet) P.pet = id; }
+    if (id === "spy") { P.tracks = P.tracks || []; if (!P.tracks.includes(id)) P.tracks.push(id); }
+    if (BM_TITLES[id]) { P.titles = P.titles || []; if (!P.titles.includes(BM_TITLES[id])) P.titles.push(BM_TITLES[id]); }
+    sfx("crate"); confetti(120); toast(`Black Market: ${it.name}`, "gold"); saveProfile(); renderShop();
+  }
+  // Titles you earn instead of buy.
+  const EXCL_TITLES = [["Legend", "legend:1"], ["Living Legend", "legend:10"], ["Mythic Mind", "legend:40"], ["Beyond Prestige", "legend:75"], ["Immortal", "legend:100"],
+    ...RELIC_SETS.map(z => [z.title, "set:" + z.id]), ["Grand Curator", "set:all"], ["Contract Killer", "bm:t-contract"], ["Night Shift Legend", "bm:t-night"], ["Ghost Protocol", "bm:t-ghost"]];
+  // Is an earned-only item unlocked? "legend:20", "set:net" (or "set:all"), "bm:<black market id>".
+  function exclOk(x) {
+    if (!x) return true;
+    const [k, v] = String(x).split(":");
+    if (k === "legend") return legendRank() >= Number(v);
+    if (k === "set") return relicSetDone(v);
+    if (k === "bm") return (P.bm || []).includes(v);
+    return false;
+  }
+  function exclText(x) {
+    const [k, v] = String(x).split(":");
+    if (k === "legend") return `Legend rank ${v}`;
+    if (k === "set") { const z = RELIC_SETS.find(q => q.id === v); return v === "all" ? "Finish all four relic sets" : `Finish the ${z ? z.name : v} relic set`; }
+    if (k === "bm") { const it = BM.find(q => q.id === v); return `Black Market${it ? ` · ${it.price} tokens` : ""}`; }
+    return "Locked";
+  }
+  const fxOwned = id => { const fx = EFFECTS.find(x => x.id === id); return !!fx && (fx.excl ? exclOk(fx.excl) : !fx.price || (P.fxs || []).includes(id)); };
   function displayStreak() { return (P.lastGoalDay === dayKey() || P.lastGoalDay === yesterdayKey()) ? (P.streakDays || 0) : 0; }
 
   let profTimer = null;
@@ -1809,7 +2050,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     const room = FX_MAX - fxParts.length; if (room <= 0) return; n = Math.min(n, room);
     const cs = getComputedStyle(document.documentElement);
     const colors = ["--accent", "--coin", "--good", "--ink"].map(v => cs.getPropertyValue(v).trim() || "#d9530b");
-    const style = (P.fxs || []).includes(P.fx) ? P.fx : "classic", W = innerWidth, H = innerHeight, rnd = Math.random;
+    const style = fxOwned(P.fx) ? P.fx : "classic", W = innerWidth, H = innerHeight, rnd = Math.random;
     const EMO = ["\u{1F525}", "\u2B50", "\u{1F48E}", "\u{1F3C6}", "\u26A1", "\u{1F4B0}"];
     for (let i = 0; i < n; i++) {
       const c = colors[i % colors.length];
@@ -1817,6 +2058,8 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
       else if (style === "snow") fxParts.push({ k: "snow", x: rnd() * W, y: -10 - rnd() * H * 0.4, vx: 0, vy: 0.8 + rnd() * 1.6, r: rnd() * 6.28, vr: 0.03, s: 2 + rnd() * 4, c: "#ffffff", life: 0, g: 0, max: 320 });
       else if (style === "fireworks") { const bi = i % 4, cx = W * (0.2 + 0.2 * bi), cy = H * (0.2 + 0.15 * (bi % 2)), a = rnd() * 6.28, sp = 2 + rnd() * 5; fxParts.push({ k: "dot", x: cx, y: cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: 0, vr: 0, s: 3 + rnd() * 2, c: colors[bi % colors.length], life: -bi * 10, g: 0.06, max: 110 }); }
       else if (style === "sparks") { const a = -Math.PI * rnd(), sp = 6 + rnd() * 12; fxParts.push({ k: "spark", x: W / 2, y: H * 0.55, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: 0, vr: 0, s: 2, c: i % 3 ? "#ffd24a" : "#ff7a1a", life: 0, g: 0.45, max: 70 }); }
+      else if (style === "aurora") fxParts.push({ k: "dot", x: rnd() * W, y: H + 10 - rnd() * 40, vx: (rnd() - 0.5) * 0.8, vy: -(1.5 + rnd() * 2.5), r: 0, vr: 0, s: 2 + rnd() * 3, c: `hsl(${130 + rnd() * 170},90%,65%)`, life: -Math.floor(rnd() * 30), g: -0.01, max: 200 });
+      else if (style === "starfall") fxParts.push({ k: "spark", x: rnd() * W * 0.8 - W * 0.1, y: -20 - rnd() * H * 0.3, vx: 6 + rnd() * 4, vy: 4 + rnd() * 3, r: 0, vr: 0, s: 2, c: i % 4 ? "#ffffff" : colors[1], life: -Math.floor(rnd() * 40), g: 0.02, max: 110 });
       else if (style === "emoji") { if (i % 3) continue; fxParts.push({ k: "emoji", t: EMO[i % EMO.length], x: W / 2, y: H * 0.45, vx: (rnd() - 0.5) * 14, vy: -rnd() * 13 - 4, r: 0, vr: (rnd() - 0.5) * 0.2, s: 22 + rnd() * 12, c, life: 0, g: 0.35, max: 130 }); }
       else fxParts.push({ x: W / 2, y: H * 0.45, vx: (rnd() - 0.5) * 14, vy: -rnd() * 13 - 4, r: rnd() * 6.28, vr: (rnd() - 0.5) * 0.4, s: 5 + rnd() * 6, c, life: 0 });
     }
@@ -1857,9 +2100,17 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     const s = el("span", { class: "pop" + (bad ? " bad" : ""), text }); layer.append(s); setTimeout(() => s.remove(), 950);
   }
 
-  function addXp(n) {
+  // fromAnswer: XP for answering a card. Only that fills the Legend bar; bonus XP from killstreaks and nukes doesn't.
+  function addXp(n, fromAnswer) {
     n = Math.round(n * (1 + upv("xp") / 100 + perk("xp") / 100) * prestigeMult());
     if ((P.xpPotionLeft || 0) > 0) { n *= 2; P.xpPotionLeft--; }
+    if (fromAnswer && (P.prestige || 0) >= PRESTIGE_MAX) {
+      const r0 = legendRank(); P.legendXp = (P.legendXp || 0) + n; const r1 = legendRank();
+      if (r1 > r0) {
+        const bonus = 2500 * r1, u = LEGEND_UNLOCKS.find(x => x[0] === r1); P.coins += bonus; if (S) S.coinsEarned += bonus;
+        toast(`Legend rank ${r1}! +${money(bonus)}` + (u ? ` · Unlocked ${u[1]}` : ""), "gold"); confetti(220); sfx("level");
+      }
+    }
     const before = levelInfo(P.xp).lvl; P.xp += n; if (S) S.xpEarned += n;
     const after = levelInfo(P.xp).lvl;
     if (after > before) { const bonus = after * 50; P.coins += bonus; if (S) S.coinsEarned += bonus; toast(`Level ${after}! +${money(bonus)}`, "gold"); confetti(140); sfx("level"); }
@@ -1872,7 +2123,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     else if (r < 0.8) text = `Loot crate: free ${giveItem()}`;
     else if (r < 0.95) { const c = Math.round(base * 30 * upv("crateq")); P.coins += c; S.coinsEarned += c; text = `JACKPOT crate: +${money(c)}`; }
     else text = `Rare crate: ${giveItem()} + ${giveItem()}`;
-    S.crates++; P.stats.crates = (P.stats.crates || 0) + 1; toast(text, "gold"); confetti(80); sfx("crate"); saveProfile(); updateGauges(); renderPowers();
+    S.crates++; P.stats.crates = (P.stats.crates || 0) + 1; ctBump("crates"); toast(text, "gold"); confetti(80); sfx("crate"); saveProfile(); updateGauges(); renderPowers();
   }
   function killstreakCheck() {
     const n = S.ksCount || 0; if (!n) return;
@@ -1882,10 +2133,10 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     if (n >= NUKE_AT && n % 10 === 0) {
       const nukes = (n - 20) / 10;
       fired.push([{ id: "nuke", name: nukes > 1 ? `Tactical Nuke x${nukes}` : "Tactical Nuke", cost: n }, "+" + pay(base * 100 * nukes) + ` and +${100 * nukes} XP`]);
-      addXp(100 * nukes); P.stats.nukes = (P.stats.nukes || 0) + 1;
+      addXp(100 * nukes); P.stats.nukes = (P.stats.nukes || 0) + 1; ctBump("nukes");
     }
     if (!fired.length) return;
-    P.stats.killstreaks = (P.stats.killstreaks || 0) + fired.length;
+    P.stats.killstreaks = (P.stats.killstreaks || 0) + fired.length; ctBump("ks", fired.length);
     P.stats.bestKs = Math.max(P.stats.bestKs || 0, n);
     const isNuke = fired.some(f => f[0].id === "nuke");
     const nxt = loadout().find(k => k.cost > n), nextNuke = n < NUKE_AT ? NUKE_AT : Math.floor(n / 10) * 10 + 10;
@@ -1943,6 +2194,9 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
       const lucky = (P.luckyLeft || 0) > 0;
       if (lucky) P.luckyLeft--;
       if (Math.random() * 100 < (upv("luck") + perk("luck")) * (lucky ? 3 : 1)) setTimeout(openCrate, 250);
+      if (!S.assisted) relicRoll();
+      if (fast) ctBump("fast");
+      ctBump("combo", S.streak, true);
       try { killstreakCheck(); } catch (e) { console.error(e); }
     } else {
       const loss = Math.min(P.coins, Math.round(base * upv("insure") / 100));
@@ -1952,14 +2206,15 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
       else S.ksCount = 0;
       sfx("wrong");
     }
-    addXp(correct ? (fast ? 15 : 10) : 3);
+    ctBump("answers");
+    addXp(correct ? (fast ? 15 : 10) : 3, true);
     feedPet(correct ? 2 : 1);
     useStreakFreezes();
     const k = dayKey();
     if (P.today.count >= P.goal && P.lastGoalDay !== k) {
       P.streakDays = P.lastGoalDay === yesterdayKey() ? (P.streakDays || 0) + 1 : 1; P.lastGoalDay = k;
       P.coins += 100; S.coinsEarned += 100;
-      toast(`Daily goal hit! ${P.streakDays}-day streak · +$100`, "gold"); confetti(160);
+      toast(`Daily goal hit! ${P.streakDays}-day streak · +$100`, "gold"); confetti(160); ctBump("goaldays");
     }
     saveProfile();
     return delta;
@@ -2019,7 +2274,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     hud.append(
       el("div", { class: "hud-lvl" }, [el("small", { text: "Level" }), el("b", { text: String(L.lvl) })]),
       el("div", { class: "hud-xp" }, [
-        P.title || P.prestige ? el("div", { class: "hud-title" }, [P.prestige ? el("span", { class: "stars", text: "\u2605".repeat(P.prestige) + " " }) : null, P.title || ""]) : null,
+        P.title || P.prestige ? el("div", { class: "hud-title" }, [P.prestige ? el("span", { class: "stars", text: "\u2605".repeat(P.prestige) + " " }) : null, legendRank() ? el("span", { class: "legend", text: `Legend ${legendRank()}` }) : null, P.title || ""]) : null,
         el("div", { class: "hud-row" }, [el("span", { text: `${L.into} / ${L.need} XP` }), el("span", { class: "muted", text: `Today ${P.today.count}/${P.goal} cards` })]),
         el("div", { class: "track", "aria-hidden": "true" }, [el("div", { class: "fill xp", style: `transform:scaleX(${L.into / L.need})` })]),
         el("div", { class: "track thin", "aria-hidden": "true" }, [el("div", { class: "fill" + (goalPct >= 1 ? " done" : ""), style: `transform:scaleX(${goalPct})` })])
@@ -2036,16 +2291,18 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
   }
 
   let shopTab = "upgrades";
-  const SHOP_TABS = [["upgrades", "Upgrades"], ["powerups", "Killstreaks"], ["mystery", "Mystery boxes"], ["pets", "Pets"], ["effects", "Effects"], ["themes", "Themes"], ["music", "Music"], ["titles", "Titles"], ["trophies", "Trophies"]];
+  const SHOP_TABS = [["upgrades", "Upgrades"], ["contracts", "Contracts"], ["relics", "Relics"], ["powerups", "Killstreaks"], ["mystery", "Mystery boxes"], ["pets", "Pets"], ["effects", "Effects"], ["themes", "Themes"], ["music", "Music"], ["titles", "Titles"], ["trophies", "Trophies"]];
   const SHOP_NOTES = {
     upgrades: "Permanent boosts. Max them all to unlock Prestige.",
-    pets: `Equip one pet. It levels up as you answer cards (2 pet XP for a right answer, 1 for a miss), up to level ${PET_MAX}. Treats skip ahead. Perks only add coins and XP; your review schedule never changes.`,
+    pets: `Equip one pet. It levels up as you answer cards (2 pet XP for a right answer, 1 for a miss). Treats skip ahead to level ${PET_MAX}; after that a pet ascends to level ${PET_ASC} by studying only, and each level is steeper. Perks only add coins, XP and finds; your review schedule never changes.`,
+    contracts: "Three new contracts every day and one every week. They pay tokens, and tokens are the only currency the Black Market takes. Coins can't buy tokens.",
+    relics: `About 1 in 250 right answers you get without help drops a relic. Mythic relics only drop during a ${MYTHIC_COMBO}+ combo, and they're far rarer. Duplicates become dust; dust crafts what's missing. Finish a set for a permanent bonus and a title.`,
     effects: "How your wins look and sound: the celebration burst on crates, level-ups and goals, and the sounds for right and wrong answers.",
     trophies: "Earned, not bought. Hit a milestone, then claim the coins.",
     powerups: `Pick ${LOADOUT_MAX} for your loadout. They fire on their own when you get that many right in a row in a drill. A miss resets the count unless a Trophy System or shield saves it. The Tactical Nuke is always on at ${NUKE_AT}.`,
     mystery: "A random prize every time. Bigger boxes cost more but pay out better, and the Legendary box always gives a theme or track you don't own yet.",
     themes: "Change the whole look of the app. Buy once, switch any time.",
-    music: "Full songs in every style: verse, chorus and a real band. Preview any track for 20 seconds. In a drill the band comes in and speeds up, and a 5+ combo adds a harmony line.",
+    music: "A new soundtrack: every song has a written melody, verse and chorus over a real band. Garage Funk is untouched. Preview any track for 20 seconds, even locked ones. In a drill the band comes in and speeds up, and a 5+ combo adds a harmony line.",
     titles: "Show off a title under your level."
   };
   function shopCard(cls, kids) { return el("article", { class: "item " + (cls || "") }, kids); }
@@ -2066,6 +2323,16 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
           : !allMax ? el("button", { class: "btn small", type: "button", disabled: true }, `Max all upgrades first (${UPGRADES.filter(u => (P.upgrades[u.id] || 0) >= u.vals.length - 1).length}/${UPGRADES.length})`)
           : el("button", { class: "btn primary small", type: "button", disabled: P.coins < PRESTIGE_PRICE, onclick: doPrestige }, `Prestige \u00b7 ${money(PRESTIGE_PRICE)}`)
       ]));
+      const LI = legendInfo(), nextU = LEGEND_UNLOCKS.find(u => u[0] > LI.rank);
+      body.append(shopCard("prestige" + (pr < PRESTIGE_MAX ? " locked" : ""), [
+        el("div", { class: "item-top" }, [el("h3", { text: "Legend rank" }), el("span", { class: "count gold", text: `${LI.rank} / ${LEGEND_MAX}` })]),
+        el("p", { class: "muted", text: `After Prestige ${PRESTIGE_MAX}, the XP you earn from answering cards also fills a Legend bar (killstreak and nuke XP doesn't). Each rank adds +0.5% coins and XP for good and pays ${money(2500)} times the rank. Every rank is steeper than the last: rank 20 takes about half a million XP, rank 100 about 21.6 million.` }),
+        el("p", { class: "effect mono", text: `Now: +${(LI.rank * 0.5).toFixed(1)}% coins and XP` }),
+        pr < PRESTIGE_MAX ? el("span", { class: "badge", text: `Locked: reach Prestige ${PRESTIGE_MAX}` })
+          : LI.need ? el("div", { class: "track", "aria-hidden": "true" }, [el("div", { class: "fill xp", style: `transform:scaleX(${LI.into / LI.need})` })]) : el("span", { class: "badge on", text: "Rank 100. You did it." }),
+        pr >= PRESTIGE_MAX && LI.need ? el("p", { class: "effect mono", text: `${LI.into.toLocaleString()} / ${LI.need.toLocaleString()} XP to rank ${LI.rank + 1}` }) : null,
+        el("p", { class: "muted", text: nextU ? `Next unlock, rank ${nextU[0]}: ${nextU[1]}.` : "Every Legend unlock earned." })
+      ]));
       for (const u of UPGRADES) {
         const lvl = P.upgrades[u.id] || 0, maxed = lvl >= u.vals.length - 1, price = maxed ? 0 : COSTS[lvl];
         body.append(shopCard("", [
@@ -2074,6 +2341,55 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
           el("p", { class: "effect mono", text: maxed ? `Maxed: ${u.fmt(u.vals[lvl])}` : `${u.fmt(u.vals[lvl])} \u2192 ${u.fmt(u.vals[lvl + 1])}` }),
           maxed ? el("button", { class: "btn small", type: "button", disabled: true }, "Maxed") : buyBtn(price, () => buyUpgrade(u.id), `Upgrade \u00b7 ${money(price)}`)
         ]));
+      }
+    } else if (shopTab === "contracts") {
+      ctState(); const n = P.ct.n, wn = P.cw.n, wk = weeklyNow(), now = new Date(), mid = new Date(now); mid.setHours(24, 0, 0, 0);
+      const hrs = Math.max(1, Math.round((mid - now) / 36e5));
+      $("#shop-note").textContent = SHOP_NOTES.contracts;
+      body.append(el("h3", { style: "grid-column:1/-1;margin:4px 0 0", text: `Today's contracts \u00b7 new ones in about ${hrs} hour${hrs > 1 ? "s" : ""}` }));
+      for (const c of contractsToday()) {
+        const have = n[c.kind] || 0, done = P.ct.done.includes(c.key), [tok, cash] = CT_PAY[c.tier];
+        body.append(shopCard("trophy" + (done ? " done" : ""), [
+          el("div", { class: "item-top" }, [el("h3", { text: CT_TIER[c.tier] }), el("span", { class: "count gold", text: `${tok} token${tok > 1 ? "s" : ""} + ${money(cash)}` })]),
+          el("p", { class: "muted", text: c.text + "." }),
+          el("div", { class: "track", "aria-hidden": "true" }, [el("div", { class: "fill" + (done ? " done" : ""), style: `transform:scaleX(${Math.min(1, have / c.goal)})` })]),
+          el("p", { class: "effect mono", text: `${Math.min(have, c.goal)} / ${c.goal}` }),
+          done ? el("span", { class: "badge on", text: "Done" }) : null
+        ]));
+      }
+      const wHave = wn[wk.id] || 0;
+      body.append(shopCard("trophy prestige" + (P.cw.done ? " done" : ""), [
+        el("div", { class: "item-top" }, [el("h3", { text: "Weekly contract" }), el("span", { class: "count gold", text: `${WEEKLY_PAY.tokens} tokens + ${money(WEEKLY_PAY.coins)} + ${WEEKLY_PAY.dust} dust` })]),
+        el("p", { class: "muted", text: wk.text + ". Resets Monday." }),
+        el("div", { class: "track", "aria-hidden": "true" }, [el("div", { class: "fill" + (P.cw.done ? " done" : ""), style: `transform:scaleX(${Math.min(1, wHave / wk.goal)})` })]),
+        el("p", { class: "effect mono", text: `${Math.min(wHave, wk.goal).toLocaleString()} / ${wk.goal.toLocaleString()}` }),
+        P.cw.done ? el("span", { class: "badge on", text: "Done" }) : null
+      ]));
+      P.bm = P.bm || [];
+      body.append(el("h3", { style: "grid-column:1/-1;margin:14px 0 0" }, ["Black Market \u00b7 ", el("span", { class: "tokens", text: `${P.tokens || 0} token${(P.tokens || 0) === 1 ? "" : "s"}` })]));
+      for (const it of BM) {
+        const owned = !it.repeat && P.bm.includes(it.id);
+        body.append(shopCard(owned ? "owned" : "", [
+          el("div", { class: "item-top" }, [el("h3", { text: it.name }), el("span", { class: "count gold", text: `${it.price} tokens` })]),
+          el("p", { class: "muted", text: it.desc + (it.repeat ? ` You have ${P.dust || 0} dust.` : "") }),
+          owned ? el("span", { class: "badge on", text: "Yours" }) : el("button", { class: "btn primary small", type: "button", disabled: (P.tokens || 0) < it.price, onclick: () => buyBM(it.id) }, `Buy \u00b7 ${it.price} tokens`)
+        ]));
+      }
+    } else if (shopTab === "relics") {
+      const all = RELIC_SETS.flatMap(z => z.relics.map((_, i) => relicId(z, i))), got = all.filter(id => relicCount(id) > 0).length;
+      $("#shop-note").textContent = `${SHOP_NOTES.relics} You have ${got} of ${all.length} relics and ${P.dust || 0} dust.`;
+      for (const set of RELIC_SETS) {
+        const have = set.relics.filter((_, i) => relicCount(relicId(set, i))).length, done = have === set.relics.length;
+        body.append(el("h3", { style: "grid-column:1/-1;margin:12px 0 0", text: `${set.name} set \u00b7 ${have}/${set.relics.length}` + (done ? " \u00b7 complete" : "") }));
+        body.append(el("p", { class: "muted", style: "grid-column:1/-1;margin:0", text: `Set bonus: ${set.bonus}. Title: ${set.title}.` + (set.mythic ? ` Drops only during a ${MYTHIC_COMBO}+ combo.` : "") }));
+        set.relics.forEach(([name, tier], i) => {
+          const cnt = relicCount(relicId(set, i)), r = RARITY[tier];
+          body.append(shopCard(`relic r${tier}` + (cnt ? " owned" : " locked"), [
+            el("div", { class: "item-top" }, [el("h3", { text: name }), el("span", { class: "count", text: r.name })]),
+            el("p", { class: "muted", text: cnt ? (cnt > 1 ? `Found ${cnt} times. Duplicates are worth ${r.dust} dust each.` : "Found.") : "Not found yet." }),
+            cnt ? el("span", { class: "badge on", text: "In your collection" }) : el("button", { class: "btn small", type: "button", disabled: (P.dust || 0) < r.craft, onclick: () => craftRelic(set.id, i) }, `Craft \u00b7 ${r.craft} dust`)
+          ]));
+        });
       }
     } else if (shopTab === "powerups") {
       P.ksOwned = P.ksOwned || ["uav", "care", "trophy"]; P.loadout = P.loadout || [];
@@ -2112,9 +2428,9 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
       ]));
     } else if (shopTab === "themes") {
       for (const k of SKINS) {
-        const locked = k.prestige && (P.prestige || 0) < k.prestige;
+        const locked = (k.prestige && (P.prestige || 0) < k.prestige) || (k.excl && !exclOk(k.excl));
         const owned = !locked && ((P.skins || []).includes(k.id) || !k.price), on = (P.skin || "classic") === k.id;
-        if (locked) { body.append(shopCard("locked", [el("div", { class: "item-top" }, [el("h3", { text: k.name }), el("div", { class: "swatches", "aria-hidden": "true" }, k.colors.map(c => el("i", { style: `background:${c}` })))]), el("p", { class: "muted", text: k.desc }), el("span", { class: "badge", text: `Locked: needs ${k.prestige} prestige star` })])); continue; }
+        if (locked) { body.append(shopCard("locked", [el("div", { class: "item-top" }, [el("h3", { text: k.name }), el("div", { class: "swatches", "aria-hidden": "true" }, k.colors.map(c => el("i", { style: `background:${c}` })))]), el("p", { class: "muted", text: k.desc }), el("span", { class: "badge", text: k.excl ? `Locked: ${exclText(k.excl)}` : `Locked: needs ${k.prestige} prestige star` })])); continue; }
         body.append(shopCard((owned ? "owned" : "") + (on ? " equipped" : ""), [
           el("div", { class: "item-top" }, [el("h3", { text: k.name }), el("div", { class: "swatches", "aria-hidden": "true" }, k.colors.map(c => el("i", { style: `background:${c}` })))]),
           el("p", { class: "muted", text: k.desc }),
@@ -2125,12 +2441,13 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
       }
     } else if (shopTab === "music") {
       for (const t of TRACKS) {
-        const owned = (P.tracks || []).includes(t.id) || !t.price, on = (P.track || "shop") === t.id;
-        body.append(shopCard((owned ? "owned" : "") + (on ? " equipped" : ""), [
+        const locked = t.excl && !exclOk(t.excl), owned = !locked && ((P.tracks || []).includes(t.id) || !t.price), on = (P.track || "shop") === t.id;
+        body.append(shopCard((owned ? "owned" : "") + (on ? " equipped" : "") + (locked ? " locked" : ""), [
           el("div", { class: "item-top" }, [el("h3", { text: t.name }), el("span", { class: "count", text: `${t.bpm[0]}\u2013${t.bpm[2]} BPM` })]),
           el("p", { class: "muted", text: t.desc }),
           el("div", { class: "deck-actions" }, [
             on ? el("span", { class: "badge on", text: "Playing" })
+              : locked ? el("span", { class: "badge", text: `Locked: ${exclText(t.excl)}` })
               : owned ? el("button", { class: "btn small", type: "button", onclick: () => { MUS.preview = null; P.track = t.id; P.music = true; saveProfile(); musicStart(); renderShop(); } }, "Play this track")
               : buyBtn(t.price, () => buyCosmetic("tracks", t.id, t.price, () => { MUS.preview = null; P.track = t.id; P.music = true; musicStart(); })),
             on ? null : el("button", { class: "btn small", type: "button", "aria-pressed": String(MUS.preview === t.id), onclick: () => previewTrack(t.id) }, MUS.preview === t.id ? "\u25A0 Stop preview" : "\u25B6 Preview")
@@ -2139,29 +2456,32 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
       }
     } else if (shopTab === "pets") {
       for (const pet of PETS) {
-        const owned = (P.pets || []).includes(pet.id), on = P.pet === pet.id, L2 = petLevel(pet.id), maxed = L2.lvl >= PET_MAX;
+        const owned = (P.pets || []).includes(pet.id), on = P.pet === pet.id, L2 = petLevel(pet.id), maxed = L2.lvl >= PET_ASC, asc = L2.lvl >= PET_MAX;
         body.append(shopCard((owned ? "owned" : "") + (on ? " equipped" : ""), [
-          el("div", { class: "item-top" }, [el("div", { class: "pet-face", "aria-hidden": "true", text: pet.face }), el("span", { class: "count", text: owned ? (maxed ? `Level ${PET_MAX} (max)` : `Level ${L2.lvl}`) : money(pet.price) })]),
+          el("div", { class: "item-top" }, [el("div", { class: "pet-face", "aria-hidden": "true", text: pet.face }), el("span", { class: "count", text: owned ? (maxed ? `Level ${PET_ASC} (max)` : asc ? `Ascended \u00b7 Level ${L2.lvl}` : `Level ${L2.lvl}`) : pet.excl ? "Black Market" : money(pet.price) })]),
           el("h3", { text: pet.name }),
           el("p", { class: "muted", text: pet.desc }),
-          el("p", { class: "effect mono", text: owned ? (maxed ? `Maxed: ${pet.fmt(petVal(pet, PET_MAX))}` : `${pet.fmt(petVal(pet, L2.lvl))} \u2192 ${pet.fmt(petVal(pet, L2.lvl + 1))}`) : `Level 1: ${pet.fmt(petVal(pet, 1))} \u00b7 Level ${PET_MAX}: ${pet.fmt(petVal(pet, PET_MAX))}` }),
+          el("p", { class: "effect mono", text: owned ? (maxed ? `Maxed: ${pet.fmt(petVal(pet, PET_ASC))}` : `${pet.fmt(petVal(pet, L2.lvl))} \u2192 ${pet.fmt(petVal(pet, L2.lvl + 1))}`) : `Level 1: ${pet.fmt(petVal(pet, 1))} \u00b7 Level ${PET_ASC}: ${pet.fmt(petVal(pet, PET_ASC))}` }),
           owned && !maxed ? el("div", { class: "track", "aria-hidden": "true" }, [el("div", { class: "fill xp", style: `transform:scaleX(${L2.into / L2.need})` })]) : null,
-          !owned ? buyBtn(pet.price, () => buyCosmetic("pets", pet.id, pet.price, () => { P.pet = pet.id; }), `Adopt \u00b7 ${money(pet.price)}`)
+          owned && asc && !maxed ? el("p", { class: "muted", text: `Ascending: study to level up (${L2.into.toLocaleString()} / ${L2.need.toLocaleString()} pet XP). Treats only work up to level ${PET_MAX}.` }) : null,
+          !owned && pet.excl ? el("span", { class: "badge", text: `Locked: ${exclText(pet.excl)}` })
+          : !owned ? buyBtn(pet.price, () => buyCosmetic("pets", pet.id, pet.price, () => { P.pet = pet.id; }), `Adopt \u00b7 ${money(pet.price)}`)
             : el("div", { class: "row", style: "display:flex;gap:8px;flex-wrap:wrap" }, [
                 on ? el("span", { class: "badge on", text: "With you" }) : el("button", { class: "btn small", type: "button", onclick: () => { P.pet = pet.id; saveProfile(); renderShop(); } }, "Bring this pet"),
-                maxed ? null : buyBtn(TREAT_PRICE, () => giveTreat(pet.id), `Treat +${TREAT_XP} XP \u00b7 ${money(TREAT_PRICE)}`)
+                asc ? null : buyBtn(TREAT_PRICE, () => giveTreat(pet.id), `Treat +${TREAT_XP} XP \u00b7 ${money(TREAT_PRICE)}`)
               ])
         ]));
       }
     } else if (shopTab === "effects") {
       body.append(el("h3", { style: "grid-column:1/-1;margin:4px 0 0", text: "Celebrations" }));
       for (const fx of EFFECTS) {
-        const owned = (P.fxs || []).includes(fx.id) || !fx.price, on = (P.fx || "classic") === fx.id;
-        body.append(shopCard((owned ? "owned" : "") + (on ? " equipped" : ""), [
+        const locked = fx.excl && !exclOk(fx.excl), owned = fxOwned(fx.id), on = (P.fx || "classic") === fx.id;
+        body.append(shopCard((owned ? "owned" : "") + (on ? " equipped" : "") + (locked ? " locked" : ""), [
           el("h3", { text: fx.name }), el("p", { class: "muted", text: fx.desc }),
           el("div", { style: "display:flex;gap:8px;flex-wrap:wrap" }, [
-            el("button", { class: "btn small", type: "button", onclick: () => { const was = P.fx; P.fx = fx.id; const had = P.fxs; P.fxs = [...(P.fxs || []), fx.id]; confetti(120); P.fx = was; P.fxs = had; } }, "Preview"),
+            el("button", { class: "btn small", type: "button", onclick: () => { const was = P.fx, had = P.fxs, hadBm = P.bm, rank = P.legendXp; P.fx = fx.id; P.fxs = [...(P.fxs || []), fx.id]; P.bm = [...(P.bm || []), String(fx.excl || "").split(":")[1]]; P.legendXp = 1e9; legendCache = [-1, null]; try { confetti(120); } finally { P.fx = was; P.fxs = had; P.bm = hadBm; P.legendXp = rank; legendCache = [-1, null]; } } }, "Preview"),
             on ? el("span", { class: "badge on", text: "In use" })
+              : locked ? el("span", { class: "badge", text: `Locked: ${exclText(fx.excl)}` })
               : owned ? el("button", { class: "btn small", type: "button", onclick: () => { P.fx = fx.id; saveProfile(); renderShop(); confetti(120); } }, "Use this")
               : buyBtn(fx.price, () => buyCosmetic("fxs", fx.id, fx.price, () => { P.fx = fx.id; }))
           ])
@@ -2203,6 +2523,16 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
             : buyBtn(price, () => buyCosmetic("titles", name, price, () => { P.title = name; }))
         ]));
       }
+      body.append(el("h3", { style: "grid-column:1/-1;margin:12px 0 0", text: "Earned titles (can't be bought with coins)" }));
+      for (const [name, lock] of EXCL_TITLES) {
+        const ok = exclOk(lock), on = P.title === name;
+        body.append(shopCard((ok ? "owned" : "locked") + (on ? " equipped" : ""), [
+          el("h3", { text: name }),
+          !ok ? el("span", { class: "badge", text: `Locked: ${exclText(lock)}` })
+            : on ? el("button", { class: "btn small", type: "button", onclick: () => { P.title = ""; saveProfile(); renderShop(); } }, "Take it off")
+            : el("button", { class: "btn small", type: "button", onclick: () => { P.title = name; saveProfile(); renderShop(); } }, "Wear this title")
+        ]));
+      }
     }
     $("#seg-goal").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(Number(b.dataset.v) === P.goal)));
   }
@@ -2241,15 +2571,38 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     [[10, 3000], [50, 15000]].forEach(([g, r]) => add("boxes" + g, `${g} mystery boxes`, `Open ${g} mystery boxes (counted from now on).`, P.stats.boxes || 0, g, r));
     [[1, 1000], [50, 8000], [250, 30000]].forEach(([g, r]) => add("ks" + g, `${g} kill streak${g > 1 ? "s" : ""}`, `Earn ${g} kill streak reward${g > 1 ? "s" : ""} (counted from now on).`, P.stats.killstreaks || 0, g, r));
     [[1, 10000], [10, 50000], [50, 200000]].forEach(([g, r]) => add("nuke" + g, g === 1 ? "Tactical Nuke" : `${g} nukes`, `Call in ${g === 1 ? "a nuke" : g + " nukes"}: 30 right in a row.`, P.stats.nukes || 0, g, r));
+    const shopPets = PETS.filter(x => !x.excl), shopPetsOwned = shopPets.filter(x => (P.pets || []).includes(x.id)).length;
     add("pet1", "First pet", "Adopt a pet.", petsOwned, 1, 1000);
-    add("petall", "Zookeeper", "Own every pet.", petsOwned, PETS.length, 50000);
+    add("petall", "Zookeeper", "Own every pet in the shop.", shopPetsOwned, shopPets.length, 50000);
     add("petmax1", "Best friends", `Raise a pet to level ${PET_MAX}.`, maxPets, 1, 10000);
-    add("petmaxall", "Pet whisperer", `Raise every pet to level ${PET_MAX}.`, maxPets, PETS.length, 150000);
+    add("petmaxall", "Pet whisperer", `Raise every shop pet to level ${PET_MAX}.`, shopPets.filter(x => (P.pets || []).includes(x.id) && petLevel(x.id).lvl >= PET_MAX).length, shopPets.length, 150000);
     add("skinsall", "Interior designer", "Own every theme you can buy.", skinsOwned, skinsAll, 20000);
     add("tracksall", "DJ", "Own every music track.", tracksOwned, tracksAll, 20000);
-    add("titlesall", "Title collector", "Own every title.", (P.titles || []).length, TITLES.length, 30000);
-    add("fxall", "Showtime", "Own every effect and sound pack.", EFFECTS.filter(x => x.price && (P.fxs || []).includes(x.id)).length + SOUNDS.filter(x => x.price && (P.sounds || []).includes(x.id)).length, EFFECTS.length + SOUNDS.length - 2, 15000);
+    add("titlesall", "Title collector", "Own every title in the shop.", TITLES.filter(t => (P.titles || []).includes(t[0])).length, TITLES.length, 30000);
+    add("fxall", "Showtime", "Own every effect and sound pack in the shop.", EFFECTS.filter(x => x.price && (P.fxs || []).includes(x.id)).length + SOUNDS.filter(x => x.price && (P.sounds || []).includes(x.id)).length, EFFECTS.filter(x => x.price).length + SOUNDS.filter(x => x.price).length, 15000);
     [[1, 25000], [3, 75000], [5, 150000], [10, 500000]].forEach(([g, r]) => add("prestige" + g, `Prestige ${g}`, `Earn ${g} prestige star${g > 1 ? "s" : ""}.`, P.prestige || 0, g, r));
+    // Endgame trophies. Most of these take months, and none can be bought.
+    const mine = [...decks.values()].filter(d => !d.example).flatMap(d => d.cards || []);
+    const mature = mine.filter(c => (c.stab || 0) >= 21).length, deep = mine.filter(c => (c.stab || 0) >= 90).length;
+    [[100, 5000], [500, 20000], [1000, 50000], [2500, 120000], [5000, 300000]].forEach(([g, r]) => add("mature" + g, `${g.toLocaleString()} mature cards`, `Have ${g.toLocaleString()} cards you'd still remember 21+ days out. Only real reviews count.`, mature, g, r));
+    [[100, 30000], [1000, 250000]].forEach(([g, r]) => add("deep" + g, `${g.toLocaleString()} deep memories`, `Have ${g.toLocaleString()} cards with a memory strength of 90+ days.`, deep, g, r));
+    [[100000, 150000], [250000, 400000], [500000, 1000000]].forEach(([g, r]) => add("cards" + g, `${g.toLocaleString()} cards`, `Answer ${g.toLocaleString()} cards, all time.`, P.lifetime || 0, g, r));
+    [[300, 100000], [500, 250000]].forEach(([g, r]) => add("combo" + g, `Combo ${g}`, `Hit a ${g}-answer combo.`, P.bestCombo || 0, g, r));
+    [[180, 120000], [365, 400000]].forEach(([g, r]) => add("streak" + g, `${g}-day streak`, `Hit your daily goal ${g} days in a row.`, P.streakDays || 0, g, r));
+    [[150, 100000], [200, 200000], [300, 500000]].forEach(([g, r]) => add("level" + g, `Level ${g}`, `Reach level ${g}.`, lvl, g, r));
+    [[1, 5000], [10, 30000], [50, 100000], [200, 400000]].forEach(([g, r]) => add("perfect" + g, g === 1 ? "Flawless" : `${g} flawless drills`, `Finish ${g === 1 ? "a drill" : g + " drills"} with 20+ answers and no misses.`, P.stats.perfect || 0, g, r));
+    [[30, 10000], [100, 50000], [365, 250000]].forEach(([g, r]) => add("days" + g, `${g} study days`, `Study on ${g} different days (counted from your history).`, P.stats.studyDays || 0, g, r));
+    [[100, 300000], [250, 750000]].forEach(([g, r]) => add("nuke" + g, `${g} nukes`, `Call in ${g} nukes.`, P.stats.nukes || 0, g, r));
+    [[10, 50000], [25, 150000], [50, 400000], [100, 2000000]].forEach(([g, r]) => add("legend" + g, `Legend ${g}`, `Reach Legend rank ${g}.`, legendRank(), g, r));
+    const setsDone = RELIC_SETS.filter(z => !z.mythic && relicSetDone(z.id)).length;
+    add("relic1", "Treasure hunter", "Find your first relic.", P.stats.relicsFound || 0, 1, 2000);
+    add("relicset1", "Collector", "Finish a relic set.", setsDone, 1, 25000);
+    add("relicsetall", "Grand Curator", "Finish all four relic sets.", setsDone, 4, 250000);
+    add("relicmyth", "Mythbreaker", "Finish the Mythic relic set.", RELIC_SETS.find(z => z.mythic).relics.filter((_, i) => relicCount("myth" + i)).length, 6, 1000000);
+    [[25, 10000], [100, 50000], [500, 300000]].forEach(([g, r]) => add("contracts" + g, `${g} contracts`, `Finish ${g} contracts, daily or weekly.`, P.stats.contracts || 0, g, r));
+    const ascPets = (P.pets || []).filter(id => petLevel(id).lvl >= PET_ASC).length;
+    add("petasc1", "Ascended", `Raise a pet to level ${PET_ASC}.`, ascPets, 1, 100000);
+    add("petascall", "Beastmaster", `Raise every pet, the Phoenix included, to level ${PET_ASC}.`, ascPets, PETS.length, 1000000);
     return T;
   }
   function claimTrophy(t) {
@@ -2268,7 +2621,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     const newTracks = TRACKS.filter(t => t.price && !P.tracks.includes(t.id));
     const newSkins = SKINS.filter(k => k.price && !P.skins.includes(k.id));
     P.pets = P.pets || []; P.fxs = P.fxs || ["classic"]; P.sounds = P.sounds || ["classic"];
-    const newMythic = [...PETS.filter(x => !P.pets.includes(x.id)).map(x => ["pets", x]), ...EFFECTS.filter(x => x.price && !P.fxs.includes(x.id)).map(x => ["fxs", x]), ...SOUNDS.filter(x => x.price && !P.sounds.includes(x.id)).map(x => ["sounds", x])];
+    const newMythic = [...PETS.filter(x => !x.excl && !P.pets.includes(x.id)).map(x => ["pets", x]), ...EFFECTS.filter(x => x.price && !P.fxs.includes(x.id)).map(x => ["fxs", x]), ...SOUNDS.filter(x => x.price && !P.sounds.includes(x.id)).map(x => ["sounds", x])];
     const giveItems = n => { const c = n * 200; P.coins += c; return `supply drop +${money(c)}`; };
     const coins = (lo, hi, step) => { const c = lo + Math.floor(Math.random() * ((hi - lo) / step + 1)) * step; P.coins += c; return `${bx.name}: +${money(c)}`; };
     const skin = () => { const k = pick(newSkins); P.skins.push(k.id); return `JACKPOT! New theme: ${k.name}. Turn it on in Themes.`; };
@@ -2921,6 +3274,16 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     g.gain.setValueAtTime(Math.max(peak, 0.0002), t + Math.max(a, dur - rel)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur + rel);
   }
   function osc(type, f, t, end, out, detune = 0) { const o = actx.createOscillator(); o.type = type; o.frequency.value = f; o.detune.value = detune; o.connect(out); o.start(t); o.stop(end + 0.1); return o; }
+  // Plucked-string samples, made once per note and reused.
+  const KS = new Map();
+  function ksBuf(m, keep) {
+    const k = m + ":" + keep + ":" + actx.sampleRate; if (KS.has(k)) return KS.get(k);
+    const sr = actx.sampleRate, n = Math.max(2, Math.round(sr / mtof(m))), len = Math.floor(sr * 1.6), b = actx.createBuffer(1, len, sr), d = b.getChannelData(0);
+    let prev = 0; for (let i = 0; i < n; i++) { const r = Math.random() * 2 - 1; d[i] = (r + prev) / 2; prev = r; }
+    for (let i = n; i < len; i++) d[i] = keep * 0.5 * (d[i - n] + d[i - n + 1]);
+    let pk = 0; for (let i = 0; i < len; i++) pk = Math.max(pk, Math.abs(d[i])); if (pk) for (let i = 0; i < len; i++) d[i] /= pk;
+    KS.set(k, b); return b;
+  }
   // Instruments, all made from a few oscillators, filters and envelopes.
   function inst(name, m, t, dur, vol, out) {
     const f = mtof(m), g = actx.createGain(); g.connect(out);
@@ -2973,6 +3336,34 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
         if (MUS.gated) { for (let k = 1; k < 8; k++) g.gain.setValueAtTime(k % 2 ? vol * 0.25 : vol, t + k * dur / 8); }
         break;
       }
+      // New soundtrack voices
+      case "pulse": { const x = lp(3200); env(g, t, 0.008, vol, dur * 0.92, 0.05); vib(osc("square", f, t, end, x), 6, 0.18); const h = actx.createGain(); h.gain.value = 0.35; h.connect(x); osc("triangle", f, t, end, h); break; }
+      case "ep": {
+        // FM electric piano: a sine bent by another sine that fades, plus a short bell "tine" on the attack.
+        const ring = Math.max(0.9, dur * 1.6) + 0.4;
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.004); g.gain.exponentialRampToValueAtTime(vol * 0.35, t + 0.25); g.gain.exponentialRampToValueAtTime(0.0001, t + ring);
+        const c = osc("sine", f, t, t + ring, g), mo = actx.createOscillator(), mg = actx.createGain();
+        mo.frequency.value = f; mg.gain.setValueAtTime(f * 1.6, t); mg.gain.exponentialRampToValueAtTime(f * 0.15, t + 0.6);
+        mo.connect(mg).connect(c.frequency); mo.start(t); mo.stop(t + ring + 0.1);
+        const tine = actx.createGain(); tine.gain.setValueAtTime(vol * 0.25, t); tine.gain.exponentialRampToValueAtTime(0.0001, t + 0.12); tine.connect(out); osc("sine", f * 7, t, t + 0.15, tine);
+        break;
+      }
+      case "synlead": { const x = actx.createBiquadFilter(); x.type = "lowpass"; x.Q.value = 3; x.frequency.setValueAtTime(900, t); x.frequency.exponentialRampToValueAtTime(4200, t + 0.03); x.frequency.exponentialRampToValueAtTime(2000, t + 0.35); x.connect(g); env(g, t, 0.01, vol, dur, 0.12); vib(osc("sawtooth", f, t, end + 0.12, x, -9), 9, 0.2); osc("sawtooth", f, t, end + 0.12, x, 9); const sq = actx.createGain(); sq.gain.value = 0.5; sq.connect(x); osc("square", f / 2, t, end + 0.12, sq); break; }
+      case "whine": {
+        // The G-funk lead: a sine that slides up into each note, with a wide vibrato.
+        const x = lp(2600); env(g, t, 0.03, vol, dur, 0.12);
+        for (const [type, amt] of [["sine", 1], ["triangle", 0.25]]) { const h = actx.createGain(); h.gain.value = amt; h.connect(x); const o = osc(type, f, t, end + 0.15, h); o.frequency.setValueAtTime(f * 0.94, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.07); vib(o, 22, 0.12); }
+        break;
+      }
+      case "horns": { const x = actx.createBiquadFilter(); x.type = "lowpass"; x.Q.value = 1.5; x.frequency.setValueAtTime(500, t); x.frequency.exponentialRampToValueAtTime(3200, t + 0.05); x.frequency.exponentialRampToValueAtTime(1800, t + 0.3); x.connect(g); env(g, t, 0.025, vol, dur * 0.95, 0.06); for (const d of [-12, 0, 12]) osc("sawtooth", f, t, end, x, d); const lo = actx.createGain(); lo.gain.value = 0.5; lo.connect(x); osc("sawtooth", f / 2, t, end, lo, 4); break; }
+      case "gtr": case "mute": {
+        // A plucked string (Karplus-Strong). "mute" is a short palm-muted chank for rhythm guitar.
+        const s = actx.createBufferSource(), x = lp(name === "mute" ? 1800 : 4200), len = name === "mute" ? Math.min(0.16, dur) : Math.max(0.25, dur);
+        s.buffer = ksBuf(m, name === "mute" ? 0.94 : 0.996);
+        const amp = vol * (name === "mute" ? 3 : 4); // the pluck fades fast, so it starts louder to sit level with the other voices
+        g.gain.setValueAtTime(amp, t); g.gain.setValueAtTime(amp, t + len); g.gain.exponentialRampToValueAtTime(0.0001, t + len + 0.08);
+        s.connect(x); s.start(t); s.stop(t + len + 0.1); break;
+      }
       default: { env(g, t, 0.01, vol, dur); osc("triangle", f, t, end, g); }
     }
   }
@@ -2983,7 +3374,27 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dec);
     s.connect(fl).connect(g).connect(out); s.start(t, Math.random() * 0.5); s.stop(t + dec + 0.05);
   }
+  // The newer drum kit: a punchier kick with a click, a fuller snare, and metallic hats made like an 808's.
+  const HAT_F = [205.3, 304.4, 369.6, 522.7, 540, 800];
+  function metal(t, vol, dec, out, hp = 7000) {
+    const g = actx.createGain(), bp = actx.createBiquadFilter(), h = actx.createBiquadFilter();
+    bp.type = "bandpass"; bp.frequency.value = 10000; bp.Q.value = 0.8; h.type = "highpass"; h.frequency.value = hp;
+    bp.connect(h).connect(g).connect(out);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dec);
+    for (const f of HAT_F) osc("square", f * 1.5, t, t + dec, bp);
+  }
+  function drum2(kind, t, vol) {
+    const out = dest(kind === "hat" || kind === "openhat" || kind === "ride" ? 0.22 : 0, kind === "snare" ? 0.22 : 0.05);
+    switch (kind) {
+      case "kick": { const g = actx.createGain(); g.connect(out); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.38); const o = osc("sine", 150, t, t + 0.4, g); o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(48, t + 0.11); noiseHit(t, 0.25 * vol, "bandpass", 3500, 0.012, out, 1); break; }
+      case "snare": { noiseHit(t, 0.5 * vol, "highpass", 1500, 0.19, out, 0.5); noiseHit(t, 0.25 * vol, "bandpass", 4500, 0.08, out, 1); const g = actx.createGain(); g.connect(out); g.gain.setValueAtTime(0.4 * vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.11); const o = osc("triangle", 210, t, t + 0.12, g); o.frequency.exponentialRampToValueAtTime(170, t + 0.08); break; }
+      case "hat": metal(t, 0.14 * vol, 0.045, out); break;
+      case "openhat": metal(t, 0.1 * vol, 0.28, out); break;
+      case "ride": metal(t, 0.06 * vol, 0.5, out, 5000); break;
+    }
+  }
   function drum(kind, t, vol = 1) {
+    if (MUS.kit2 && (kind === "kick" || kind === "snare" || kind === "hat" || kind === "openhat" || kind === "ride")) return drum2(kind, t, vol);
     const out = dest(kind === "hat" || kind === "shaker" || kind === "ride" ? 0.25 : kind === "conga" || kind === "cowbell" ? -0.25 : 0, kind === "snare" || kind === "clap" || kind === "crash" ? 0.25 : 0.06);
     const tone = (f0, f1, dec, v, type = "sine") => { const g = actx.createGain(); g.connect(out); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dec); const o = osc(type, f0, t, t + dec, g); if (f1) o.frequency.exponentialRampToValueAtTime(f1, t + dec * 0.8); };
     switch (kind) {
@@ -3021,30 +3432,35 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     drone: [[0, 0, 6], [6, 0, 2], [8, 7, 8]],
     "808": [[0, 0, 6], [10, 0, 6]],
     wobble: [[0, 0, 4], [4, 0, 4], [8, 0, 4], [12, 0, 4]],
-    reese: [[0, 0, 8], [8, 0, 8]]
+    reese: [[0, 0, 8], [8, 0, 8]],
+    nshift: [[0, 0, 2], [3, 0, 1], [4, 12, 1], [6, 10, 1], [7, 0, 2], [10, 12, 1], [11, 10, 1], [12, 7, 2], [14, 3, 1], [15, 5, 1]],
+    gfunk: [[0, 0, 6], [7, 0, 1], [8, 7, 3], [11, 12, 2], [14, 10, 2]],
+    neo: [[0, 0, 5], [6, 7, 2], [10, 0, 3], [14, 10, 2]],
+    spy: [[0, 0, 3], [3, 0, 1], [4, 7, 2], [6, 0, 2], [8, 12, 2], [10, 11, 2], [12, 10, 2], [14, 7, 2]]
   };
   // Loudness matching, measured from each track's drill mix, so switching tracks doesn't jump in volume.
-  const LOUD = {"shop": 1.26, "island": 2.2, "lofi": 0.86, "synth": 0.71, "boss": 1.19, "jazz": 1.27, "arcade": 1.28, "caravan": 2.2, "night": 0.71, "victory": 0.93, "rock": 0.66, "rap": 0.68, "dubstep": 0.62, "dnb": 0.6, "bluegrass": 1.52, "trap": 0.67, "neon": 1.17, "metal": 1.5, "overworld": 1.24, "piano": 0.87, "funk": 1.11, "reggae": 1.1, "starpop": 0.72, "salsa": 1.73, "afro": 2.2, "house": 0.97, "klezmer": 0.94, "soul": 2.01, "epic": 1.08};
+  const LOUD = {"shop": 1.17, "funk": 1.11, "nightshift": 0.94, "gfunk": 1.19, "disco": 0.74, "soul": 1.14, "neosoul": 1.35, "lofi": 1.24, "piano": 1.54, "jazz": 1.81, "synth": 0.85, "overworld": 1.16, "boss": 1.13, "epic": 1.25, "legend": 1.09, "spy": 1.29, "mythic": 0.68};
   const musicGain = () => 0.2 * (P.musicVol ?? 70) / 100;
   function setMusicVol() { if (actx && MUS.out) MUS.out.gain.setTargetAtTime(musicGain(), actx.currentTime, 0.05); }
-  const hits = (pat, s) => !!pat && pat[s] === "x";
+  const hits = (pat, s) => !!pat && (pat[s] === "x" || pat[s] === "g");
+  const ghost = (pat, s) => pat && pat[s] === "g" ? 0.3 : 1;
   function playStep(trk, song, step, t, sp, drilling, hot) {
     const st = song.st, s = step % 16, bar = Math.floor(step / 16), form = ["A", "A", "B", "A"], secName = form[Math.floor(bar / 8) % 4], b = bar % 8;
     const chords = secName === "B" ? song.B : song.A, ch = chords[b], next = chords[(b + 1) % 8], mel = secName === "B" ? song.melB : song.melA;
     const level = drilling ? 1 : 0.6, swingT = st.swing && s % 2 === 1 ? sp * st.swing : 0, T = t + swingT;
     const root = 36 + ch[0] % 12, fill = drilling && b === 7 && s >= 12 && !st.timpani;
-    MUS.brush = !!st.brush; MUS.gated = !!st.gated;
+    MUS.brush = !!st.brush; MUS.gated = !!st.gated; MUS.kit2 = !!st.kit2;
     // Drums (lighter off a drill: kick and hats only, plus a soft backbeat)
     if (b === 0 && s === 0 && (drilling || bar === 0)) drum("crash", T, hot ? 1 : 0.7);
     if (hot && b % 4 === 0 && s === 0 && b) drum("crash", T, 0.6);
     if (fill) drum(s % 2 ? "tom" : "snare", T, 0.5 + (s - 12) * 0.15);
     else {
       if (hits(st.kick, s)) drum("kick", T, (st.kickVol || 1) * (drilling ? 1 : 0.8));
-      if (hits(st.snare, s)) drum("snare", T, (st.snareVol || 1) * level);
+      if (hits(st.snare, s)) drum("snare", T, (st.snareVol || 1) * level * ghost(st.snare, s));
       if (hits(st.clap, s)) drum("clap", T, level);
       if (drilling && hits(st.rim, s)) drum("rim", T);
     }
-    if (hits(st.hat, s) || (hot && !st.hat && !st.ride && s % 2 === 0)) drum("hat", T, (st.hatVol || 1) * level * (s % 4 === 2 ? 0.7 : 1));
+    if (hits(st.hat, s) || (hot && !st.hat && !st.ride && s % 2 === 0)) drum("hat", T, (st.hatVol || 1) * level * (s % 4 === 2 ? 0.7 : 1) * ghost(st.hat, s));
     if (st.rolls && drilling && b % 2 === 1 && s >= 12) { drum("hat", T + sp / 3, 0.35); drum("hat", T + sp * 2 / 3, 0.35); }
     if (st.openHat && s % 4 === 2) drum("openhat", T, level * 0.8);
     if (hits(st.ride, s)) drum("ride", T, level);
@@ -3058,27 +3474,27 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     for (const [bs, iv, len] of st.bass === "walk" ? [] : BASS[st.bass] || BASS.root8) if (bs === s) {
       const m = iv === "n" ? 36 + next[0] % 12 : root + iv;
       MUS.wob = (hot ? 4 : 2) / (sp * 4);
-      inst(st.bassVoice || "chipbass", m, T, sp * len * 0.95, (st.bassVoice === "808" ? 0.7 : 0.45) * (drilling ? 1 : 0.8), dest(0, 0.03));
+      inst(st.bassVoice || "chipbass", m, T, sp * len * 0.95, (st.bassVoice === "808" ? 0.7 : 0.45) * (st.bassVol || 1) * (drilling ? 1 : 0.8), dest(0, 0.03));
     }
     if (st.bass === "walk" && s % 4 === 0) {
       const k = s / 4, tones = [root, root + (ch[1] - ch[0]), root + 7, 36 + next[0] % 12 + (Math.random() < 0.5 ? -1 : 1)];
-      inst("upright", tones[k], T, sp * 3.6, 0.5, dest(0, 0.05));
+      inst("upright", tones[k], T, sp * 3.6, 0.5 * (st.bassVol || 1), dest(0, 0.05));
     }
     // Chords: a held pad, piano/keys on the style's rhythm, guitar strums, a montuno or an arpeggio.
     const voicing = ch.slice(0, 4).map(n => { let m = n; while (m < 55) m += 12; while (m > 67) m -= 12; return m; }).sort((x, y) => x - y);
     if (st.pad && s === 0) for (const m of voicing) inst("pad-" + st.pad, m, t, sp * 16, (st.pad === "organ" ? 0.06 : 0.05) * level, dest(m % 2 ? -0.35 : 0.35, 0.35));
-    if (st.keys && st.keys.includes(s) && !st.montuno) for (const m of voicing) inst(st.keysVoice || "keys", m, T, sp * (st.keysVoice === "skank" || st.keysVoice === "stab" ? 1 : 3), 0.07 * level, dest(-0.2, 0.25, st.keysVoice === "stab" ? 0.2 : 0));
+    if (st.keys && st.keys.includes(s) && !st.montuno) for (const m of voicing) inst(st.keysVoice || "keys", m, T, sp * (st.keysVoice === "skank" || st.keysVoice === "stab" || st.keysVoice === "mute" ? 1 : 3), (st.keysVoice === "mute" ? 0.05 : 0.07) * level, dest(-0.2, 0.25, st.keysVoice === "stab" ? 0.2 : 0));
     if (st.montuno && st.keys.includes(s)) { const k = st.keys.indexOf(s); inst("piano", voicing[k % voicing.length] + 12, T, sp * 2, 0.11 * level, dest(-0.25, 0.2)); }
     if (st.strum && drilling && s % 2 === 0) { const len = st.strum === "chug" ? 0.9 : 1.8; inst("saw", root + 12, T, sp * len, 0.12, dest(-0.3, 0.08)); inst("saw", root + 19, T, sp * len, 0.09, dest(0.3, 0.08)); }
     if (st.arp && (drilling || st.arp === "pizz") && (hot || s % 2 === 0)) {
       const seq = [...voicing, voicing[1] + 12, voicing[2] + 12], m = seq[(hot ? s : s >> 1) % seq.length] + (st.arp === "banjo" || st.arp === "pizz" ? 12 : 0);
-      inst(st.arp, m, T, sp * 0.9, (st.arp === "sawtooth" ? 0.03 : 0.045) * level, dest(0.35, 0.15, 0.15));
+      inst(st.arp, m, T, sp * 0.9, (st.arp === "sawtooth" || st.arp === "pulse" ? 0.03 : 0.045) * level, dest(0.35, 0.15, 0.15));
     }
     // Melody (softer off a drill), and a harmony a third below on a combo.
     for (const n of mel[b]) if (n.s === s) {
-      const lead = trk.lead, v = { square: 0.07, triangle: 0.1, sine: 0.1, sawtooth: 0.045, keys: 0.14, piano: 0.14, steel: 0.12, bell: 0.1, vibes: 0.12, flute: 0.11, reed: 0.07, brass: 0.06, organ: 0.05, clav: 0.12, banjo: 0.08, pluck: 0.12 }[lead] || 0.08;
+      const lead = trk.lead, v = { square: 0.07, triangle: 0.1, sine: 0.1, sawtooth: 0.045, keys: 0.14, piano: 0.14, steel: 0.12, bell: 0.1, vibes: 0.12, flute: 0.11, reed: 0.07, brass: 0.06, organ: 0.05, clav: 0.12, banjo: 0.08, pluck: 0.12, pulse: 0.075, ep: 0.17, synlead: 0.04, whine: 0.09, horns: 0.035, gtr: 0.16 }[lead] || 0.08;
       const dur = sp * n.d * (st.swing ? 0.95 : 0.9);
-      inst(lead, n.m, T, dur, v * (drilling ? 1 : 0.55), dest(0.1, 0.22, 0.18));
+      inst(lead, n.m, T, dur, v * (trk.leadVol || 1) * (drilling ? 1 : 0.55), dest(0.1, 0.22, 0.18));
       if (hot) { const sc = song.scale, below = [...Array(5).keys()].map(k => n.m - 3 - k).find(x => sc.includes(((x % 12) + 12) % 12) && ch.some(c => (c - x) % 12 === 0)) || n.m - 4; inst(lead, below, T, dur, v * 0.6, dest(-0.3, 0.22, 0.1)); }
     }
   }
@@ -5149,6 +5565,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
   function logDay(correct) {
     P.days = P.days || {};
     const k = dayKey(), v = P.days[k] || [0, 0];
+    if (!P.days[k]) { P.stats = P.stats || {}; P.stats.studyDays = (P.stats.studyDays || 0) + 1; }
     v[0]++; if (correct) v[1]++; P.days[k] = v;
     const keys = Object.keys(P.days).sort(); while (keys.length > 420) delete P.days[keys.shift()];
   }
@@ -5304,8 +5721,12 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     $("#d-vid").textContent = ""; $("#d-avid").textContent = "";
     const d = S.deck;
     d.lastStudied = Date.now(); d.sessions = (d.sessions || 0) + 1;
-    persist(d); flush(); writeProfile();
     const acc = S.answered ? Math.round(S.right / S.answered * 100) : 0;
+    try {
+      if (S.answered >= 15 && acc >= 90) ctBump("drills90");
+      if (S.answered >= 20 && S.right >= S.answered) { P.stats.perfect = (P.stats.perfect || 0) + 1; ctBump("perfect"); }
+    } catch (e) { console.error(e); }
+    persist(d); flush(); writeProfile();
     const avg = S.times.length ? S.times.reduce((a, b) => a + b, 0) / S.times.length / 1000 : 0;
     $("#s-title").textContent = acc >= 90 ? "Locked in." : acc >= 70 ? "Solid run." : "Good reps. Keep drilling.";
     $("#s-acc").textContent = acc + "%";
