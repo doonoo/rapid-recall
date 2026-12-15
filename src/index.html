@@ -359,6 +359,10 @@ textarea.short { min-height: 64px; font-family: var(--font-body); font-size: 16p
 .crow .label { font-weight: 600; font-size: 14px; }
 
 .reveal { width: 100%; min-height: 52px; font-size: 17px; }
+.idkbar { display: flex; gap: 8px; flex-wrap: wrap; }
+.idkbar .btn { flex: 1 1 140px; }
+#btn-guess[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.misslist.guesses li { border-left-color: var(--accent); }
 .grades { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 @media (max-width: 480px) { .grades { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .grade { display: grid; gap: 2px; min-height: 58px; padding: 8px; }
@@ -970,6 +974,10 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
         </form>
         <div id="d-thinkbar" class="hidden"><button id="btn-think" class="btn primary reveal" type="button">Got it in my head: show choices (Space)</button></div>
         <div id="d-flipbar" class="hidden"><button id="btn-reveal" class="btn primary reveal" type="button">Show answer (Space)</button></div>
+        <div id="d-idkbar" class="idkbar hidden">
+          <button id="btn-idk" class="btn small" type="button" title="Show the answer and count this card as one to relearn (0 or X). Costs no coins.">I don't know (0)</button>
+          <button id="btn-guess" class="btn small" type="button" aria-pressed="false" title="Mark your next pick as a guess (G). A right guess still comes back soon.">I'm guessing (G)</button>
+        </div>
         <div id="d-flash" class="flash" aria-live="polite"></div>
         <div id="d-feedback" class="feedback bad hidden" aria-live="assertive">
           <span id="d-verdict" class="verdict">Missed</span>
@@ -987,7 +995,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
           </div>
         </div>
       </div>
-      <p class="keys-help">Keys: 1–4 or A–D to answer · Space shows the answer in Flip mode · P pause · T timer on/off · M music · U undo · Enter for next · Esc to end. A fast right answer pushes the card further out.</p>
+      <p class="keys-help">Keys: 1–4 or A–D to answer · 0 or X I don't know · G I'm guessing · Space shows the answer in Flip mode · P pause · T timer on/off · M music · U undo · Enter for next · Esc to end. A fast right answer pushes the card further out.</p>
     </div>
   </section>
 
@@ -1009,6 +1017,17 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
         <div class="stat"><small>XP earned</small><b id="s-xp">0</b></div>
         <div class="stat"><small>Level</small><b id="s-level">1</b></div>
         <div class="stat"><small>Loot crates</small><b id="s-crates">0</b></div>
+      </div>
+      <div id="s-honest" class="stats">
+        <div class="stat"><small>Known for sure</small><b id="s-sure">0%</b></div>
+        <div class="stat"><small>Marked as guesses</small><b id="s-guess">0</b></div>
+        <div class="stat"><small>Right by guessing</small><b id="s-lucky">0</b></div>
+        <div class="stat"><small>I don't know</small><b id="s-idk">0</b></div>
+      </div>
+      <div id="s-guesses-wrap" class="hidden" style="display:grid;gap:10px">
+        <h3>Right, but you were guessing</h3>
+        <p class="muted">You marked these as guesses. They come back sooner so you can learn them for real.</p>
+        <ul id="s-guesses" class="misslist guesses"></ul>
       </div>
       <div id="s-misses-wrap" class="hidden" style="display:grid;gap:10px">
         <h3>Review your misses</h3>
@@ -2227,7 +2246,8 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
       ctBump("combo", S.streak, true);
       try { killstreakCheck(); } catch (e) { console.error(e); }
     } else {
-      const loss = Math.min(P.coins, Math.round(base * upv("insure") / 100));
+      // "I don't know" is honest: it breaks the combo but costs no coins, so it never pays to guess instead.
+      const loss = S.idk ? 0 : Math.min(P.coins, Math.round(base * upv("insure") / 100));
       P.coins -= loss; S.coinsLost += loss; delta = -loss;
       if (loss) pop("-" + money(loss), true);
       if (S.shieldSaved) { S.shieldSaved = false; toast(`Trophy System saved your streak (${S.ksCount || 0} in a row)`); }
@@ -5529,7 +5549,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     S = {
       cram, cramIds: cram ? pool.map(c => c.id) : null, round: 1,
       deck, queue: pool.map(c => c.id), idx: 0, uniq: pool.length, done: new Set(),
-      streak: 0, best: 0, right: 0, answered: 0, times: [], missed: new Set(), retries: {},
+      streak: 0, best: 0, right: 0, answered: 0, times: [], missed: new Set(), retries: {}, guesses: [], idks: 0,
       card: null, order: null, start: 0, dur: (deck.seconds || 8) * 1000, locked: false, pausedAt: 0,
       coinsEarned: 0, coinsLost: 0, xpEarned: 0, crates: 0, shield: false, shieldSaved: false, doubleLeft: 0, assisted: false, fiftyUsed: false, second: false
     };
@@ -5561,7 +5581,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     S.frozen = false;
     S.paused = false; $("#d-paused").classList.add("hidden"); $("#btn-pause").textContent = "Pause";
     S.second = false;
-    S.card = card; S.locked = false; S.assisted = false; S.fiftyUsed = false; S.typedResult = null; S.hinted = false;
+    S.card = card; S.locked = false; S.assisted = false; S.fiftyUsed = false; S.typedResult = null; S.hinted = false; S.idk = false; S.markGuess = false; setGuessBtn();
     if (card.a) { card.choices = flashChoices(S.deck.custom ? (S.deck.home.get(card.id) || S.deck) : S.deck, card); card.answer = 0; }
     // Recall check: once a card would wait 7+ days, it has to be produced from memory, not picked out of a lineup.
     const mode = pickMode(S.deck.custom ? (S.deck.home.get(card.id) || S.deck) : S.deck, card), ansText = card.a || (card.choices ? card.choices[card.answer] : "") || "";
@@ -5599,6 +5619,8 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     $("#d-choices").classList.toggle("hidden", S.typing || S.flip || S.think);
     $("#d-thinkbar").classList.toggle("hidden", !S.think);
     $("#d-flipbar").classList.toggle("hidden", !S.flip);
+    $("#d-idkbar").classList.remove("hidden");
+    $("#btn-guess").classList.toggle("hidden", S.typing || S.flip);
     $("#d-grades").classList.add("hidden"); $("#btn-next").classList.remove("hidden");
     $("#d-typeform").classList.toggle("hidden", !S.typing);
     if (S.typing) { const ti = $("#d-type"); ti.value = ""; ti.disabled = false; setTimeout(() => ti.focus({ preventScroll: true }), 30); }
@@ -5649,7 +5671,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
   function takeUndo() {
     S.undo = {
       idx: S.idx, card: S.card, before: JSON.stringify(S.card), P: JSON.stringify(P), newToday: JSON.stringify(S.deck.newToday || null),
-      s: JSON.stringify({ streak: S.streak, best: S.best, right: S.right, answered: S.answered, nTimes: S.times.length, missed: [...S.missed], retries: S.retries, done: [...S.done], queue: S.queue, coinsEarned: S.coinsEarned, coinsLost: S.coinsLost, xpEarned: S.xpEarned, crates: S.crates, shield: S.shield, shieldSaved: S.shieldSaved, doubleLeft: S.doubleLeft, ksCount: S.ksCount, tripleLeft: S.tripleLeft })
+      s: JSON.stringify({ streak: S.streak, best: S.best, right: S.right, answered: S.answered, nTimes: S.times.length, missed: [...S.missed], retries: S.retries, done: [...S.done], queue: S.queue, coinsEarned: S.coinsEarned, coinsLost: S.coinsLost, xpEarned: S.xpEarned, crates: S.crates, shield: S.shield, shieldSaved: S.shieldSaved, doubleLeft: S.doubleLeft, ksCount: S.ksCount, tripleLeft: S.tripleLeft, nGuesses: S.guesses.length, idks: S.idks })
     };
     $("#btn-undo").disabled = false;
   }
@@ -5661,7 +5683,8 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     P = JSON.parse(u.P);
     const nt = JSON.parse(u.newToday); if (nt) S.deck.newToday = nt; else delete S.deck.newToday;
     const v = JSON.parse(u.s);
-    Object.assign(S, { streak: v.streak, best: v.best, right: v.right, answered: v.answered, missed: new Set(v.missed), retries: v.retries, done: new Set(v.done), queue: v.queue, coinsEarned: v.coinsEarned, coinsLost: v.coinsLost, xpEarned: v.xpEarned, crates: v.crates, shield: v.shield, shieldSaved: v.shieldSaved, doubleLeft: v.doubleLeft, ksCount: v.ksCount || 0, tripleLeft: v.tripleLeft || 0 });
+    Object.assign(S, { streak: v.streak, best: v.best, right: v.right, answered: v.answered, missed: new Set(v.missed), retries: v.retries, done: new Set(v.done), queue: v.queue, coinsEarned: v.coinsEarned, coinsLost: v.coinsLost, xpEarned: v.xpEarned, crates: v.crates, shield: v.shield, shieldSaved: v.shieldSaved, doubleLeft: v.doubleLeft, ksCount: v.ksCount || 0, tripleLeft: v.tripleLeft || 0, idks: v.idks || 0 });
+    S.guesses.length = v.nGuesses || 0;
     S.times.length = v.nTimes; S.idx = u.idx;
     persist(S.deck); saveProfile(); toast("Undid your last answer");
     nextCard();
@@ -5726,6 +5749,23 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     return earned;
   }
 
+  function setGuessBtn() {
+    const b = $("#btn-guess"); if (!b || !S) return;
+    b.setAttribute("aria-pressed", String(!!S.markGuess));
+    b.textContent = S.markGuess ? "Guess marked (G)" : "I'm guessing (G)";
+  }
+  function toggleGuess() { if (!S || S.locked || S.paused || S.typing || S.flip) return; S.markGuess = !S.markGuess; setGuessBtn(); }
+  function sayIdk() {
+    if (!S || S.locked || S.paused) return;
+    S.idk = true; S.typedResult = null; S.second = false;
+    if (S.flip) S.flip = false;
+    $("#d-flipbar").classList.add("hidden"); $("#d-thinkbar").classList.add("hidden");
+    if (S.typing) $("#d-type").disabled = true;
+    answer(null);
+  }
+  $("#btn-idk").addEventListener("click", sayIdk);
+  $("#btn-guess").addEventListener("click", toggleGuess);
+
   function answer(i) {
     if (!S || S.locked) return;
     if (S.second && i !== null && S.typedResult == null && S.order[i] !== S.card.answer) {
@@ -5743,6 +5783,10 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     const card = S.card;
     const picked = i === null ? null : S.order[i];
     const correct = S.typedResult != null ? S.typedResult : picked === card.answer;
+    // Guess check: only picks you marked yourself with "I'm guessing".
+    const guessWhy = S.idk || i === null || S.typedResult != null || !S.markGuess ? "" : "Marked as a guess";
+    if (guessWhy) { S.guesses.push({ id: card.id, right: correct, why: guessWhy }); if (correct) S.assisted = true; }
+    if (S.idk) S.idks++;
     const fast = correct && elapsed < S.dur * 0.4 && !S.assisted;
     // Auto-grade: a miss is Again; a helped or very slow pick is Hard; a fast typed answer is Easy.
     const g = !correct ? 1 : S.assisted ? 2 : S.typing ? (fast ? 4 : 3) : (elapsed > S.dur * 0.8 ? 2 : 3);
@@ -5764,7 +5808,12 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     renderPowers();
     S.idx++;
 
-    if (correct) {
+    $("#d-idkbar").classList.add("hidden");
+    if (correct && guessWhy) {
+      $("#d-flash").textContent = `Right, but you marked it a guess · counted as Hard · +${money(earned)} · next in ${fmtGap(card.due)}`;
+      showFeedback(card, true, "Right, but it was a guess");
+      if (P.autoNext !== false) { $("#btn-stay").classList.remove("hidden"); S.autoTimer = setTimeout(() => { if (stillOn(card)) nextCard(); }, 3000); }
+    } else if (correct) {
       $("#d-flash").textContent = (fast ? `Fast! ${(elapsed / 1000).toFixed(1)}s` : `Correct · ${(elapsed / 1000).toFixed(1)}s`) + ` · +${money(earned)}` + (S.streak >= 3 ? ` · ${S.streak} combo` : "") + ` · next in ${fmtGap(card.due)}`;
       if (P.autoNext !== false && !hadSentence) setTimeout(() => { if (stillOn(card)) nextCard(); }, 650);
       else {
@@ -5777,7 +5826,9 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
         }
       }
     } else {
-      showFeedback(card, false, i === null ? "Out of time" : "Missed");
+      if (S.idk) $("#d-flash").textContent = "No problem. Learn this one; it comes back in a few cards.";
+      else if (guessWhy) $("#d-flash").textContent = `Marked as a guess. "I don't know" (0) costs no coins if you have no idea.`;
+      showFeedback(card, false, S.idk ? "Here's the answer" : i === null ? "Out of time" : "Missed");
       if (P.autoNext !== false) {
         // Auto-next: give time to read the right answer, then move on. "Stay on this card" cancels.
         $("#btn-stay").classList.remove("hidden");
@@ -5792,7 +5843,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     S.revealed = true; S.locked = true; cancelAnimationFrame(raf);
     S.revealElapsed = Math.min(S.dur, performance.now() - S.start);
     const card = S.card;
-    $("#d-flipbar").classList.add("hidden");
+    $("#d-flipbar").classList.add("hidden"); $("#d-idkbar").classList.add("hidden");
     revealSentence();
     showFeedback(card, null, "How well did you remember it?");
     $("#d-feedback").classList.remove("good", "bad");
@@ -5857,6 +5908,18 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
       ]));
     }
     $("#s-misses-wrap").classList.toggle("hidden", !missed.length);
+    const lucky = S.guesses.filter(g => g.right);
+    $("#s-sure").textContent = (S.answered ? Math.round((S.right - lucky.length) / S.answered * 100) : 0) + "%";
+    $("#s-guess").textContent = String(S.guesses.length);
+    $("#s-lucky").textContent = String(lucky.length);
+    $("#s-idk").textContent = String(S.idks || 0);
+    const gl = $("#s-guesses"); gl.textContent = "";
+    const seenG = new Set();
+    for (const g of lucky) {
+      const c = cardById(g.id); if (!c || seenG.has(c.id)) continue; seenG.add(c.id);
+      gl.append(el("li", {}, [el("span", { text: c.q }), el("span", { class: "a", text: c.choices[c.answer] }), null]));
+    }
+    $("#s-guesses-wrap").classList.toggle("hidden", !seenG.size);
     $("#btn-again").classList.toggle("hidden", !missed.length);
     $("#btn-again").onclick = () => startDrill(d, "ids", missed.map(c => c.id));
     show("summary");
@@ -5935,6 +5998,8 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     if (k === "r" && !$("#d-play").classList.contains("hidden")) { e.preventDefault(); playSnd(sndNow(S.card)); return; }
     if (S.think && !S.locked && (k === " " || k === "enter")) { e.preventDefault(); showChoices(); return; }
     if (k === "u" || ((e.ctrlKey || e.metaKey) && k === "z")) { e.preventDefault(); undoLast(); return; }
+    if ((k === "0" || k === "x" || k === "?") && !S.locked) { e.preventDefault(); sayIdk(); return; }
+    if (k === "g" && !S.locked) { e.preventDefault(); toggleGuess(); return; }
     if (S.flip) {
       if (!S.revealed && !S.locked && (k === " " || k === "enter")) { e.preventDefault(); revealAnswer(); return; }
       if (S.revealed && ["1", "2", "3", "4"].includes(k)) { e.preventDefault(); gradeFlip(Number(k)); return; }
