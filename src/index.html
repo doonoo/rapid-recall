@@ -1677,9 +1677,9 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     return bars;
   }
 
-  const TITLE_RENAMES = {"Packet Pusher": "Quick Learner", "Grease Monkey": "Card Shark", "Root Bridge": "Rising Star", "Polyglot": "Bookworm", "Subnet Sorcerer": "Quiz Wizard", "Torque Master": "Brain Builder", "Data Center Legend": "Study Legend", "Cable Whisperer": "Flashcard Fiend", "Spanish Speedrunner": "Speedrunner", "Root Access": "Total Recall", "BGP Boss": "Streak Boss", "Shop Floor Legend": "Midnight Scholar", "GB300 Whisperer": "Knowledge Seeker", "Polyglot Prodigy": "Prodigy", "Fiber Splicer": "Mind Reader", "NOC Night Owl": "Sharpshooter", "Wrench Wizard": "Grandmaster", "Port 443 Guardian": "Keeper of Knowledge", "Rack & Stack Pro": "Ace Student", "Diesel Doctor": "Professor", "Packet Prophet": "Oracle", "Zero Packet Loss": "Zero Misses", "Five Nines": "Perfectionist", "Network Architect": "Pathfinder", "Master Mechanic": "Craftsman", "Rack Royalty": "Architect", "Living Library": "Scholar", "Night Shift Legend": "Shadow Legend", "Contract Killer": "The Closer"};
+  const TITLE_RENAMES = {"Packet Pusher": "Quick Learner", "Grease Monkey": "Card Shark", "Root Bridge": "Rising Star", "Polyglot": "Bookworm", "Subnet Sorcerer": "Know-It-All", "Quiz Wizard": "Know-It-All", "Torque Master": "Brain Builder", "Data Center Legend": "Study Legend", "Cable Whisperer": "Flashcard Fiend", "Spanish Speedrunner": "Speedrunner", "Root Access": "Total Recall", "BGP Boss": "Streak Boss", "Shop Floor Legend": "Midnight Scholar", "GB300 Whisperer": "Knowledge Seeker", "Polyglot Prodigy": "Prodigy", "Fiber Splicer": "Mind Reader", "NOC Night Owl": "Sharpshooter", "Wrench Wizard": "Grandmaster", "Port 443 Guardian": "Keeper of Knowledge", "Rack & Stack Pro": "Ace Student", "Diesel Doctor": "Professor", "Packet Prophet": "Oracle", "Zero Packet Loss": "Zero Misses", "Five Nines": "Perfectionist", "Network Architect": "Pathfinder", "Master Mechanic": "Craftsman", "Rack Royalty": "Architect", "Living Library": "Scholar", "Night Shift Legend": "Shadow Legend", "Contract Killer": "The Closer"};
   const TITLES = [
-    ["Quick Learner", 150], ["Card Shark", 150], ["Rising Star", 250], ["Bookworm", 300], ["Quiz Wizard", 400], ["Brain Builder", 500], ["Study Legend", 800], ["Rapid Recall Champion", 1500], ["Flashcard Fiend", 600], ["Speedrunner", 700], ["Total Recall", 900], ["Combo King", 1000], ["Leech Slayer", 1200], ["Streak Boss", 1500], ["Midnight Scholar", 2000], ["Knowledge Seeker", 2500], ["Memory Palace Architect", 3000], ["Prodigy", 3500], ["The Unforgettable", 5000], ["Hall of Fame", 8000],
+    ["Quick Learner", 150], ["Card Shark", 150], ["Rising Star", 250], ["Bookworm", 300], ["Know-It-All", 400], ["Brain Builder", 500], ["Study Legend", 800], ["Rapid Recall Champion", 1500], ["Flashcard Fiend", 600], ["Speedrunner", 700], ["Total Recall", 900], ["Combo King", 1000], ["Leech Slayer", 1200], ["Streak Boss", 1500], ["Midnight Scholar", 2000], ["Knowledge Seeker", 2500], ["Memory Palace Architect", 3000], ["Prodigy", 3500], ["The Unforgettable", 5000], ["Hall of Fame", 8000],
     ["Mind Reader", 4000], ["Sharpshooter", 4500], ["Grandmaster", 5000], ["Keeper of Knowledge", 6000], ["Ace Student", 7000], ["Professor", 8000], ["Oracle", 10000], ["Zero Misses", 12000], ["Perfectionist", 15000], ["The Final Boss", 25000]
   ];
   // Pets: equip one. Each levels up as you study (or with treats), and its perk grows with it. Perks only touch coins and XP, never scheduling.
@@ -1772,11 +1772,8 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
       saveProfile();
     }
     // Titles were renamed to be less specific. Owned titles carry over under their new names.
-    if (!P.titlesV2) {
-      const ren = TITLE_RENAMES; P.titles = [...new Set((P.titles || []).map(t => ren[t] || t))];
-      if (ren[P.title]) P.title = ren[P.title];
-      P.titlesV2 = true;
-    }
+    // Runs on every load (renaming twice is harmless), so later renames reach profiles that already migrated once.
+    { const ren = TITLE_RENAMES; P.titles = [...new Set((P.titles || []).map(t => ren[t] || t))]; if (ren[P.title]) P.title = ren[P.title]; }
     P.stats.studyDays = Math.max(P.stats.studyDays || 0, Object.keys(P.days || {}).length);
     // Pets can now ascend past level 10. XP piled up while a pet sat at 10 doesn't count: ascension starts from level 10.
     if (!P.petAscV1) { const cap = 50 * PET_MAX * (PET_MAX - 1); for (const id of Object.keys(P.petXp || {})) P.petXp[id] = Math.min(P.petXp[id], cap); P.petAscV1 = true; }
