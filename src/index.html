@@ -1677,9 +1677,10 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     return bars;
   }
 
+  const TITLE_RENAMES = {"Packet Pusher": "Quick Learner", "Grease Monkey": "Card Shark", "Root Bridge": "Rising Star", "Polyglot": "Bookworm", "Subnet Sorcerer": "Quiz Wizard", "Torque Master": "Brain Builder", "Data Center Legend": "Study Legend", "Cable Whisperer": "Flashcard Fiend", "Spanish Speedrunner": "Speedrunner", "Root Access": "Total Recall", "BGP Boss": "Streak Boss", "Shop Floor Legend": "Midnight Scholar", "GB300 Whisperer": "Knowledge Seeker", "Polyglot Prodigy": "Prodigy", "Fiber Splicer": "Mind Reader", "NOC Night Owl": "Sharpshooter", "Wrench Wizard": "Grandmaster", "Port 443 Guardian": "Keeper of Knowledge", "Rack & Stack Pro": "Ace Student", "Diesel Doctor": "Professor", "Packet Prophet": "Oracle", "Zero Packet Loss": "Zero Misses", "Five Nines": "Perfectionist", "Network Architect": "Pathfinder", "Master Mechanic": "Craftsman", "Rack Royalty": "Architect", "Living Library": "Scholar", "Night Shift Legend": "Shadow Legend", "Contract Killer": "The Closer"};
   const TITLES = [
-    ["Packet Pusher", 150], ["Grease Monkey", 150], ["Root Bridge", 250], ["Polyglot", 300], ["Subnet Sorcerer", 400], ["Torque Master", 500], ["Data Center Legend", 800], ["Rapid Recall Champion", 1500], ["Cable Whisperer", 600], ["Spanish Speedrunner", 700], ["Root Access", 900], ["Combo King", 1000], ["Leech Slayer", 1200], ["BGP Boss", 1500], ["Shop Floor Legend", 2000], ["GB300 Whisperer", 2500], ["Memory Palace Architect", 3000], ["Polyglot Prodigy", 3500], ["The Unforgettable", 5000], ["Hall of Fame", 8000],
-    ["Fiber Splicer", 4000], ["NOC Night Owl", 4500], ["Wrench Wizard", 5000], ["Port 443 Guardian", 6000], ["Rack & Stack Pro", 7000], ["Diesel Doctor", 8000], ["Packet Prophet", 10000], ["Zero Packet Loss", 12000], ["Five Nines", 15000], ["The Final Boss", 25000]
+    ["Quick Learner", 150], ["Card Shark", 150], ["Rising Star", 250], ["Bookworm", 300], ["Quiz Wizard", 400], ["Brain Builder", 500], ["Study Legend", 800], ["Rapid Recall Champion", 1500], ["Flashcard Fiend", 600], ["Speedrunner", 700], ["Total Recall", 900], ["Combo King", 1000], ["Leech Slayer", 1200], ["Streak Boss", 1500], ["Midnight Scholar", 2000], ["Knowledge Seeker", 2500], ["Memory Palace Architect", 3000], ["Prodigy", 3500], ["The Unforgettable", 5000], ["Hall of Fame", 8000],
+    ["Mind Reader", 4000], ["Sharpshooter", 4500], ["Grandmaster", 5000], ["Keeper of Knowledge", 6000], ["Ace Student", 7000], ["Professor", 8000], ["Oracle", 10000], ["Zero Misses", 12000], ["Perfectionist", 15000], ["The Final Boss", 25000]
   ];
   // Pets: equip one. Each levels up as you study (or with treats), and its perk grows with it. Perks only touch coins and XP, never scheduling.
   const PETS = [
@@ -1747,7 +1748,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
       pets: [], pet: "", petXp: {}, fxs: ["classic"], fx: "classic", sounds: ["classic"], soundPack: "classic", claimed: [], prestige: 0, legendXp: 0, relics: {}, dust: 0, tokens: 0, bm: [], stats: { crates: 0, boxes: 0, treats: 0, perfect: 0, studyDays: 0, contracts: 0, relicsFound: 0 }, ksOwned: ["uav", "care", "trophy"], loadout: ["uav", "care", "trophy"] };
   }
   let P = defaultProfile();
-  P.musicV2 = P.petAscV1 = true; // a brand-new profile has nothing to migrate
+  P.musicV2 = P.petAscV1 = P.titlesV2 = true; // a brand-new profile has nothing to migrate
   function loadProfileData(data) {
     if (!data || typeof data !== "object") return;
     data = JSON.parse(JSON.stringify(data)); // saved data comes back read-only: work on a copy
@@ -1769,6 +1770,12 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
       P.musicV2 = true; P.coins += back;
       if (back) setTimeout(() => toast(`New soundtrack! Retired tracks were paid back: +${money(back)}`, "gold"), 900);
       saveProfile();
+    }
+    // Titles were renamed to be less specific. Owned titles carry over under their new names.
+    if (!P.titlesV2) {
+      const ren = TITLE_RENAMES; P.titles = [...new Set((P.titles || []).map(t => ren[t] || t))];
+      if (ren[P.title]) P.title = ren[P.title];
+      P.titlesV2 = true;
     }
     P.stats.studyDays = Math.max(P.stats.studyDays || 0, Object.keys(P.days || {}).length);
     // Pets can now ascend past level 10. XP piled up while a pet sat at 10 doesn't count: ascension starts from level 10.
@@ -1812,10 +1819,10 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
   const legendRank = () => legendInfo().rank;
   // Relics: a rare drop on right answers you got without help. Duplicates turn into dust, and dust crafts the ones luck won't give you.
   const RELIC_SETS = [
-    { id: "net", name: "Network Stack", bonus: "+5% coins", title: "Network Architect", relics: [["Cat6 Patch Cable", 0], ["RJ45 Crimper", 0], ["Punch-Down Tool", 0], ["SFP+ Transceiver", 1], ["Core Switch", 1], ["The First Packet", 2]] },
-    { id: "garage", name: "Master Mechanic", bonus: "+5% XP", title: "Master Mechanic", relics: [["Torque Wrench", 0], ["Socket Set", 0], ["Feeler Gauge", 0], ["OBD-II Scanner", 1], ["V8 Crankshaft", 1], ["Golden Wrench", 2]] },
-    { id: "dc", name: "Data Center", bonus: "+2 loot crate chance", title: "Rack Royalty", relics: [["Server Rail Kit", 0], ["Thermal Paste", 0], ["Hot-Swap Drive", 0], ["Liquid Cooling Loop", 1], ["GPU Tray", 1], ["The Superchip", 2]] },
-    { id: "lang", name: "Polyglot", bonus: "+25% daily chest", title: "Living Library", relics: [["Pocket Dictionary", 0], ["Flash Card Deck", 0], ["Phrasebook", 0], ["Rosetta Fragment", 1], ["Ancient Scroll", 1], ["Babel Brick", 2]] },
+    { id: "net", name: "Network Stack", bonus: "+5% coins", title: "Pathfinder", relics: [["Cat6 Patch Cable", 0], ["RJ45 Crimper", 0], ["Punch-Down Tool", 0], ["SFP+ Transceiver", 1], ["Core Switch", 1], ["The First Packet", 2]] },
+    { id: "garage", name: "Master Mechanic", bonus: "+5% XP", title: "Craftsman", relics: [["Torque Wrench", 0], ["Socket Set", 0], ["Feeler Gauge", 0], ["OBD-II Scanner", 1], ["V8 Crankshaft", 1], ["Golden Wrench", 2]] },
+    { id: "dc", name: "Data Center", bonus: "+2 loot crate chance", title: "Architect", relics: [["Server Rail Kit", 0], ["Thermal Paste", 0], ["Hot-Swap Drive", 0], ["Liquid Cooling Loop", 1], ["GPU Tray", 1], ["The Superchip", 2]] },
+    { id: "lang", name: "Polyglot", bonus: "+25% daily chest", title: "Scholar", relics: [["Pocket Dictionary", 0], ["Flash Card Deck", 0], ["Phrasebook", 0], ["Rosetta Fragment", 1], ["Ancient Scroll", 1], ["Babel Brick", 2]] },
     { id: "myth", name: "Mythic", mythic: true, bonus: "+x2 combo cap, plus the Mythbreaker track and the Mythic theme", title: "Mythbreaker", relics: [["Infinite Loop", 3], ["Zero-Day Feather", 3], ["Quantum Bit", 3], ["Phoenix Ember", 3], ["Dragon Scale", 3], ["Crown of Recall", 3]] }
   ];
   const RARITY = [{ name: "Common", dust: 2, craft: 30 }, { name: "Rare", dust: 5, craft: 80 }, { name: "Legendary", dust: 15, craft: 250 }, { name: "Mythic", dust: 40, craft: 800 }];
@@ -1909,8 +1916,8 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
   }
   const BM = [
     { id: "dust", name: "Relic dust pouch", price: 60, repeat: true, desc: "25 relic dust, for crafting the relics luck won't give you." },
-    { id: "t-contract", name: "Title: Contract Killer", price: 120, desc: "For people who actually finish their contracts." },
-    { id: "t-night", name: "Title: Night Shift Legend", price: 200, desc: "Studying after a twelve-hour shift counts double. Not really, but it should." },
+    { id: "t-contract", name: "Title: The Closer", price: 120, desc: "For people who actually finish their contracts." },
+    { id: "t-night", name: "Title: Shadow Legend", price: 200, desc: "Some people study in the dark. They get results anyway." },
     { id: "blackops", name: "Black Ops theme", price: 250, desc: "Night-vision green on matte black, monospace everything." },
     { id: "starfall", name: "Starfall effect", price: 300, desc: "Shooting stars streak across the screen when you win." },
     { id: "t-ghost", name: "Title: Ghost Protocol", price: 300, desc: "Nobody saw you study. The results speak for themselves." },
@@ -1918,7 +1925,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     { id: "noir", name: "Neon Noir theme", price: 400, desc: "Cyan on near-black. A rain-soaked city at 3 a.m." },
     { id: "phoenix", name: "Phoenix (pet)", price: 600, desc: "The only pet that finds relics: +4% relic find a level, and like every pet it can ascend to level 25." }
   ];
-  const BM_TITLES = { "t-contract": "Contract Killer", "t-night": "Night Shift Legend", "t-ghost": "Ghost Protocol" };
+  const BM_TITLES = { "t-contract": "The Closer", "t-night": "Shadow Legend", "t-ghost": "Ghost Protocol" };
   function buyBM(id) {
     const it = BM.find(x => x.id === id); P.bm = P.bm || [];
     if (!it || (P.tokens || 0) < it.price || (!it.repeat && P.bm.includes(id))) return;
@@ -1931,7 +1938,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
   }
   // Titles you earn instead of buy.
   const EXCL_TITLES = [["Legend", "legend:1"], ["Living Legend", "legend:10"], ["Mythic Mind", "legend:40"], ["Beyond Prestige", "legend:75"], ["Immortal", "legend:100"],
-    ...RELIC_SETS.map(z => [z.title, "set:" + z.id]), ["Grand Curator", "set:all"], ["Contract Killer", "bm:t-contract"], ["Night Shift Legend", "bm:t-night"], ["Ghost Protocol", "bm:t-ghost"]];
+    ...RELIC_SETS.map(z => [z.title, "set:" + z.id]), ["Grand Curator", "set:all"], ["The Closer", "bm:t-contract"], ["Shadow Legend", "bm:t-night"], ["Ghost Protocol", "bm:t-ghost"]];
   // Is an earned-only item unlocked? "legend:20", "set:net" (or "set:all"), "bm:<black market id>".
   function exclOk(x) {
     if (!x) return true;
