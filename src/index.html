@@ -405,8 +405,9 @@ textarea.short { min-height: 64px; font-family: var(--font-body); font-size: 16p
 :root[data-theme="dark"] { --coin: #f5c451; }
 .top-right { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .pill.coin { color: var(--coin); border-color: currentColor; font-weight: 600; font-size: 14px; }
-.hud { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: grid; grid-template-columns: auto minmax(0,1fr) auto; gap: 12px 18px; align-items: center; }
-@media (max-width: 640px) { .hud { grid-template-columns: auto minmax(0,1fr); } .hud-stats { grid-column: 1 / -1; } }
+/* Level and XP on top, the pet and stat tiles on their own full-width row below. A third column squeezed the XP text at mid widths. */
+.hud { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: grid; grid-template-columns: auto minmax(0,1fr); gap: 12px 18px; align-items: center; }
+.hud-stats { grid-column: 1 / -1; }
 .hud-lvl { width: 60px; height: 60px; border-radius: 12px; background: var(--ink); color: var(--bg); display: grid; place-items: center; align-content: center; }
 .hud-lvl small { font: 500 11px/1 var(--font-mono); opacity: .75; }
 .hud-lvl b { font: 700 28px/1 var(--font-display); }
