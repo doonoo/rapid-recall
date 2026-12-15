@@ -227,6 +227,8 @@ body { background-color: var(--bg); background-image: radial-gradient(1100px 380
 .more summary::before { content: "\25B8  "; }
 .more[open] summary::before { content: "\25BE  "; }
 .more[open] { display: grid; gap: 12px; }
+/* Newer Chrome puts the open panel's rows inside a ::details-content box, so the gap has to be set there too or the rows touch. */
+.more[open]::details-content { display: grid; gap: 12px; }
 .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .opts label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
 .opts select { border: 1px solid var(--line); background: var(--bg); border-radius: 8px; padding: 6px 8px; font: 14px var(--font-mono); color: var(--ink); min-height: 38px; }
@@ -3001,7 +3003,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
       for (const d of ds) await removeDeck(d.id);
       renderLibrary(); toast(`Deleted ${node.name}`);
     });
-    return el("div", {}, [
+    return el("div", { style: "display:grid;gap:12px" }, [
       el("div", { class: "opts" }, [el("label", {}, ["Deck name", nameIn]), el("label", {}, ["Folder (all subdecks)", folderSel])]),
       el("div", { class: "deck-actions" }, [
         el("button", { class: "btn small", type: "button", disabled: !cards.length, onclick: () => startDrill(stackDeck(node), "all") }, "Drill all"),
