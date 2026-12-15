@@ -2947,7 +2947,8 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
         el("div", { style: "display:flex;align-items:end" }, [el("button", { class: "btn small primary", type: "button", disabled: !cards.length, onclick: () => startDrill(stackDeck(node), "cram", null, cram.value) }, "Start cram")])
       ]),
       flag("prove", "Recall check: cards you know for 7+ days must be typed (or flipped) from memory", d => d.prove !== false),
-      flag("hideSentence", "Hide the example sentence until I answer", d => hideOn(d))
+      flag("hideSentence", "Hide the example sentence until I answer", d => hideOn(d)),
+      stackManage(node, ds, cards)
     ]);
     return el("article", { class: "stack" + (due ? " has-due" : "") }, [
       el("div", { class: "stack-head" }, [
@@ -2969,6 +2970,45 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
         ...treeRows(node, 0)
       ]),
       more
+    ]);
+  }
+  // Rename, move, drill or delete a whole parent deck. Card editing stays per subdeck (open the list with the arrow button).
+  function stackManage(node, ds, cards) {
+    const nameIn = el("input", { type: "text", value: node.name, "aria-label": "Deck name", maxlength: 120 });
+    const rename = () => {
+      const nm = nameIn.value.replace(/\s+/g, " ").replace(/›/g, "-").trim();
+      if (!nm || nm === node.name) { nameIn.value = node.name; return; }
+      for (const d of ds) {
+        const rest = shortTitle(d).split(DECK_SEP).slice(1);
+        d.folder = catOf(d); // keep it in the same folder even if the old name carried the folder
+        d.title = [nm, ...rest].join(DECK_SEP); persist(d);
+      }
+      const was = treeKey(node), now = "tree:" + nm;
+      if (collapsed.has(was)) { collapsed.delete(was); collapsed.add(now); saveCollapsed(); }
+      if (openMore.has("opts:" + was)) { openMore.delete("opts:" + was); openMore.add("opts:" + now); }
+      renderLibrary(); toast(`Renamed to ${nm}`);
+    };
+    nameIn.addEventListener("change", rename);
+    nameIn.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); nameIn.blur(); } });
+    const cats = new Set(ds.map(catOf)), folderSel = el("select", { onchange: e => { for (const d of ds) { d.folder = e.target.value; persist(d); } renderLibrary(); toast(`Moved all ${ds.length} subdecks`); } });
+    if (cats.size > 1) folderSel.append(el("option", { value: "", text: "Mixed", selected: true, disabled: true }));
+    for (const c of CATS) folderSel.append(el("option", { value: c.id, text: c.name, selected: cats.size === 1 && cats.has(c.id) }));
+    let armed = false, t = null;
+    const del = el("button", { class: "btn small danger", type: "button" }, "Delete");
+    del.addEventListener("click", async () => {
+      if (!armed) { armed = true; del.classList.add("armed"); del.textContent = `Tap again to delete all ${ds.length} subdecks (${cards.length.toLocaleString()} cards)`; t = setTimeout(() => { armed = false; del.classList.remove("armed"); del.textContent = "Delete"; }, 4000); return; }
+      clearTimeout(t); del.disabled = true;
+      for (const d of ds) await removeDeck(d.id);
+      renderLibrary(); toast(`Deleted ${node.name}`);
+    });
+    return el("div", {}, [
+      el("div", { class: "opts" }, [el("label", {}, ["Deck name", nameIn]), el("label", {}, ["Folder (all subdecks)", folderSel])]),
+      el("div", { class: "deck-actions" }, [
+        el("button", { class: "btn small", type: "button", disabled: !cards.length, onclick: () => startDrill(stackDeck(node), "all") }, "Drill all"),
+        el("span", { class: "muted", style: "font-size:13px", text: "To edit cards, open a subdeck with the arrow button." }),
+        el("span", { class: "spacer" }),
+        ds.some(d => d.example) ? null : del
+      ])
     ]);
   }
   // A folder's decks: single decks as tiles, parents as stacks that take the full row.
