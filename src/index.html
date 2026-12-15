@@ -84,6 +84,7 @@ button, select, input, textarea { font: inherit; color: inherit; }
 .meter { height: 10px; border-radius: 99px; background: var(--line); overflow: hidden; }
 .meter > i { display: block; height: 100%; border-radius: 99px; background: var(--accent, #e8590c); }
 .meter.warn > i { background: #c92a2a; }
+.bad-txt { color: var(--bad); }
 .store-row { display: grid; gap: 6px; }
 .store-row .lbl { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; flex-wrap: wrap; }
 .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px; display: grid; gap: 16px; }
@@ -227,6 +228,8 @@ body { background-color: var(--bg); background-image: radial-gradient(1100px 380
 .more summary::before { content: "\25B8  "; }
 .more[open] summary::before { content: "\25BE  "; }
 .more[open] { display: grid; gap: 12px; }
+/* Newer Chrome puts the open panel's rows inside a ::details-content box, so the gap has to be set there too or the rows touch. */
+.more[open]::details-content { display: grid; gap: 12px; }
 .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .opts label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
 .opts select { border: 1px solid var(--line); background: var(--bg); border-radius: 8px; padding: 6px 8px; font: 14px var(--font-mono); color: var(--ink); min-height: 38px; }
@@ -1542,6 +1545,21 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     { id: "epic", name: "Epic Quest", price: 4500, desc: "Strings, brass and timpani for boss-level studying.", style: "orch2", A: "Dm Bb F C", B: "Gm Bb F A", scale: "harmonic", bpm: [84, 96, 108], lead: "brass", leadVol: 1.2,
       melA: "D5:6 A5:2 F5:4 D5:4 | D5:4 F5:4 Bb5:6 A5:2 | A5:6 G5:2 F5:4 C5:4 | E5:8 G5:4 C6:4 | D6:6 C6:2 A5:4 F5:4 | D6:4 F6:4 D6:6 C6:2 | C6:4 A5:4 F5:4 A5:4 | G5:8 E5:8",
       melB: "G5:4 Bb5:4 D6:8 | F6:6 D6:2 Bb5:8 | C6:4 A5:4 F6:6 E6:2 | E6:8 C#6:8 | D6:4 G6:4 F6:2 D6:2 Bb5:4 | F6:4 D6:4 Bb5:4 D6:4 | C6:4 F6:4 A6:4 G6:2 F6:2 | E6:12 -:4" },
+    { id: "liquid", name: "Liquid Run", price: 3500, desc: "Liquid drum & bass: rolling breaks, a deep reese bass and dreamy Rhodes.", style: "dnb2", A: "Am7 Fmaj7 Cmaj7 G", B: "Dm7 Em7 Fmaj7 G", bpm: [164, 172, 178], lead: "synlead",
+      melA: "E5:6 G5:2 A5:8 | C6:6 A5:2 E5:8 | G5:6 E5:2 B5:4 C6:4 | D6:12 B5:4 | E6:6 D6:2 C6:4 A5:4 | A5:6 C6:2 E6:8 | D6:4 C6:4 B5:4 G5:4 | B5:8 D6:8",
+      melB: "F5:4 A5:4 C6:8 | B5:4 G5:4 E6:8 | E6:6 C6:2 A5:4 F5:4 | G5:4 B5:4 D6:8 | A5:2 C6:2 F6:4 E6:4 D6:4 | E6:2 D6:2 B5:4 G5:4 B5:4 | C6:4 E6:4 A6:4 G6:4 | G6:12 -:4" },
+    { id: "wobblelab", name: "Wobble Lab", price: 3500, desc: "Half-time dubstep: heavy drops, a wobbling bass and a dark synth hook.", style: "dubstep2", A: "Fm Fm Db C", B: "Bbm Db C C", scale: "harmonic", bpm: [136, 140, 150], lead: "synlead", oct: -12,
+      melA: "C6:4 Ab5:4 F5:8 | G5:2 Ab5:2 C6:4 Eb6:4 C6:4 | F6:6 Eb6:2 Db6:4 Ab5:4 | E6:8 G5:4 C6:4 | F6:4 C6:4 Ab5:4 F5:4 | Ab5:2 C6:2 F6:4 G6:4 Ab6:4 | F6:4 Db6:4 Ab5:8 | B5:4 C6:4 E6:4 G6:4",
+      melB: "Db6:6 F6:2 Bb5:8 | Ab5:4 Db6:4 F6:8 | E6:6 G6:2 C6:8 | Bb5:4 G5:4 E5:8 | F6:4 Db6:4 Bb5:4 Db6:4 | Ab6:6 F6:2 Db6:8 | G6:4 E6:4 C6:4 E6:4 | G6:12 -:4" },
+    { id: "boombap", name: "Boom Bap Cipher", price: 3000, desc: "Classic hip hop: dusty swung drums, a horn loop and a fat bass line.", style: "boombap", A: "Dm7 Dm7 Gm7 A7", B: "Bbmaj7 Am7 Gm7 A7", scale: "harmonic", bpm: [86, 92, 98], lead: "horns", leadVol: 2.4,
+      melA: "D5:2 -:2 F5:2 A5:2 -:4 C6:2 A5:2 | -:4 G5:2 F5:2 D5:4 -:4 | Bb5:2 -:2 D6:2 Bb5:2 -:4 G5:2 F5:2 | E5:2 -:2 G5:2 A5:2 C#6:4 -:4 | D5:2 -:2 F5:2 A5:2 -:4 D6:2 C6:2 | A5:4 F5:2 E5:2 D5:4 -:4 | G5:2 Bb5:2 D6:2 F6:2 D6:4 -:4 | C#6:2 -:2 A5:2 -:2 E5:4 -:4",
+      melB: "D6:4 F6:2 D6:2 Bb5:4 -:4 | C6:4 E6:2 C6:2 A5:4 -:4 | Bb5:4 D6:2 Bb5:2 G5:4 -:4 | A5:2 C#6:2 E6:2 G6:2 E6:4 -:4 | F6:2 -:2 D6:2 -:2 Bb5:2 C6:2 D6:4 | E6:2 -:2 C6:2 -:2 A5:2 B5:2 C6:4 | D6:2 C6:2 Bb5:2 A5:2 G5:4 F5:4 | E5:2 G5:2 A5:2 C#6:2 -:8" },
+    { id: "studyhall", name: "808 Study Hall", price: 4000, desc: "Trap: rattling hi-hats, booming 808s and a dark bell melody.", style: "trap2", A: "Am F Dm E", B: "F G Am Am", scale: "harmonic", bpm: [136, 140, 150], lead: "vibes", leadVol: 2.2,
+      melA: "A5:2 C6:2 E6:2 C6:2 A5:2 C6:2 E6:4 | F5:2 A5:2 C6:2 A5:2 F5:2 A5:2 C6:4 | D5:2 F5:2 A5:2 F5:2 D5:2 F5:2 A5:4 | E5:2 G#5:2 B5:2 G#5:2 E5:2 G#5:2 B5:2 D6:2 | E6:4 D6:2 C6:2 B5:4 A5:4 | C6:4 A5:2 F5:2 A5:4 C6:4 | D6:4 C6:2 A5:2 F5:4 A5:4 | G#5:8 B5:8",
+      melB: "A5:2 -:2 A5:2 C6:2 F6:4 E6:4 | D6:2 -:2 D6:2 B5:2 G5:4 B5:4 | C6:2 -:2 C6:2 E6:2 A6:4 G6:4 | E6:4 C6:4 A5:8 | F6:2 E6:2 C6:2 A5:2 C6:4 F6:4 | G6:2 F6:2 D6:2 B5:2 D6:4 G6:4 | E6:2 D6:2 C6:2 B5:2 A5:4 E5:4 | A5:12 -:4" },
+    { id: "overdrive", name: "Overdrive", price: 3500, desc: "Rock: crunchy power chords, a driving beat and a singing guitar lead.", style: "rock2", A: "Em C G D", B: "C G D Em", bpm: [120, 132, 144], lead: "drive", oct: -12,
+      melA: "E5:3 E5:1 G5:2 A5:2 B5:4 A5:2 G5:2 | E5:4 G5:2 E5:2 C5:8 | D5:3 D5:1 G5:2 A5:2 B5:4 D6:4 | A5:8 F#5:4 D5:4 | E5:3 E5:1 G5:2 A5:2 B5:4 E6:4 | D6:2 C6:2 B5:2 G5:2 E5:8 | B5:2 D6:2 B5:2 A5:2 G5:4 B5:4 | A5:12 -:4",
+      melB: "E6:6 D6:2 C6:4 G5:4 | D6:6 B5:2 G5:4 D5:4 | F#5:4 A5:4 D6:4 E6:4 | E6:12 -:4 | G6:4 E6:4 C6:4 E6:4 | D6:4 B5:4 G5:4 B5:4 | A5:2 B5:2 D6:2 E6:2 F#6:4 A6:4 | G6:8 E6:8" },
     // Earned, not bought
     { id: "legend", name: "Hall of Legends", price: 0, excl: "legend:20", oct: -12, desc: "A synth-funk victory anthem. Unlocks at Legend rank 20.", style: "anthem", A: "Em7 A7 Dmaj7 Bm7", B: "Gmaj7 F#m7 Em7 A7", bpm: [108, 120, 132], lead: "synlead",
       melA: "B5:2 D6:2 E6:4 -:2 D6:2 B5:4 | C#6:4 A5:2 E5:2 G5:4 A5:4 | F#5:2 A5:2 C#6:4 D6:4 A5:4 | B5:8 F#5:4 A5:4 | E6:2 G6:2 E6:2 D6:2 B5:4 D6:4 | C#6:2 E6:2 A6:4 G6:4 E6:4 | F#6:4 E6:2 D6:2 C#6:4 A5:4 | B5:12 -:4",
@@ -1598,6 +1616,11 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     orch2: { kit2: true, bassVol: 0.8, timpani: "x.......x.....x.", snare: "............x.x.", snareVol: 0.35, bass: "long", bassVoice: "cello", pad: "strings", arp: "pizz", rhy: "march" },
     anthem: { kit2: true, kick: "x...x...x...x...", clap: "....x.......x...", hat: "xgxgxgxgxgxgxgxg", openHat: true, bass: "funk", bassVoice: "slap", pad: "saw", keys: [2, 6, 10, 14], keysVoice: "mute", arp: "pulse", rhy: "pop" },
     spy: { kit2: true, bassVol: 0.8, kick: "x.......x.......", kickVol: 0.6, snare: "....g.......x...", snareVol: 0.6, ride: "x.x.x.x.x.x.x.x.", bass: "spy", bassVoice: "upright", keys: [6, 14], keysVoice: "rhodes", rhy: "busy" },
+    dnb2: { kit2: true, bassVol: 0.65, kick: "x.........x.....", snare: "....x..g....x...", hat: "x.xgx.xgx.xgx.xg", hatVol: 0.55, bass: "reese", bassVoice: "reese", keys: [0, 10], keysVoice: "rhodes", pad: "soft", rhy: "slow" },
+    dubstep2: { kit2: true, kick: "x.........x.x...", snare: "........x.......", hat: "x.x.x.x.x.x.x.x.", hatVol: 0.6, bass: "wobble", bassVoice: "wobble", pad: "saw", rhy: "slow" },
+    boombap: { kit2: true, kick: "x......x.xx.....", snare: "....x.......x...", hat: "x.xgx.xgx.xgx.xg", hatVol: 0.6, bass: "boom", bassVoice: "sub", bassVol: 0.85, keys: [0, 7], keysVoice: "rhodes", swing: 0.2, rhy: "swing" },
+    trap2: { kit2: true, bassVol: 0.7, kick: "x......x..x.....", snare: "........x.......", clap: "........x.......", hat: "xxxxxxxxxxxxxxxx", hatVol: 0.45, rolls: true, bass: "808", bassVoice: "808", pad: "soft", rhy: "slow" },
+    rock2: { kit2: true, kick: "x.....x.x.x.....", snare: "....x.......x...", hat: "x.x.x.x.x.x.x.x.", openHat: true, bass: "root8", bassVoice: "saw", bassVol: 0.85, strum: "power", strumVoice: "drive", rhy: "pop" },
     mythic: { kit2: true, kick: "x..x..x.x..x..x.", snare: "....x.......x...", hat: "xgxgxgxgxgxgxgxg", timpani: "x...............", bass: "root8", bassVoice: "saw", pad: "strings", arp: "pulse", rhy: "busy" }
   };
   // Melody rhythms: [start step, length in steps] within a bar.
@@ -2947,7 +2970,8 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
         el("div", { style: "display:flex;align-items:end" }, [el("button", { class: "btn small primary", type: "button", disabled: !cards.length, onclick: () => startDrill(stackDeck(node), "cram", null, cram.value) }, "Start cram")])
       ]),
       flag("prove", "Recall check: cards you know for 7+ days must be typed (or flipped) from memory", d => d.prove !== false),
-      flag("hideSentence", "Hide the example sentence until I answer", d => hideOn(d))
+      flag("hideSentence", "Hide the example sentence until I answer", d => hideOn(d)),
+      stackManage(node, ds, cards)
     ]);
     return el("article", { class: "stack" + (due ? " has-due" : "") }, [
       el("div", { class: "stack-head" }, [
@@ -2969,6 +2993,45 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
         ...treeRows(node, 0)
       ]),
       more
+    ]);
+  }
+  // Rename, move, drill or delete a whole parent deck. Card editing stays per subdeck (open the list with the arrow button).
+  function stackManage(node, ds, cards) {
+    const nameIn = el("input", { type: "text", value: node.name, "aria-label": "Deck name", maxlength: 120 });
+    const rename = () => {
+      const nm = nameIn.value.replace(/\s+/g, " ").replace(/›/g, "-").trim();
+      if (!nm || nm === node.name) { nameIn.value = node.name; return; }
+      for (const d of ds) {
+        const rest = shortTitle(d).split(DECK_SEP).slice(1);
+        d.folder = catOf(d); // keep it in the same folder even if the old name carried the folder
+        d.title = [nm, ...rest].join(DECK_SEP); persist(d);
+      }
+      const was = treeKey(node), now = "tree:" + nm;
+      if (collapsed.has(was)) { collapsed.delete(was); collapsed.add(now); saveCollapsed(); }
+      if (openMore.has("opts:" + was)) { openMore.delete("opts:" + was); openMore.add("opts:" + now); }
+      renderLibrary(); toast(`Renamed to ${nm}`);
+    };
+    nameIn.addEventListener("change", rename);
+    nameIn.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); nameIn.blur(); } });
+    const cats = new Set(ds.map(catOf)), folderSel = el("select", { onchange: e => { for (const d of ds) { d.folder = e.target.value; persist(d); } renderLibrary(); toast(`Moved all ${ds.length} subdecks`); } });
+    if (cats.size > 1) folderSel.append(el("option", { value: "", text: "Mixed", selected: true, disabled: true }));
+    for (const c of CATS) folderSel.append(el("option", { value: c.id, text: c.name, selected: cats.size === 1 && cats.has(c.id) }));
+    let armed = false, t = null;
+    const del = el("button", { class: "btn small danger", type: "button" }, "Delete");
+    del.addEventListener("click", async () => {
+      if (!armed) { armed = true; del.classList.add("armed"); del.textContent = `Tap again to delete all ${ds.length} subdecks (${cards.length.toLocaleString()} cards)`; t = setTimeout(() => { armed = false; del.classList.remove("armed"); del.textContent = "Delete"; }, 4000); return; }
+      clearTimeout(t); del.disabled = true;
+      for (const d of ds) await removeDeck(d.id);
+      renderLibrary(); toast(`Deleted ${node.name}`);
+    });
+    return el("div", { style: "display:grid;gap:12px" }, [
+      el("div", { class: "opts" }, [el("label", {}, ["Deck name", nameIn]), el("label", {}, ["Folder (all subdecks)", folderSel])]),
+      el("div", { class: "deck-actions" }, [
+        el("button", { class: "btn small", type: "button", disabled: !cards.length, onclick: () => startDrill(stackDeck(node), "all") }, "Drill all"),
+        el("span", { class: "muted", style: "font-size:13px", text: "To edit cards, open a subdeck with the arrow button." }),
+        el("span", { class: "spacer" }),
+        ds.some(d => d.example) ? null : del
+      ])
     ]);
   }
   // A folder's decks: single decks as tiles, parents as stacks that take the full row.
@@ -3279,6 +3342,8 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     g.gain.setValueAtTime(Math.max(peak, 0.0002), t + Math.max(a, dur - rel)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur + rel);
   }
   function osc(type, f, t, end, out, detune = 0) { const o = actx.createOscillator(); o.type = type; o.frequency.value = f; o.detune.value = detune; o.connect(out); o.start(t); o.stop(end + 0.1); return o; }
+  let DRIVE = null;
+  function driveCurve() { if (DRIVE) return DRIVE; const n = 2048, c = new Float32Array(n); for (let i = 0; i < n; i++) { const x = i / (n - 1) * 2 - 1; c[i] = Math.tanh(x * 6) / Math.tanh(6); } return DRIVE = c; }
   // Plucked-string samples, made once per note and reused.
   const KS = new Map();
   function ksBuf(m, keep) {
@@ -3361,6 +3426,14 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
         break;
       }
       case "horns": { const x = actx.createBiquadFilter(); x.type = "lowpass"; x.Q.value = 1.5; x.frequency.setValueAtTime(500, t); x.frequency.exponentialRampToValueAtTime(3200, t + 0.05); x.frequency.exponentialRampToValueAtTime(1800, t + 0.3); x.connect(g); env(g, t, 0.025, vol, dur * 0.95, 0.06); for (const d of [-12, 0, 12]) osc("sawtooth", f, t, end, x, d); const lo = actx.createGain(); lo.gain.value = 0.5; lo.connect(x); osc("sawtooth", f / 2, t, end, lo, 4); break; }
+      case "drive": {
+        // Distorted electric guitar: two detuned saws through a soft clipper, then a speaker-like low-pass.
+        const pre = actx.createGain(), ws = actx.createWaveShaper(), x = lp(3000, 1);
+        ws.curve = driveCurve(); ws.oversample = "2x"; pre.connect(ws).connect(x);
+        env(g, t, 0.005, vol, dur, 0.08);
+        vib(osc("sawtooth", f, t, end + 0.08, pre, -7), 5, 0.15); osc("sawtooth", f, t, end + 0.08, pre, 7);
+        break;
+      }
       case "gtr": case "mute": {
         // A plucked string (Karplus-Strong). "mute" is a short palm-muted chank for rhythm guitar.
         const s = actx.createBufferSource(), x = lp(name === "mute" ? 1800 : 4200), len = name === "mute" ? Math.min(0.16, dur) : Math.max(0.25, dur);
@@ -3441,10 +3514,11 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     nshift: [[0, 0, 2], [3, 0, 1], [4, 12, 1], [6, 10, 1], [7, 0, 2], [10, 12, 1], [11, 10, 1], [12, 7, 2], [14, 3, 1], [15, 5, 1]],
     gfunk: [[0, 0, 6], [7, 0, 1], [8, 7, 3], [11, 12, 2], [14, 10, 2]],
     neo: [[0, 0, 5], [6, 7, 2], [10, 0, 3], [14, 10, 2]],
+    boom: [[0, 0, 4], [7, 0, 2], [10, 7, 2], [14, 10, 2]],
     spy: [[0, 0, 3], [3, 0, 1], [4, 7, 2], [6, 0, 2], [8, 12, 2], [10, 11, 2], [12, 10, 2], [14, 7, 2]]
   };
   // Loudness matching, measured from each track's drill mix, so switching tracks doesn't jump in volume.
-  const LOUD = {"shop": 1.17, "funk": 1.11, "nightshift": 0.94, "gfunk": 1.19, "disco": 0.74, "soul": 1.14, "neosoul": 1.35, "lofi": 1.24, "piano": 1.54, "jazz": 1.81, "synth": 0.85, "overworld": 1.16, "boss": 1.13, "epic": 1.25, "legend": 1.09, "spy": 1.29, "mythic": 0.68};
+  const LOUD = {"shop": 1.17, "funk": 1.11, "nightshift": 0.94, "gfunk": 1.19, "disco": 0.74, "soul": 1.13, "neosoul": 1.36, "lofi": 1.24, "piano": 1.54, "jazz": 1.81, "synth": 0.85, "overworld": 1.16, "boss": 1.13, "epic": 1.26, "liquid": 0.84, "wobblelab": 0.62, "boombap": 1.22, "studyhall": 0.92, "overdrive": 0.83, "legend": 1.09, "spy": 1.26, "mythic": 0.68};
   const musicGain = () => 0.2 * (P.musicVol ?? 70) / 100;
   function setMusicVol() { if (actx && MUS.out) MUS.out.gain.setTargetAtTime(musicGain(), actx.currentTime, 0.05); }
   const hits = (pat, s) => !!pat && (pat[s] === "x" || pat[s] === "g");
@@ -3490,14 +3564,14 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     if (st.pad && s === 0) for (const m of voicing) inst("pad-" + st.pad, m, t, sp * 16, (st.pad === "organ" ? 0.06 : 0.05) * level, dest(m % 2 ? -0.35 : 0.35, 0.35));
     if (st.keys && st.keys.includes(s) && !st.montuno) for (const m of voicing) inst(st.keysVoice || "keys", m, T, sp * (st.keysVoice === "skank" || st.keysVoice === "stab" || st.keysVoice === "mute" ? 1 : 3), (st.keysVoice === "mute" ? 0.05 : 0.07) * level, dest(-0.2, 0.25, st.keysVoice === "stab" ? 0.2 : 0));
     if (st.montuno && st.keys.includes(s)) { const k = st.keys.indexOf(s); inst("piano", voicing[k % voicing.length] + 12, T, sp * 2, 0.11 * level, dest(-0.25, 0.2)); }
-    if (st.strum && drilling && s % 2 === 0) { const len = st.strum === "chug" ? 0.9 : 1.8; inst("saw", root + 12, T, sp * len, 0.12, dest(-0.3, 0.08)); inst("saw", root + 19, T, sp * len, 0.09, dest(0.3, 0.08)); }
+    if (st.strum && drilling && s % 2 === 0) { const len = st.strum === "chug" ? 0.9 : 1.8, sv = st.strumVoice || "saw", k = sv === "drive" ? 0.4 : 1; inst(sv, root + 12, T, sp * len, 0.12 * k, dest(-0.3, 0.08)); inst(sv, root + 19, T, sp * len, 0.09 * k, dest(0.3, 0.08)); }
     if (st.arp && (drilling || st.arp === "pizz") && (hot || s % 2 === 0)) {
       const seq = [...voicing, voicing[1] + 12, voicing[2] + 12], m = seq[(hot ? s : s >> 1) % seq.length] + (st.arp === "banjo" || st.arp === "pizz" ? 12 : 0);
       inst(st.arp, m, T, sp * 0.9, (st.arp === "sawtooth" || st.arp === "pulse" ? 0.03 : 0.045) * level, dest(0.35, 0.15, 0.15));
     }
     // Melody (softer off a drill), and a harmony a third below on a combo.
     for (const n of mel[b]) if (n.s === s) {
-      const lead = trk.lead, v = { square: 0.07, triangle: 0.1, sine: 0.1, sawtooth: 0.045, keys: 0.14, piano: 0.14, steel: 0.12, bell: 0.1, vibes: 0.12, flute: 0.11, reed: 0.07, brass: 0.06, organ: 0.05, clav: 0.12, banjo: 0.08, pluck: 0.12, pulse: 0.075, ep: 0.17, synlead: 0.04, whine: 0.09, horns: 0.035, gtr: 0.16 }[lead] || 0.08;
+      const lead = trk.lead, v = { square: 0.07, triangle: 0.1, sine: 0.1, sawtooth: 0.045, keys: 0.14, piano: 0.14, steel: 0.12, bell: 0.1, vibes: 0.12, flute: 0.11, reed: 0.07, brass: 0.06, organ: 0.05, clav: 0.12, banjo: 0.08, pluck: 0.12, pulse: 0.075, ep: 0.17, synlead: 0.04, whine: 0.09, horns: 0.035, gtr: 0.16, drive: 0.03 }[lead] || 0.08;
       const dur = sp * n.d * (st.swing ? 0.95 : 0.9);
       inst(lead, n.m, T, dur, v * (trk.leadVol || 1) * (drilling ? 1 : 0.55), dest(0.1, 0.22, 0.18));
       if (hot) { const sc = song.scale, below = [...Array(5).keys()].map(k => n.m - 3 - k).find(x => sc.includes(((x % 12) + 12) % 12) && ch.some(c => (c - x) % 12 === 0)) || n.m - 4; inst(lead, below, T, dur, v * 0.6, dest(-0.3, 0.22, 0.1)); }
@@ -4549,7 +4623,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     const b = el("button", { class: "btn small danger", type: "button" }, label);
     b.addEventListener("click", async () => {
       if (!armed) { armed = true; b.classList.add("armed"); b.textContent = armedLabel; t = setTimeout(() => { armed = false; b.classList.remove("armed"); b.textContent = label; }, 3000); return; }
-      clearTimeout(t); b.disabled = true; await fn();
+      clearTimeout(t); b.disabled = true; await fn(b);
     });
     return b;
   }
@@ -4836,10 +4910,14 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
 
   // ---------- Storage: how full the saved decks and the picture/audio files are ----------
   const fmtBytes = n => n >= 1e9 ? (n / 1e9).toFixed(2) + " GB" : n >= 1e6 ? (n / 1e6).toFixed(1) + " MB" : n >= 1e3 ? Math.round(n / 1e3) + " KB" : n + " B";
-  function storeRow(label, used, max, detail) {
-    const pct = max ? Math.min(100, used / max * 100) : 0;
+  // files: [used, max] for storage that also caps the number of files. The meter follows whichever limit is closer.
+  function storeRow(label, used, max, detail, files) {
+    const bytePct = max ? Math.min(100, used / max * 100) : 0;
+    const filePct = files && files[1] ? Math.min(100, files[0] / files[1] * 100) : 0;
+    const byFiles = filePct > bytePct, pct = Math.max(bytePct, filePct);
+    const amount = byFiles ? `${files[0].toLocaleString()} of ${files[1].toLocaleString()} files` : `${fmtBytes(used)} of ${fmtBytes(max)}`;
     return el("div", { class: "store-row" }, [
-      el("div", { class: "lbl" }, [el("b", { text: label }), el("span", { class: "muted", text: max ? `${fmtBytes(used)} of ${fmtBytes(max)} · ${pct < 1 && used ? "<1" : Math.round(pct)}%` : fmtBytes(used) })]),
+      el("div", { class: "lbl" }, [el("b", { text: label }), el("span", { class: pct >= 100 ? "bad-txt" : "muted", text: max || filePct ? `${amount} · ${pct >= 100 ? "Full" : (pct < 1 && used ? "<1" : Math.round(pct)) + "%"}` : fmtBytes(used) })]),
       max ? el("div", { class: "meter" + (pct >= 85 ? " warn" : ""), role: "meter", "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": String(Math.round(pct)), "aria-label": label }, [el("i", { style: `width:${Math.max(pct, used ? 1 : 0)}%` })]) : null,
       detail ? el("span", { class: "muted", style: "font-size:13px", text: detail }) : null
     ]);
@@ -4858,10 +4936,10 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
   async function renderStorage() {
     const box = $("#st-store"); if (!box) return;
     const rows = [];
-    // Saved decks and progress: the text the app writes (about 20 MB allowed per app on your account, or ~5 MB in a browser).
+    // Saved decks and progress: the text the app writes (100 MB allowed per app on your account, or ~5 MB in a browser).
     let dataBytes = 0;
     try { for (const d of decks.values()) if (!d.example) dataBytes += new Blob([JSON.stringify(serialize(d))]).size; dataBytes += new Blob([JSON.stringify(P)]).size; } catch {}
-    if (mode === "db") rows.push(storeRow("Decks and progress", dataBytes, 20e6, "Your cards, schedules, coins and settings. Estimated from what's saved."));
+    if (mode === "db") rows.push(storeRow("Decks and progress", dataBytes, 100e6, "Your cards, schedules, coins and settings. Estimated from what's saved."));
     else if (mode === "local" && localKind === "idb") rows.push(storeRow("Decks and progress", dataBytes, 0, "Saved on this device, in this browser. Save a backup file now and then: clearing the browser's site data erases it."));
     else if (mode === "local") rows.push(storeRow("Decks and progress", dataBytes, 5e6, "Saved in this browser only. Browsers allow about 5 MB."));
     else rows.push(storeRow("Decks and progress", dataBytes, 0, "Not being saved right now."));
@@ -4877,17 +4955,38 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
         const unused = assets.filter(x => !used.has(x.id) && Date.parse(x.createdAt || 0) < cutoff);
         const unusedBytes = unused.reduce((s, x) => s + (x.sizeBytes || 0), 0);
         const pics = assets.filter(x => /^image\//.test(x.contentType || "")).length, snds = assets.length - pics;
-        rows.push(storeRow("Pictures and audio", usage.bytes || 0, usage.maxBytes || 0, `${pics} picture${pics === 1 ? "" : "s"} · ${snds} sound${snds === 1 ? "" : "s"}` + (usage.maxFiles ? ` · ${usage.files || assets.length} of ${usage.maxFiles} files` : "")));
+        const nFiles = usage.files || assets.length, fileFull = usage.maxFiles && nFiles >= usage.maxFiles;
+        rows.push(storeRow("Pictures and audio", usage.bytes || 0, usage.maxBytes || 0,
+          `${pics} picture${pics === 1 ? "" : "s"} · ${snds} sound${snds === 1 ? "" : "s"} · ${fmtBytes(usage.bytes || 0)}` + (usage.maxBytes ? ` of ${fmtBytes(usage.maxBytes)}` : ""),
+          usage.maxFiles ? [nFiles, usage.maxFiles] : null));
+        if (fileFull) rows.push(el("p", { class: "bad-txt", style: "font-size:14px;font-weight:600", text: `File limit reached (${usage.maxFiles.toLocaleString()} files). Your cards and progress still save, but new Anki imports will leave out their pictures and sounds until you free some up.` }));
         if (unused.length) {
           const safe = (mode === "db" || (mode === "local" && localKind === "idb")) && loadedAll && !loadIssue;
           rows.push(el("p", { class: "muted", style: "font-size:14px", text: `${unused.length} file${unused.length === 1 ? "" : "s"} (${fmtBytes(unusedBytes)}) no longer used by any card, left from deleted cards or decks.` + (safe ? "" : " Cleanup is available once all your decks have loaded.") }));
-          if (safe) cleanBtn = confirmButton(`Free up ${fmtBytes(unusedBytes)}`, "Tap again to delete them for good", async () => {
-            const still = usedAssetIds(); let n = 0, freed = 0;
-            for (const x of unused) {
-              if (still.has(x.id)) continue;
-              try { await a.delete(x.id); n++; freed += x.sizeBytes || 0; } catch (e) { if (e && e.code === "rate_limited") break; }
-            }
-            toast(n ? `Freed ${fmtBytes(freed)} (${n} file${n === 1 ? "" : "s"})` : "Nothing was removed", n ? "gold" : "");
+          if (safe) cleanBtn = confirmButton(`Free up ${fmtBytes(unusedBytes)}`, "Tap again to delete them for good", async btn => {
+            // A few deletes at a time, with live progress on the button. If the server says "too fast", wait and carry on.
+            const still = usedAssetIds(), todo = unused.filter(x => !still.has(x.id)), total = todo.length;
+            let n = 0, freed = 0, done = 0, gaveUp = false;
+            const show = () => { btn.textContent = `Freeing up\u2026 ${done.toLocaleString()} of ${total.toLocaleString()}`; };
+            const wait = ms => new Promise(r => setTimeout(r, ms));
+            show();
+            const worker = async () => {
+              while (todo.length && !gaveUp) {
+                const x = todo.shift();
+                for (let tries = 0; ; tries++) {
+                  try { await a.delete(x.id); n++; freed += x.sizeBytes || 0; break; }
+                  catch (e) {
+                    const code = e && e.code;
+                    if ((code === "rate_limited" || code === "store_unavailable") && tries < 6) { await wait(2000 * (tries + 1)); continue; }
+                    if (code === "rate_limited") gaveUp = true;
+                    break;
+                  }
+                }
+                done++; show();
+              }
+            };
+            await Promise.all([worker(), worker(), worker(), worker()]);
+            toast(n ? `Freed ${fmtBytes(freed)} (${n.toLocaleString()} file${n === 1 ? "" : "s"})` + (gaveUp ? ". The server asked to slow down: tap Free up again in a minute for the rest." : "") : "Nothing was removed", n ? "gold" : "");
             renderStorage();
           });
         }
