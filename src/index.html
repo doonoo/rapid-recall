@@ -84,6 +84,7 @@ button, select, input, textarea { font: inherit; color: inherit; }
 .meter { height: 10px; border-radius: 99px; background: var(--line); overflow: hidden; }
 .meter > i { display: block; height: 100%; border-radius: 99px; background: var(--accent, #e8590c); }
 .meter.warn > i { background: #c92a2a; }
+.bad-txt { color: var(--bad); }
 .store-row { display: grid; gap: 6px; }
 .store-row .lbl { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; flex-wrap: wrap; }
 .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px; display: grid; gap: 16px; }
@@ -4909,10 +4910,14 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
 
   // ---------- Storage: how full the saved decks and the picture/audio files are ----------
   const fmtBytes = n => n >= 1e9 ? (n / 1e9).toFixed(2) + " GB" : n >= 1e6 ? (n / 1e6).toFixed(1) + " MB" : n >= 1e3 ? Math.round(n / 1e3) + " KB" : n + " B";
-  function storeRow(label, used, max, detail) {
-    const pct = max ? Math.min(100, used / max * 100) : 0;
+  // files: [used, max] for storage that also caps the number of files. The meter follows whichever limit is closer.
+  function storeRow(label, used, max, detail, files) {
+    const bytePct = max ? Math.min(100, used / max * 100) : 0;
+    const filePct = files && files[1] ? Math.min(100, files[0] / files[1] * 100) : 0;
+    const byFiles = filePct > bytePct, pct = Math.max(bytePct, filePct);
+    const amount = byFiles ? `${files[0].toLocaleString()} of ${files[1].toLocaleString()} files` : `${fmtBytes(used)} of ${fmtBytes(max)}`;
     return el("div", { class: "store-row" }, [
-      el("div", { class: "lbl" }, [el("b", { text: label }), el("span", { class: "muted", text: max ? `${fmtBytes(used)} of ${fmtBytes(max)} · ${pct < 1 && used ? "<1" : Math.round(pct)}%` : fmtBytes(used) })]),
+      el("div", { class: "lbl" }, [el("b", { text: label }), el("span", { class: pct >= 100 ? "bad-txt" : "muted", text: max || filePct ? `${amount} · ${pct >= 100 ? "Full" : (pct < 1 && used ? "<1" : Math.round(pct)) + "%"}` : fmtBytes(used) })]),
       max ? el("div", { class: "meter" + (pct >= 85 ? " warn" : ""), role: "meter", "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": String(Math.round(pct)), "aria-label": label }, [el("i", { style: `width:${Math.max(pct, used ? 1 : 0)}%` })]) : null,
       detail ? el("span", { class: "muted", style: "font-size:13px", text: detail }) : null
     ]);
@@ -4931,10 +4936,10 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
   async function renderStorage() {
     const box = $("#st-store"); if (!box) return;
     const rows = [];
-    // Saved decks and progress: the text the app writes (about 20 MB allowed per app on your account, or ~5 MB in a browser).
+    // Saved decks and progress: the text the app writes (100 MB allowed per app on your account, or ~5 MB in a browser).
     let dataBytes = 0;
     try { for (const d of decks.values()) if (!d.example) dataBytes += new Blob([JSON.stringify(serialize(d))]).size; dataBytes += new Blob([JSON.stringify(P)]).size; } catch {}
-    if (mode === "db") rows.push(storeRow("Decks and progress", dataBytes, 20e6, "Your cards, schedules, coins and settings. Estimated from what's saved."));
+    if (mode === "db") rows.push(storeRow("Decks and progress", dataBytes, 100e6, "Your cards, schedules, coins and settings. Estimated from what's saved."));
     else if (mode === "local" && localKind === "idb") rows.push(storeRow("Decks and progress", dataBytes, 0, "Saved on this device, in this browser. Save a backup file now and then: clearing the browser's site data erases it."));
     else if (mode === "local") rows.push(storeRow("Decks and progress", dataBytes, 5e6, "Saved in this browser only. Browsers allow about 5 MB."));
     else rows.push(storeRow("Decks and progress", dataBytes, 0, "Not being saved right now."));
@@ -4950,7 +4955,11 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
         const unused = assets.filter(x => !used.has(x.id) && Date.parse(x.createdAt || 0) < cutoff);
         const unusedBytes = unused.reduce((s, x) => s + (x.sizeBytes || 0), 0);
         const pics = assets.filter(x => /^image\//.test(x.contentType || "")).length, snds = assets.length - pics;
-        rows.push(storeRow("Pictures and audio", usage.bytes || 0, usage.maxBytes || 0, `${pics} picture${pics === 1 ? "" : "s"} · ${snds} sound${snds === 1 ? "" : "s"}` + (usage.maxFiles ? ` · ${usage.files || assets.length} of ${usage.maxFiles} files` : "")));
+        const nFiles = usage.files || assets.length, fileFull = usage.maxFiles && nFiles >= usage.maxFiles;
+        rows.push(storeRow("Pictures and audio", usage.bytes || 0, usage.maxBytes || 0,
+          `${pics} picture${pics === 1 ? "" : "s"} · ${snds} sound${snds === 1 ? "" : "s"} · ${fmtBytes(usage.bytes || 0)}` + (usage.maxBytes ? ` of ${fmtBytes(usage.maxBytes)}` : ""),
+          usage.maxFiles ? [nFiles, usage.maxFiles] : null));
+        if (fileFull) rows.push(el("p", { class: "bad-txt", style: "font-size:14px;font-weight:600", text: `File limit reached (${usage.maxFiles.toLocaleString()} files). Your cards and progress still save, but new Anki imports will leave out their pictures and sounds until you free some up.` }));
         if (unused.length) {
           const safe = (mode === "db" || (mode === "local" && localKind === "idb")) && loadedAll && !loadIssue;
           rows.push(el("p", { class: "muted", style: "font-size:14px", text: `${unused.length} file${unused.length === 1 ? "" : "s"} (${fmtBytes(unusedBytes)}) no longer used by any card, left from deleted cards or decks.` + (safe ? "" : " Cleanup is available once all your decks have loaded.") }));
