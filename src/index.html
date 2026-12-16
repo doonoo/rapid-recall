@@ -990,12 +990,13 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
           <div id="d-grades" class="grades hidden" aria-label="How well did you remember it?"></div>
           <div class="row">
             <a id="d-rewatch" class="hidden" href="#" target="_blank" rel="noopener">Rewatch this part</a>
+            <button id="btn-right" class="btn small hidden" type="button" title="Count this one as right (Y)">I was right (Y)</button>
             <button id="btn-stay" class="btn small hidden" type="button">Stay on this card</button>
             <button id="btn-next" class="btn primary small" type="button">Next card (Enter)</button>
           </div>
         </div>
       </div>
-      <p class="keys-help">Keys: 1–4 or A–D to answer · 0 or X I don't know · G I'm guessing · Space shows the answer in Flip mode · P pause · T timer on/off · M music · U undo · Enter for next · Esc to end. A fast right answer pushes the card further out.</p>
+      <p class="keys-help">Keys: 1–4 or A–D to answer · 0 or X I don't know · G I'm guessing · Y I was right (after a miss) · Space shows the answer in Flip mode · P pause · T timer on/off · M music · U undo · Enter for next · Esc to end. A fast right answer pushes the card further out.</p>
     </div>
   </section>
 
@@ -5418,12 +5419,48 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
   $("#d-play").addEventListener("click", () => { if (S && S.card) playSnd(sndNow(S.card)); });
 
   // Type it: forgiving on accents, capitals, punctuation, articles and notes in parentheses, but it shows the exact spelling.
-  const normAns = s => String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\([^)]*\)/g, "").replace(/[¿?¡!.,;:…"']/g, "").replace(/\s+/g, " ").trim();
+  const normAns = s => String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\([^)]*\)|\[[^\]]*\]/g, "").replace(/&/g, " and ").replace(/[-_]/g, " ").replace(/[¿?¡!.,;:…"'’]/g, "").replace(/\s+/g, " ").trim();
   const noArticle = s => s.replace(/^(el|la|los|las|un|una|to|the|a|an) /, "");
+  // Typing distance with swapped letters counting as one slip ("recieve" for "receive").
+  function editDist(a, b) {
+    if (Math.abs(a.length - b.length) > 3) return 9;
+    const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+    for (let j = 1; j <= b.length; j++) d[0][j] = j;
+    for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) {
+      const c = a[i - 1] === b[j - 1] ? 0 : 1;
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + c);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+    }
+    return d[a.length][b.length];
+  }
+  // How many slips a word of this length can have and still count: none for short words, where one letter changes the meaning.
+  const slips = n => n <= 4 ? 0 : n <= 8 ? 1 : n <= 14 ? 2 : 3;
+  const digits = s => (s.match(/\d+/g) || []).join(" ");
+  const sameWords = (a, b) => a.split(" ").sort().join(" ") === b.split(" ").sort().join(" ");
+  // The ways an answer can be said: the whole thing and each part split on , ; / | "or" and dashes ("reason; tener r.: to be right" → "reason").
+  const answerOptions = answer => [answer, ...String(answer).split(/[,;\/|]| or | – | - /)].map(s => noArticle(normAns(s))).filter(Boolean);
+  // One typed piece against the answer: true (right), "typo" (a small slip), or false.
+  function pieceMatches(t, options, otherOptions) {
+    if (options.some(o => o === t || sameWords(o, t))) return true;
+    const near = options.filter(o => o[0] === t[0] && digits(o) === digits(t) && editDist(o, t) <= slips(o.length));
+    if (!near.length) return false;
+    // A slip only counts when it isn't just as close to another card's answer ("cold" never passes for "bold").
+    const best = Math.min(...near.map(o => editDist(o, t)));
+    if (otherOptions.some(o => o === t || editDist(o, t) <= best)) return false;
+    return "typo";
+  }
+  // Returns true, "typo" (counted right, but spelled a bit off), or false.
   function typedMatches(typed, answer, others = []) {
-    const t = normAns(typed); if (!t) return false;
-    const options = [answer, ...String(answer).split(/,|\/| or | – | - /)].map(normAns).filter(Boolean);
-    if (options.some(o => o === t || noArticle(o) === noArticle(t))) return true;
+    const t = noArticle(normAns(typed)); if (!t) return false;
+    const options = answerOptions(answer), otherOptions = others.flatMap(answerOptions).filter(o => !options.includes(o));
+    const whole = pieceMatches(t, options, otherOptions);
+    if (whole) return whole;
+    // Several things typed ("reason, cause"): every piece has to be one of the answer's meanings.
+    const pieces = String(typed).split(/[,;\/|]| or /).map(x => noArticle(normAns(x))).filter(Boolean);
+    if (pieces.length > 1) {
+      const res = pieces.map(x => pieceMatches(x, options, otherOptions));
+      if (res.every(Boolean)) return res.includes("typo") ? "typo" : true;
+    }
     // Shared category words can be left off: "cold" for "Cold site" when the deck also has "Hot site" and "Warm site".
     // Only when every dropped word appears in other answers, and what you typed points to this answer alone
     // (so "RAID" for "RAID 5" still counts as wrong).
@@ -5444,9 +5481,11 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     S.typedResult = typedMatches(typed, ans, home.cards.map(cardAnswer).filter(x => x && x !== ans));
     $("#d-type").disabled = true;
     const ok = S.typedResult;
+    S.typedResult = !!ok;
     answer(-1);
-    if (ok) {
-      const exact = [ans, ...ans.split(/,|\//)].some(x => x.trim().toLowerCase() === typed.trim().toLowerCase());
+    if (ok === "typo") $("#d-flash").textContent += ` · Close enough. It's spelled: ${ans}`;
+    else if (ok) {
+      const exact = [ans, ...ans.split(/[,;\/]/)].some(x => x.trim().toLowerCase() === typed.trim().toLowerCase());
       if (!exact) $("#d-flash").textContent += ` · Full answer: ${ans}`;
     } else $("#d-verdict").textContent = `Missed. You typed: ${typed.trim()}`;
   });
@@ -5581,7 +5620,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     S.frozen = false;
     S.paused = false; $("#d-paused").classList.add("hidden"); $("#btn-pause").textContent = "Pause";
     S.second = false;
-    S.card = card; S.locked = false; S.assisted = false; S.fiftyUsed = false; S.typedResult = null; S.hinted = false; S.idk = false; S.markGuess = false; setGuessBtn();
+    S.card = card; S.locked = false; S.assisted = false; S.fiftyUsed = false; S.typedResult = null; S.hinted = false; S.idk = false; S.markGuess = false; S.override = false; setGuessBtn();
     if (card.a) { card.choices = flashChoices(S.deck.custom ? (S.deck.home.get(card.id) || S.deck) : S.deck, card); card.answer = 0; }
     // Recall check: once a card would wait 7+ days, it has to be produced from memory, not picked out of a lineup.
     const mode = pickMode(S.deck.custom ? (S.deck.home.get(card.id) || S.deck) : S.deck, card), ansText = card.a || (card.choices ? card.choices[card.answer] : "") || "";
@@ -5677,6 +5716,23 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
   }
   function undoLast() {
     if (!S || !S.undo) return;
+    restoreUndo(); toast("Undid your last answer");
+    nextCard();
+  }
+  // "I was right": take back the miss and count the same card as right (Good), for a typo the checker didn't catch or a misclick.
+  function iWasRight() {
+    if (!S || !S.locked || !S.undo || S.undo.card !== S.card || S.flip) return;
+    const card = S.card, typing = S.typing;
+    restoreUndo();
+    S.card = card; S.locked = false; S.override = true; S.second = false; S.idk = false; S.markGuess = false;
+    document.querySelectorAll("#d-choices .choice").forEach(b => b.classList.remove("wrong", "right", "dim"));
+    $("#d-feedback").classList.add("hidden"); $("#btn-right").classList.add("hidden");
+    if (typing) { S.typedResult = true; answer(-1); }
+    else answer(S.order.indexOf(card.answer));
+    $("#d-flash").textContent = `Counted as right · next in ${fmtGap(card.due)}`;
+  }
+  $("#btn-right").addEventListener("click", iWasRight);
+  function restoreUndo() {
     const u = S.undo; S.undo = null; $("#btn-undo").disabled = true;
     clearTimeout(S.autoTimer); cancelAnimationFrame(raf);
     const c = u.card; for (const k of Object.keys(c)) delete c[k]; Object.assign(c, JSON.parse(u.before));
@@ -5686,8 +5742,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     Object.assign(S, { streak: v.streak, best: v.best, right: v.right, answered: v.answered, missed: new Set(v.missed), retries: v.retries, done: new Set(v.done), queue: v.queue, coinsEarned: v.coinsEarned, coinsLost: v.coinsLost, xpEarned: v.xpEarned, crates: v.crates, shield: v.shield, shieldSaved: v.shieldSaved, doubleLeft: v.doubleLeft, ksCount: v.ksCount || 0, tripleLeft: v.tripleLeft || 0, idks: v.idks || 0 });
     S.guesses.length = v.nGuesses || 0;
     S.times.length = v.nTimes; S.idx = u.idx;
-    persist(S.deck); saveProfile(); toast("Undid your last answer");
-    nextCard();
+    persist(S.deck); saveProfile();
   }
   function logDay(correct) {
     P.days = P.days || {};
@@ -5787,9 +5842,9 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     const guessWhy = S.idk || i === null || S.typedResult != null || !S.markGuess ? "" : "Marked as a guess";
     if (guessWhy) { S.guesses.push({ id: card.id, right: correct, why: guessWhy }); if (correct) S.assisted = true; }
     if (S.idk) S.idks++;
-    const fast = correct && elapsed < S.dur * 0.4 && !S.assisted;
-    // Auto-grade: a miss is Again; a helped or very slow pick is Hard; a fast typed answer is Easy.
-    const g = !correct ? 1 : S.assisted ? 2 : S.typing ? (fast ? 4 : 3) : (elapsed > S.dur * 0.8 ? 2 : 3);
+    const fast = correct && elapsed < S.dur * 0.4 && !S.assisted && !S.override;
+    // Auto-grade: a miss is Again; a helped or very slow pick is Hard; a fast typed answer is Easy; one you corrected yourself is Good.
+    const g = !correct ? 1 : S.override ? 3 : S.assisted ? 2 : S.typing ? (fast ? 4 : 3) : (elapsed > S.dur * 0.8 ? 2 : 3);
     S.times.push(elapsed);
     const hadSentence = !!S.hidSentence;
     const earned = recordAnswer(card, g, fast);
@@ -5829,6 +5884,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
       if (S.idk) $("#d-flash").textContent = "No problem. Learn this one; it comes back in a few cards.";
       else if (guessWhy) $("#d-flash").textContent = `Marked as a guess. "I don't know" (0) costs no coins if you have no idea.`;
       showFeedback(card, false, S.idk ? "Here's the answer" : i === null ? "Out of time" : "Missed");
+      if (!S.idk && i !== null) $("#btn-right").classList.remove("hidden");
       if (P.autoNext !== false) {
         // Auto-next: give time to read the right answer, then move on. "Stay on this card" cancels.
         $("#btn-stay").classList.remove("hidden");
@@ -5936,6 +5992,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
   const stillOn = c => S && S.locked && S.card === c && !$("#view-drill").classList.contains("hidden");
   function showFeedback(card, good, verdict) {
     const fb = $("#d-feedback");
+    $("#btn-right").classList.add("hidden");
     fb.classList.toggle("good", good); fb.classList.toggle("bad", !good);
     $("#d-verdict").textContent = verdict;
     $("#d-answer").textContent = card.choices[card.answer];
@@ -6000,6 +6057,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     if (k === "u" || ((e.ctrlKey || e.metaKey) && k === "z")) { e.preventDefault(); undoLast(); return; }
     if ((k === "0" || k === "x" || k === "?") && !S.locked) { e.preventDefault(); sayIdk(); return; }
     if (k === "g" && !S.locked) { e.preventDefault(); toggleGuess(); return; }
+    if (k === "y" && S.locked && !$("#btn-right").classList.contains("hidden")) { e.preventDefault(); iWasRight(); return; }
     if (S.flip) {
       if (!S.revealed && !S.locked && (k === " " || k === "enter")) { e.preventDefault(); revealAnswer(); return; }
       if (S.revealed && ["1", "2", "3", "4"].includes(k)) { e.preventDefault(); gradeFlip(Number(k)); return; }
