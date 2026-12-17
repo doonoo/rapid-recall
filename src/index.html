@@ -367,8 +367,15 @@ button.sub-name { cursor: pointer; font: 700 18px/1.2 var(--font-display); }
 .tile-title h3 { word-break: break-word; }
 .opts label, .opts select { min-width: 0; width: 100%; }
 .tile-actions { display: flex; gap: 8px; }
+.custom-panel { margin-top: 10px; padding: 12px; border: 1px solid var(--line, #2a3340); border-radius: 12px; }
+.custom-box { display: grid; gap: 8px; }
+.custom-box input[type=number] { width: 100%; }
 .tile-actions .play { flex: 1; width: auto; }
 .edit-btn { min-height: 44px; }
+/* With Custom there are three buttons: Play takes the full row, Custom and Edit share the one below. */
+.tile-actions:has(.custom-btn) { flex-wrap: wrap; }
+.tile-actions:has(.custom-btn) .play { flex: 1 1 100%; }
+.tile-actions .custom-btn, .tile-actions .edit-btn { flex: 1 1 0; }
 .crow.editing { grid-template-columns: minmax(0, 1fr); border-color: var(--accent); }
 .edit-grid { display: grid; gap: 10px; }
 .mcrow { display: flex; gap: 8px; align-items: center; margin-top: 6px; }
@@ -3093,7 +3100,64 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
   // Playing a parent: every subdeck's due cards, each within its own new-cards-a-day limit.
   function playStack(node) {
     const ids = oneEach(decksUnder(node).flatMap(d => dueCards(d))).map(c => c.id);
-    startDrill(stackDeck(node), ids.length ? "ids" : "all", ids.length ? ids : null);
+    startDrill(stackDeck(node), ids.length ? "due" : "all", ids.length ? ids : null);
+  }
+  // Custom quiz: pick how many cards and which kind, for one deck or a whole parent. Answers count like a normal session.
+  const CUSTOM_PICKS = [["duefirst", "Due first, then any"], ["due", "Due only"], ["any", "Any cards (random)"], ["new", "New cards only"], ["seen", "Cards I've studied"], ["weak", "Weakest first"], ["missed", "Missed in the last 7 days"], ["flagged", "Flagged cards"]];
+  let customN = (() => { try { return Number(localStorage.getItem("rapidrecall.customN")) || 20; } catch { return 20; } })();
+  function customIds(deck, n, kind) {
+    const now = Date.now(), live = c => !c.suspended && quietOk(c), out = [], took = new Set();
+    let base = deck.cards.filter(live);
+    // "Due only" is exactly what Play would give (each deck's new-cards-a-day limit included).
+    const due = () => (deck.custom ? decksUnder2(deck) : [deck]).flatMap(dueCards);
+    const weak = c => c.seen ? (c.box || 0) * 10 + (c.stab || 0) - (c.lapses || 0) * 5 - (c.lastFail && now - c.lastFail < 7 * DAY ? 50 : 0) : 1e6;
+    let lists;
+    if (kind === "due") lists = [shuffle(due().filter(c => c.seen)).concat(shuffle(due().filter(c => !c.seen)))];
+    else if (kind === "duefirst") lists = [shuffle(base.filter(c => c.seen && c.due <= now)), shuffle(base.filter(c => !c.seen)), shuffle(base.filter(c => c.seen && c.due > now))];
+    else if (kind === "new") lists = [shuffle(base.filter(c => !c.seen))];
+    else if (kind === "seen") lists = [shuffle(base.filter(c => c.seen))];
+    else if (kind === "weak") lists = [shuffle(base.filter(c => c.seen)).sort((a, b) => weak(a) - weak(b)), shuffle(base.filter(c => !c.seen))];
+    else if (kind === "missed") lists = [shuffle(base.filter(c => c.lastFail && now - c.lastFail < 7 * DAY))];
+    else if (kind === "flagged") lists = [shuffle(base.filter(c => c.flag))];
+    else lists = [shuffle(base)];
+    const flat = lists.flat();
+    // One card per note first (like a normal session); siblings only if you asked for more cards than there are notes.
+    const notes = new Set();
+    for (const c of flat) { if (out.length >= n) break; const k = noteKey(c); if (!notes.has(k)) { notes.add(k); out.push(c.id); took.add(c.id); } }
+    for (const c of flat) { if (out.length >= n) break; if (!took.has(c.id)) { out.push(c.id); took.add(c.id); } }
+    return out;
+  }
+  // The real decks behind a parent stack (stackDeck keeps them in its sources).
+  const decksUnder2 = deck => [...deck.sources].map(id => decks.get(id)).filter(Boolean);
+  function customBox(getDeck, name) {
+    const total = getDeck().cards.filter(c => !c.suspended).length;
+    const num = el("input", { type: "number", min: 1, max: Math.max(1, total), value: Math.min(customN, Math.max(1, total)), inputmode: "numeric", "aria-label": `How many cards from ${name}` });
+    const kind = el("select", { "aria-label": `Which cards from ${name}` });
+    for (const [v, t] of CUSTOM_PICKS) kind.append(el("option", { value: v, text: t }));
+    const quick = [10, 25, 50, 100].filter(x => x < total).map(x => el("button", { class: "btn small", type: "button", onclick: () => { num.value = x; } }, String(x)));
+    quick.push(el("button", { class: "btn small", type: "button", onclick: () => { num.value = total; } }, `All ${total.toLocaleString()}`));
+    const go = () => {
+      const n = Math.max(1, Math.floor(Number(num.value) || 0));
+      customN = n; try { localStorage.setItem("rapidrecall.customN", String(n)); } catch {}
+      const deck = getDeck(), ids = customIds(deck, n, kind.value);
+      if (!ids.length) { toast("No cards here match that."); return; }
+      if (ids.length < n) toast(`Only ${ids.length} cards match, so that's the quiz.`);
+      startDrill(deck, "every", ids);
+    };
+    num.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); go(); } });
+    return el("div", { class: "custom-box" }, [
+      el("div", { class: "opts" }, [el("label", {}, ["Custom quiz: how many cards", num]), el("label", {}, ["Which cards", kind])]),
+      el("div", { class: "deck-actions" }, [...quick, el("span", { class: "spacer" }), el("button", { class: "btn small primary", type: "button", disabled: !total, onclick: go }, "Start custom")])
+    ]);
+  }
+  function customToggle(key, panel) {
+    if (openMore.has(key)) panel.classList.remove("hidden"); else panel.classList.add("hidden");
+    return el("button", { class: "btn custom-btn", type: "button", "aria-expanded": String(openMore.has(key)), onclick: e => {
+      const on = panel.classList.toggle("hidden") === false;
+      if (on) openMore.add(key); else openMore.delete(key);
+      e.currentTarget.setAttribute("aria-expanded", String(on));
+      if (on) { const i = panel.querySelector("input"); if (i) i.focus(); }
+    } }, "Custom");
   }
   function toggleTree(n) { const k = treeKey(n); if (collapsed.has(k)) collapsed.delete(k); else collapsed.add(k); saveCollapsed(); renderLibrary(); }
   function deckRow(d, label, depth) {
@@ -3127,7 +3191,8 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
         el("button", { class: "btn small", type: "button", disabled: !cards.length, onclick: () => startDrill(stackDeck(n), "every") }, "Drill all"),
         exportStackBtn(n, ds, cards),
         el("span", { class: "muted", style: "font-size:13px", text: `${plural(ds.length, "subdeck")}, ${cards.length.toLocaleString()} cards` })
-      ])
+      ]),
+      customBox(() => stackDeck(n), n.name)
     ]);
     return el("div", { class: "sub-row sub-group", style: `--depth:${depth}` }, [
       el("div", { class: "sub-main" }, [
@@ -3205,6 +3270,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
       flag("hideSentence", "Hide the example sentence until I answer", d => hideOn(d)),
       stackManage(node, ds, cards)
     ]);
+    const stackCustom = el("div", { class: "custom-panel" }, [customBox(() => stackDeck(node), node.name)]);
     return el("article", { class: "stack" + (due ? " has-due" : "") }, [
       el("div", { class: "stack-head" }, [
         el("button", { class: "stack-toggle", type: "button", "aria-expanded": String(open), title: open ? "Hide subdecks" : "Show subdecks", onclick: () => toggleTree(node) }, open ? "▾" : "▸"),
@@ -3218,8 +3284,10 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
       boxLegend(cards),
       el("div", { class: "stack-actions" }, [
         el("button", { class: "btn primary play", type: "button", disabled: !cards.length, onclick: () => playStack(node) }, due ? `Play all ${due} due` : "Practice all"),
+        cards.length ? customToggle("custom:" + treeKey(node), stackCustom) : null,
         countsEl(c)
       ]),
+      stackCustom,
       el("div", { class: "subs" + (open ? "" : " hidden") }, [
         el("div", { class: "sub-head", "aria-hidden": "true" }, [el("span", { text: "Deck" }), el("span", { text: "Progress" }), el("span", { class: "counts" }, [el("span", { text: "New" }), el("span", { text: "Learn" }), el("span", { text: "Due" })]), el("span")]),
         ...treeRows(node, 0)
@@ -3400,6 +3468,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
         el("input", { type: "checkbox", checked: hideOn(d), onchange: e => { d.hideSentence = e.target.checked; persist(d); } }),
         "Hide the example sentence until I answer"
       ]),
+      total ? customBox(() => d, shortTitle(d)) : null,
       el("div", { class: "deck-actions" }, [
         el("button", { class: "btn small", type: "button", onclick: () => startDrill(d, "every") }, "Drill all"),
         el("button", { class: "btn small", type: "button", onclick: () => openCards(d) }, "Edit deck"),
@@ -3423,6 +3492,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
       el("div", { class: "tile-actions" }, [
         total ? el("button", { class: "btn primary play", type: "button", onclick: () => startDrill(d, due ? "due" : "all") }, due ? `Play ${due} due` : "Practice")
               : el("button", { class: "btn primary play", type: "button", onclick: () => openCards(d) }, "Add cards"),
+        total ? el("button", { class: "btn custom-btn", type: "button", title: "Quiz however many cards you want", onclick: () => { more.open = true; openMore.add(d.id); const i = more.querySelector(".custom-box input"); if (i) { i.scrollIntoView({ block: "center" }); i.focus(); } } }, "Custom") : null,
         el("button", { class: "btn edit-btn", type: "button", onclick: () => openCards(d) }, "Edit")
       ]),
       more
@@ -5186,7 +5256,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
   function startCustom(kind, title) {
     const { cards, home } = customPool(kind);
     if (!cards.length) { toast("No cards match that right now."); return; }
-    startDrill({ id: "custom", title, custom: true, cards, home, seconds: 8, url: "", sources: new Set([...home.values()].map(d => d.id)) }, "all");
+    startDrill({ id: "custom", title, custom: true, cards, home, seconds: 8, url: "", sources: new Set([...home.values()].map(d => d.id)) }, "every");
   }
 
   // ---------- Storage: how full the saved decks and the picture/audio files are ----------
@@ -5862,7 +5932,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     if (ordered) { const pos = new Map(deck.cards.map((c, i) => [c.id, i])); pool = pool.slice().sort((a, b) => pos.get(a.id) - pos.get(b.id)); }
     else pool = cram ? shuffle(pool) : shuffle(pool).sort((a, b) => (a.seen ? a.box : 1.5) - (b.seen ? b.box : 1.5));
     if (cram) pool = spreadSiblings(pool);
-    else { if (!ids) pool = oneEach(pool); if (which !== "every") pool = pool.slice(0, SESSION_CAP); } // "Drill all" plays the whole deck
+    else { if (!ids) pool = oneEach(pool); if (which === "all") pool = pool.slice(0, SESSION_CAP); } // Only quick Practice stops at 30: due, Drill all and Custom play every card picked
     S = {
       cram, cramIds: cram ? pool.map(c => c.id) : null, round: 1,
       deck, queue: pool.map(c => c.id), idx: 0, uniq: pool.length, done: new Set(),
