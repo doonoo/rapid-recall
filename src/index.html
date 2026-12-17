@@ -596,6 +596,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
       <span id="coin-pill" class="pill coin" title="Coins">$0</span>
       <button id="btn-music" class="btn small" type="button" aria-pressed="true">Music on</button>
       <button id="btn-sound" class="btn small" type="button" aria-pressed="true">Sound on</button>
+      <button id="btn-quiet" class="btn small" type="button" aria-pressed="false" title="Quiet mode: skip cards you have to hear (listening, dictation) and don't auto-play card audio. They stay due for later.">Quiet mode off</button>
       <button id="btn-vol" class="btn small" type="button">Volume</button>
       <span id="store-pill" class="pill">Connecting…</span>
     </div>
@@ -969,6 +970,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
           <button id="btn-timer" class="btn small" type="button" aria-pressed="true" title="Turn the clock on or off for this drill (T)">Timer on</button>
           <button id="btn-dmusic" class="btn small" type="button" aria-pressed="true" title="Music on or off (M)">Music on</button>
           <button id="btn-dsfx" class="btn small" type="button" aria-pressed="true" title="Game sound effects on or off (E). Card audio still plays.">Effects on</button>
+          <button id="btn-dquiet" class="btn small" type="button" aria-pressed="false" title="Quiet mode: skip cards you have to hear (listening, dictation) and don't auto-play card audio (Q)">Quiet mode off</button>
           <button id="btn-dvol" class="btn small" type="button">Volume</button>
           <button id="btn-pause" class="btn small" type="button">Pause</button>
           <button id="btn-quit" class="btn small" type="button">End drill</button>
@@ -1016,7 +1018,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
           </div>
         </div>
       </div>
-      <p class="keys-help">Keys: 1–4 or A–D to answer · 0 or X I don't know · G I'm guessing · Y I was right (after a miss) · Space shows the answer in Flip mode · P pause · T timer on/off · M music · U undo · Enter for next · Esc to end. A fast right answer pushes the card further out.</p>
+      <p class="keys-help">Keys: 1–4 or A–D to answer · 0 or X I don't know · G I'm guessing · Y I was right (after a miss) · Space shows the answer in Flip mode · P pause · T timer on/off · M music · Q quiet mode · U undo · Enter for next · Esc to end. A fast right answer pushes the card further out.</p>
     </div>
   </section>
 
@@ -1211,9 +1213,27 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
   const oneEach = (list, taken = new Set()) => list.filter(c => { const k = noteKey(c); if (taken.has(k)) return false; taken.add(k); return true; });
   // Cram keeps every card, but spreads siblings out: each note's first card, then each note's second card, and so on.
   const spreadSiblings = list => { const n = new Map(); return list.map((c, i) => { const k = noteKey(c), r = n.get(k) || 0; n.set(k, r + 1); return [r, i, c]; }).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]); };
+  // Quiet mode: cards you can only answer by listening (Listen, Dictation, "What do you hear?") sit out, still due,
+  // and card audio doesn't play by itself. For studying where you can't use sound.
+  const SOUND_TASK = /🎧|\blisten\s*[·:•\-–—]|\bdictation\b|what (did )?you hear|type what you hear|\bdictado\b|\bescucha\s*[·:•\-–—]/i;
+  const soundMemo = new WeakMap();
+  function needsSound(c) {
+    if (soundMemo.has(c)) return soundMemo.get(c);
+    let v = !!c.listen || c.q === SND_Q;
+    if (!v) {
+      const front = String((c.raw && c.raw.q) || c.html || "");
+      if ((c.snd && c.snd.length) || /\[sound:|<audio\b/i.test(front)) {
+        const seen = (front || String(c.q || "")).replace(/<(script|style|details)\b[\s\S]*?<\/\1>/gi, " ").replace(/<[^>]+>/g, " ").replace(/\[sound:[^\]]*\]|&nbsp;/g, " ").trim();
+        v = !seen || SOUND_TASK.test(seen);
+      }
+    }
+    soundMemo.set(c, v);
+    return v;
+  }
+  const quietOk = c => !P.quiet || !needsSound(c);
   const dueCards = deck => {
     // Buried cards (siblings answered today, or buried in Anki) sit out until tomorrow.
-    const now = Date.now(), live = c => !c.suspended && !(c.buriedUntil > now), taken = new Set();
+    const now = Date.now(), live = c => !c.suspended && !(c.buriedUntil > now) && quietOk(c), taken = new Set();
     const rev = oneEach(deck.cards.filter(c => c.seen && live(c) && c.due <= now), taken), left = newLeft(deck);
     return left > 0 ? rev.concat(oneEach(deck.cards.filter(c => !c.seen && live(c)), taken).slice(0, left)) : rev;
   };
@@ -2049,6 +2069,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     const au = $("#btn-auto"); if (au) { const on = P.autoNext !== false; au.textContent = on ? "Auto-next on" : "Auto-next off"; au.setAttribute("aria-pressed", String(on)); }
     const s = $("#btn-sound"); if (s) { s.textContent = P.sound ? "Sound on" : "Sound off"; s.setAttribute("aria-pressed", String(!!P.sound)); }
     for (const fx of [$("#btn-dsfx"), $("#vol-fx")]) if (fx) { const on = P.fx !== false; fx.textContent = on ? "Effects on" : "Effects off"; fx.setAttribute("aria-pressed", String(on)); }
+    for (const q of [$("#btn-quiet"), $("#btn-dquiet")]) if (q) { q.textContent = P.quiet ? "Quiet mode on" : "Quiet mode off"; q.setAttribute("aria-pressed", String(!!P.quiet)); }
   }
   function saveProfile() { refreshCoins(); clearTimeout(profTimer); profTimer = setTimeout(writeProfile, 700); }
   async function writeProfile() {
@@ -3046,7 +3067,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
   // Anki's three numbers: new cards you'll see today, cards still being learned, and reviews due.
   function deckCounts(d) {
     // Counted one card per note, the way a session plays them.
-    const now = Date.now(), live = c => !c.suspended && !(c.buriedUntil > now), taken = new Set();
+    const now = Date.now(), live = c => !c.suspended && !(c.buriedUntil > now) && quietOk(c), taken = new Set();
     let lrn = 0, rev = 0, unseen = 0;
     for (const c of oneEach(d.cards.filter(c => live(c) && c.seen && c.due <= now), taken)) { if (c.box === 0 || (c.stab || 0) < 1) lrn++; else rev++; }
     unseen = oneEach(d.cards.filter(c => live(c) && !c.seen), taken).length;
@@ -3861,6 +3882,16 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
   window.addEventListener("keydown", gesture, { capture: true });
   $("#btn-music").addEventListener("click", () => { P.music = !P.music; saveProfile(); if (P.music) musicStart(); else musicStop(); });
   $("#btn-dmusic").addEventListener("click", () => $("#btn-music").click());
+  function toggleQuiet() {
+    P.quiet = !P.quiet; saveProfile();
+    const inDrill = S && !$("#view-drill").classList.contains("hidden");
+    if (P.quiet) stopSnd();
+    toast(P.quiet ? "Quiet mode on: listening and dictation cards wait for later, and card audio won't play by itself." : "Quiet mode off");
+    if (inDrill) { if (P.quiet && S.card && !S.locked && needsSound(S.card)) { S.idx++; nextCard(); } }
+    else renderLibrary();
+  }
+  $("#btn-quiet").addEventListener("click", toggleQuiet);
+  $("#btn-dquiet").addEventListener("click", toggleQuiet);
   // Volume panel: separate sliders for music and sound effects, saved with your profile.
   function openVol() {
     $("#vol-music").value = P.musicVol ?? 70; $("#vol-sfx").value = P.sfxVol ?? 80;
@@ -4015,7 +4046,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
       const fix = s => s.replace(/asset:([\w-]+)/g, (m, id) => url[id] || m);
       body = fix(body); css = fix(css).replace(/<\//g, "<\\/");
       const cs = getComputedStyle(document.documentElement), dark = /dark/.test(cs.colorScheme || "");
-      f.srcdoc = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><style>html,body{margin:0;padding:0;background:transparent;color:${cs.getPropertyValue("--ink")};font:16px/1.5 system-ui,sans-serif;overflow:hidden}img{max-width:100%;height:auto}.cloze{font-weight:700;color:${cs.getPropertyValue("--accent")}}${css}.anki .card{background:transparent!important;color:inherit!important;min-height:0!important;margin:0!important}</style></head><body><div class="anki nt-${String(nt || "").replace(/\W/g, "")}"><div class="card${dark ? " nightMode night_mode" : ""}">${body}</div></div><script>(function(){var s=function(){parent.postMessage({rrFrame:${JSON.stringify(fid)},h:document.documentElement.scrollHeight},"*")};addEventListener("load",s);if(window.ResizeObserver)new ResizeObserver(s).observe(document.body);setTimeout(s,60);setTimeout(s,700)})();<\/script><\/body><\/html>`;
+      f.srcdoc = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="${dark ? "dark" : "light"}"><style>html{color-scheme:${dark ? "dark" : "light"}}html,body{margin:0;padding:0;background:transparent;color:${cs.getPropertyValue("--ink")};font:16px/1.5 system-ui,sans-serif;overflow:hidden}img{max-width:100%;height:auto}.cloze{font-weight:700;color:${cs.getPropertyValue("--accent")}}${css}.anki .card{background:transparent!important;color:inherit!important;min-height:0!important;margin:0!important}</style></head><body><div class="anki nt-${String(nt || "").replace(/\W/g, "")}"><div class="card${dark ? " nightMode night_mode" : ""}">${body}</div></div><script>(function(){var s=function(){parent.postMessage({rrFrame:${JSON.stringify(fid)},h:document.documentElement.scrollHeight},"*")};addEventListener("load",s);if(window.ResizeObserver)new ResizeObserver(s).observe(document.body);setTimeout(s,60);setTimeout(s,700)})();<\/script><\/body><\/html>`;
     })();
     return f;
   }
@@ -4413,7 +4444,11 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     const tag = c => { const m = String(c.q).split(" / ")[0].match(POS_TAIL); return m ? m[1].toLowerCase() : ""; };
     const t = tag(card), verb = /^to /i.test(card.a);
     const score = c => (t && tag(c) !== t ? 1000 : 0) + (/^to /i.test(c.a) !== verb ? 500 : 0) + Math.abs(c.a.length - L);
-    const pool = shuffle(deck.cards.filter(c => c.a && c.a !== card.a && !c.flipOnly)).slice(0, 200).sort((x, y) => score(x) - score(y));
+    // Wrong answers come from cards of the same kind (same Anki note type and card template) when there are enough,
+    // so a "synonym contrast" card gets other contrasts, not example sentences.
+    const all = deck.cards.filter(c => c.a && c.a !== card.a && !c.flipOnly);
+    const sameKind = all.filter(c => (c.nt || "") === (card.nt || "") && (c.ord || 0) === (card.ord || 0));
+    const pool = shuffle(new Set(sameKind.map(c => c.a)).size >= 3 ? sameKind : all).slice(0, 200).sort((x, y) => score(x) - score(y));
     for (const c of pool) { if (!picks.includes(c.a)) picks.push(c.a); if (picks.length === 3) break; }
     return [card.a, ...picks];
   }
@@ -5767,7 +5802,8 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
   function hasSentence(q) {
     const i = String(q).indexOf(" / "); if (i < 0) return false;
     const a = q.slice(0, i).trim(), b = q.slice(i + 3).trim();
-    return a.length <= 40 && a.split(/\s+/).length <= 4 && !/[.?!:]$/.test(a) && b.length > a.length;
+    // A first line that opens with an emoji or symbol is a card header ("⏰ Daily Routine"), not a word: nothing to hide.
+    return a.length <= 40 && a.split(/\s+/).length <= 4 && !/[.?!:]$/.test(a) && /^[\p{L}\p{N}¿¡"'(]/u.test(a) && b.length > a.length;
   }
   function renderQuestion(card, short) {
     const dq = $("#d-q"); dq.textContent = "";
@@ -5800,6 +5836,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     else if (which === "due") pool = dueCards(deck);
     else if (cram) pool = deck.cards.filter(c => !c.suspended && (pick === "new" ? !c.seen : pick === "seen" ? c.seen : pick === "missed" ? (c.lastFail && now - c.lastFail < 7 * DAY) : pick === "flagged" ? !!c.flag : /^tag:/.test(pick) ? (c.tags || []).includes(pick.slice(4)) : true));
     else pool = deck.cards.filter(c => !c.suspended);
+    if (P.quiet && pool.length) { pool = pool.filter(quietOk); if (!pool.length) { toast("Quiet mode is on, and every card here needs sound."); return; } }
     if (!pool.length) { if (cram) toast("No cards in this deck match that."); return; }
     // Random: missed-before cards first, then shuffled, capped for a rapid session. Cram takes the whole set and loops.
     // In order: cards come in the order they sit in the deck, like Anki's "show new cards in order added".
@@ -5832,7 +5869,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
       if (!S.cram) return finishDrill();
       // Cram never runs out: start another shuffled round, not opening with the card just shown.
       const last = S.queue[S.queue.length - 1];
-      const left = S.cramIds.filter(id => S.deck.cards.some(c => c.id === id && !c.suspended));
+      const left = S.cramIds.filter(id => S.deck.cards.some(c => c.id === id && !c.suspended && quietOk(c)));
       const byId = new Map(S.deck.cards.map(c => [c.id, c]));
       const next = spreadSiblings((S.deck.order === "ordered" ? left : shuffle(left)).map(id => byId.get(id))).map(c => c.id);
       if (!next.length) return finishDrill();
@@ -5840,7 +5877,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
       S.queue.push(...next); S.round++; toast(`Round ${S.round}`);
     }
     const card = cardById(S.queue[S.idx]);
-    if (!card) { S.idx++; return nextCard(); }
+    if (!card || !quietOk(card)) { S.idx++; return nextCard(); }
     S.frozen = false;
     S.paused = false; $("#d-paused").classList.add("hidden"); $("#btn-pause").textContent = "Pause";
     S.second = false;
@@ -5867,7 +5904,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     // Anki audio: the front's sound plays when the card comes up (with sound on); the button replays it.
     $("#d-play").classList.toggle("hidden", !(card.snd && card.snd.length));
     $("#d-play").innerHTML = "&#9654; Play audio";
-    if (P.sound) playSnd(card.snd); else stopSnd();
+    if (P.sound && !P.quiet) playSnd(card.snd); else stopSnd();
     $("#d-flash").textContent = S.proving ? (S.typing ? "Recall check: type it from memory" : "Recall check: say it in your head, then show the answer") : "";
     $("#d-feedback").classList.add("hidden");
     clearTimeout(S.autoTimer); $("#btn-stay").classList.add("hidden");
@@ -6281,6 +6318,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     if (S.paused) return;
     if (k === "t") { e.preventDefault(); toggleTimer(); return; }
     if (k === "m") { e.preventDefault(); $("#btn-music").click(); return; }
+    if (k === "q") { e.preventDefault(); toggleQuiet(); return; }
     if (k === "e") { e.preventDefault(); toggleFx(); return; }
     if (k === "r" && !$("#d-play").classList.contains("hidden")) { e.preventDefault(); playSnd(sndNow(S.card)); return; }
     if (S.think && !S.locked && (k === " " || k === "enter")) { e.preventDefault(); showChoices(); return; }
