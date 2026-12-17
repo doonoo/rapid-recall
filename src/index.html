@@ -3092,13 +3092,32 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     ]);
   }
   function groupRow(n, depth) {
-    const ds = decksUnder(n), c = addCounts(ds), open = !collapsed.has(treeKey(n));
+    const ds = decksUnder(n), c = addCounts(ds), open = !collapsed.has(treeKey(n)), cards = ds.flatMap(d => d.cards);
+    // A deck inside a parent that has its own subdecks: the ⋯ button opens drill, cram and export for all of them.
+    const moreKey = "grp:" + treeKey(n), cram = el("select", { "aria-label": `Cram ${n.name}` });
+    for (const [v, t] of [["all", "All cards"], ["new", "New cards only"], ["seen", "Cards I've studied"], ["missed", "Missed in the last 7 days"]]) cram.append(el("option", { value: v, text: t }));
+    const more = el("details", { class: "more", open: openMore.has(moreKey), ontoggle: e => { if (e.currentTarget.open) openMore.add(moreKey); else openMore.delete(moreKey); } }, [
+      el("summary", { text: "Options" }),
+      el("div", { class: "opts" }, [
+        el("label", {}, [`Cram all of ${n.name}`, cram]),
+        el("div", { style: "display:flex;align-items:end" }, [el("button", { class: "btn small primary", type: "button", disabled: !cards.length, onclick: () => startDrill(stackDeck(n), "cram", null, cram.value) }, "Start cram")])
+      ]),
+      el("div", { class: "deck-actions" }, [
+        el("button", { class: "btn small", type: "button", disabled: !cards.length, onclick: () => startDrill(stackDeck(n), "every") }, "Drill all"),
+        exportStackBtn(n, ds, cards),
+        el("span", { class: "muted", style: "font-size:13px", text: `${plural(ds.length, "subdeck")}, ${cards.length.toLocaleString()} cards` })
+      ])
+    ]);
     return el("div", { class: "sub-row sub-group", style: `--depth:${depth}` }, [
       el("div", { class: "sub-main" }, [
         el("button", { class: "sub-name", type: "button", "aria-expanded": String(open), onclick: () => toggleTree(n) }, [el("span", { class: "sub-chev", "aria-hidden": "true", text: open ? "▾" : "▸" }), el("span", { text: n.name })]),
-        miniBar(ds.flatMap(d => d.cards)), countsEl(c),
-        el("span", { class: "sub-btns" }, [el("button", { class: "btn small" + (c.nw + c.lrn + c.rev ? " primary" : ""), type: "button", onclick: () => playStack(n) }, "Play all")])
-      ])
+        miniBar(cards), countsEl(c),
+        el("span", { class: "sub-btns" }, [
+          el("button", { class: "btn small" + (c.nw + c.lrn + c.rev ? " primary" : ""), type: "button", onclick: () => playStack(n) }, "Play all"),
+          el("button", { class: "btn small more-btn", type: "button", title: "Options", "aria-label": `Options for ${n.name}`, "aria-expanded": String(more.open), onclick: e => { more.open = !more.open; e.currentTarget.setAttribute("aria-expanded", String(more.open)); } }, "\u22EF")
+        ])
+      ]),
+      more
     ]);
   }
   function treeRows(node, depth) {
