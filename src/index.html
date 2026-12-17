@@ -1269,13 +1269,15 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
 
   const EXAMPLE = (() => {
     const d = makeDeck({
-      title: "Four-stroke engine basics", url: "", seconds: 8, cards: [
-        { q: "In a four-stroke engine, which stroke comes right after intake?", choices: ["Compression", "Power", "Exhaust", "Overlap"], answer: 0, explain: "The order is intake, compression, power, exhaust." },
-        { q: "During the compression stroke, the valves are:", choices: ["Both closed", "Both open", "Intake open, exhaust closed", "Intake closed, exhaust open"], answer: 0, explain: "Both valves seal so the piston can squeeze the air-fuel mixture." },
-        { q: "How many crankshaft revolutions make one full four-stroke cycle?", choices: ["2", "1", "4", "½"], answer: 0, explain: "Four strokes take two full turns of the crank, 720 degrees." },
-        { q: "What ignites the air-fuel mixture in a gasoline engine?", choices: ["Spark plug", "Heat of compression", "Glow plug", "Fuel pump"], answer: 0, explain: "Gas engines use a spark. Diesels rely on the heat of compression." },
-        { q: "The camshaft turns at what speed compared to the crankshaft?", choices: ["Half speed", "Same speed", "Double speed", "Quarter speed"], answer: 0, explain: "Each valve opens once per cycle, so the cam turns once for every two crank turns." },
-        { q: "What pushes burned gases out on the exhaust stroke?", choices: ["The piston moving up", "Intake vacuum", "The spark plug", "The oil pump"], answer: 0, explain: "With the exhaust valve open, the rising piston sweeps the cylinder out." }
+      title: "Japanese: first words", url: "", seconds: 8, cards: [
+        { q: "What does 水 (みず, mizu) mean?", choices: ["Water", "Fire", "Tree", "Rain"], answer: 0, explain: "水 is water. Fire is 火 (ひ), tree is 木 (き), rain is 雨 (あめ)." },
+        { q: "What does 食べる (たべる, taberu) mean?", choices: ["To eat", "To drink", "To see", "To sleep"], answer: 0, explain: "食べる is to eat. To drink is 飲む (のむ), to see is 見る (みる), to sleep is 寝る (ねる)." },
+        { q: "Which hiragana is read \"ka\"?", choices: ["か", "さ", "た", "な"], answer: 0, explain: "か is ka. さ is sa, た is ta, な is na." },
+        { q: "How do you say \"thank you\" in Japanese?", choices: ["ありがとう (arigatō)", "すみません (sumimasen)", "おはよう (ohayō)", "さようなら (sayōnara)"], answer: 0, explain: "ありがとう is thank you. すみません is excuse me or sorry, おはよう is good morning, さようなら is goodbye." },
+        { q: "What does 大きい (おおきい, ōkii) mean?", choices: ["Big", "Small", "New", "Expensive"], answer: 0, explain: "大きい is big. Small is 小さい (ちいさい), new is 新しい (あたらしい), expensive is 高い (たかい)." },
+        { q: "Which kanji means \"day\" or \"sun\"?", choices: ["日", "月", "山", "川"], answer: 0, explain: "日 is day or sun. 月 is moon or month, 山 is mountain, 川 is river." },
+        { q: "What is 三 (さん, san) as a number?", choices: ["3", "4", "6", "8"], answer: 0, explain: "一 二 三 are 1, 2, 3. Four is 四 (よん), six is 六 (ろく), eight is 八 (はち)." },
+        { q: "What does 学校 (がっこう, gakkō) mean?", choices: ["School", "Hospital", "Station", "Library"], answer: 0, explain: "学校 is school. Hospital is 病院 (びょういん), station is 駅 (えき), library is 図書館 (としょかん)." }
       ]
     });
     d.id = "example"; d.example = true;

@@ -4,10 +4,10 @@
 
 Rapid Recall is a flashcard app that plays like an arcade game. You drill your cards as fast, timed quizzes: right answers earn coins and XP, streaks of right answers set off combo rewards, and every session ends with a score. Behind the game, a spaced-repetition scheduler (the same idea Anki uses) decides which cards come back and when, so the cards you know drift away and the ones you miss come back sooner.
 
-It's made for things you have to know cold: certification exams like CompTIA Network+, trade skills like auto repair, and languages. It runs in the browser, installs as an app on Android or desktop, works fully offline, and imports your Anki decks with their progress.
+It's made for things you have to know cold: languages like Japanese, medical school, and certification exams like CompTIA Network+. It runs in the browser, installs as an app on Android or desktop, works fully offline, and imports your Anki decks with their progress.
 
 <p align="center">
-  <a href="docs/media/trailer.mp4"><img src="docs/media/trailer.gif" alt="Trailer: a drill session on an auto-mechanic deck. Right answers build a combo, setting off UAV, Care Package and Trophy System rewards, a level-up, and a results screen." width="720"></a>
+  <a href="docs/media/trailer.mp4"><img src="docs/media/trailer.gif" alt="Trailer: a drill session on a Japanese JLPT N5 vocabulary deck. Right answers build a combo, setting off UAV, Care Package and Trophy System rewards, the Trophy System saves the streak from a miss, and the session ends on the results screen." width="720"></a>
   <br>
   <sub>▶ <a href="docs/media/trailer.mp4"><b>Watch the trailer with music</b></a> (the soundtrack is the app's own Overworld Adventure track)</sub>
 </p>
@@ -22,15 +22,15 @@ It's made for things you have to know cold: certification exams like CompTIA Net
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/media/library.png" alt="Library: a level and XP bar, coins, daily streak, and an Automotive Mechanic parent deck with its 12 subdecks in an Anki-style table with New, Learn and Due counts."><br><b>Your decks, organized like Anki.</b> Parent decks hold their subdecks, with New / Learn / Due counts and one Play button for the whole tree.</td>
-    <td width="50%"><img src="docs/media/drill.png" alt="A drill card from the Engine Fundamentals subdeck with four choices, a countdown bar, combo and multiplier gauges, and the reward ladder."><br><b>Timed drills.</b> Pick from four, type the answer, think first, or flip and grade yourself. Fast right answers push a card further out.</td>
+    <td width="50%"><img src="docs/media/library.png" alt="Library: a Japanese (JLPT N5) parent deck with its 10 subdecks (Hiragana, Katakana, Greetings and more) in an Anki-style table with New, Learn and Due counts."><br><b>Your decks, organized like Anki.</b> Parent decks hold their subdecks, with New / Learn / Due counts and one Play button for the whole tree.</td>
+    <td width="50%"><img src="docs/media/drill.png" alt="A drill card from the Time &amp; Days subdeck asking what 朝 means, with four choices, a countdown bar, combo and multiplier gauges, and the reward ladder."><br><b>Timed drills.</b> Pick from four, type the answer, think first, or flip and grade yourself. Fast right answers push a card further out.</td>
   </tr>
   <tr>
     <td><img src="docs/media/killstreak.png" alt="A UAV combo reward going off with confetti after three right answers in a row."><br><b>Combos set off rewards.</b> 3 in a row calls a UAV, 4 a Care Package, 5 a Trophy System that saves your streak from one miss, all the way up to a Nuke at 30.</td>
-    <td><img src="docs/media/answer.png" alt="The answer side of an imported Anki card, in the card's own layout and colors, with the explanation underneath."><br><b>Anki cards look like they did in Anki.</b> The card's own layout, colors, pictures, sound and math come over.</td>
+    <td><img src="docs/media/answer.png" alt="The answer side of an imported Anki card for 月曜日, in the card's own layout and colors, with the meaning and reading underneath."><br><b>Anki cards look like they did in Anki.</b> The card's own layout, colors, pictures, sound and math come over.</td>
   </tr>
   <tr>
-    <td><img src="docs/media/summary.png" alt="Results screen: 100% accuracy, 0.8 second average answer, best streak 16, 20 cards, coins and XP earned, level 5."><br><b>Every session ends with a score.</b> Accuracy, speed, best streak, coins and XP, and the cards you missed to drill again.</td>
+    <td><img src="docs/media/summary.png" alt="Results screen for the Time &amp; Days subdeck: 100% accuracy, 0.9 second average answer, best streak 16, 16 cards, coins and XP earned, level 7."><br><b>Every session ends with a score.</b> Accuracy, speed, best streak, coins and XP, and the cards you missed to drill again.</td>
     <td><img src="docs/media/shop.png" alt="The shop's Music tab: song cards like Shop Floor, Island Breeze, Lo-fi Study, Synthwave, Boss Battle and Jazz Café with prices and Preview buttons."><br><b>Spend what you earn.</b> 29 soundtracks in every style (preview any of them), plus upgrades, pets, themes, titles and mystery boxes.</td>
   </tr>
   <tr>
@@ -39,7 +39,7 @@ It's made for things you have to know cold: certification exams like CompTIA Net
   </tr>
 </table>
 
-<p align="center"><img src="docs/media/phones.png" alt="Three phone screens: the deck library with level and coins, a drill question from the Lubrication and Cooling subdeck, and the same card answered correctly." width="760"><br><sub>The same app on a phone, installed from the APK or added to the home screen.</sub></p>
+<p align="center"><img src="docs/media/phones.png" alt="Three phone screens: the library with level and coins, a drill question asking what 食べる means, and the same card answered correctly." width="760"><br><sub>The same app on a phone, installed from the APK or added to the home screen.</sub></p>
 
 ## What makes it different
 
