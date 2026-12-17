@@ -1184,13 +1184,35 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     const k = dayKey(), used = deck.newToday && deck.newToday.day === k ? deck.newToday.count : 0;
     return Math.max(0, deck.newPerDay - used);
   }
+  // Siblings: cards made from the same note (an Anki note's Read/Listen/Cloze cards, or a card and its reverse).
+  // Like Anki, a session shows one card per note, and answering one holds the others back until tomorrow,
+  // so a sibling can't give away the answer.
+  const noteKey = c => c.guid || c.revOf || c.id;
+  const oneEach = (list, taken = new Set()) => list.filter(c => { const k = noteKey(c); if (taken.has(k)) return false; taken.add(k); return true; });
+  // Cram keeps every card, but spreads siblings out: each note's first card, then each note's second card, and so on.
+  const spreadSiblings = list => { const n = new Map(); return list.map((c, i) => { const k = noteKey(c), r = n.get(k) || 0; n.set(k, r + 1); return [r, i, c]; }).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]); };
   const dueCards = deck => {
-    // Buried cards (from Anki) sit out until tomorrow.
-    const now = Date.now(), live = c => !c.suspended && !(c.buriedUntil > now);
-    const rev = deck.cards.filter(c => c.seen && live(c) && c.due <= now), left = newLeft(deck);
-    return left > 0 ? rev.concat(deck.cards.filter(c => !c.seen && live(c)).slice(0, left)) : rev;
+    // Buried cards (siblings answered today, or buried in Anki) sit out until tomorrow.
+    const now = Date.now(), live = c => !c.suspended && !(c.buriedUntil > now), taken = new Set();
+    const rev = oneEach(deck.cards.filter(c => c.seen && live(c) && c.due <= now), taken), left = newLeft(deck);
+    return left > 0 ? rev.concat(oneEach(deck.cards.filter(c => !c.seen && live(c)), taken).slice(0, left)) : rev;
   };
   const startOfTomorrow = () => { const d = new Date(); d.setHours(24, 0, 0, 0); return +d; };
+  // Holds back the answered card's siblings (in any deck) that would otherwise come up today.
+  // Returns what it changed so Undo can put it back.
+  function burySiblings(card) {
+    const k = noteKey(card), until = startOfTomorrow(), changed = [];
+    for (const d of decks.values()) {
+      let hit = false;
+      for (const c of d.cards) {
+        if (c === card || noteKey(c) !== k || c.suspended || c.buriedUntil >= until) continue;
+        if (c.seen && c.due >= until) continue;
+        changed.push([c, c.buriedUntil]); c.buriedUntil = until; hit = true;
+      }
+      if (hit) persist(d);
+    }
+    return changed;
+  }
   const nextDue = deck => {
     let m = Infinity;
     for (const c of deck.cards) if (c.seen && !c.suspended && c.due < m) m = c.due;
@@ -2872,13 +2894,11 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
   const treeKey = n => "tree:" + n.path.join("›");
   // Anki's three numbers: new cards you'll see today, cards still being learned, and reviews due.
   function deckCounts(d) {
-    const now = Date.now(), live = c => !c.suspended && !(c.buriedUntil > now);
+    // Counted one card per note, the way a session plays them.
+    const now = Date.now(), live = c => !c.suspended && !(c.buriedUntil > now), taken = new Set();
     let lrn = 0, rev = 0, unseen = 0;
-    for (const c of d.cards) {
-      if (!live(c)) continue;
-      if (!c.seen) unseen++;
-      else if (c.due <= now) { if (c.box === 0 || (c.stab || 0) < 1) lrn++; else rev++; }
-    }
+    for (const c of oneEach(d.cards.filter(c => live(c) && c.seen && c.due <= now), taken)) { if (c.box === 0 || (c.stab || 0) < 1) lrn++; else rev++; }
+    unseen = oneEach(d.cards.filter(c => live(c) && !c.seen), taken).length;
     return { nw: Math.min(unseen, newLeft(d)), lrn, rev };
   }
   const addCounts = ds => ds.map(deckCounts).reduce((a, c) => ({ nw: a.nw + c.nw, lrn: a.lrn + c.lrn, rev: a.rev + c.rev }), { nw: 0, lrn: 0, rev: 0 });
@@ -2900,7 +2920,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
   }
   // Playing a parent: every subdeck's due cards, each within its own new-cards-a-day limit.
   function playStack(node) {
-    const ids = decksUnder(node).flatMap(d => dueCards(d).map(c => c.id));
+    const ids = oneEach(decksUnder(node).flatMap(d => dueCards(d))).map(c => c.id);
     startDrill(stackDeck(node), ids.length ? "ids" : "all", ids.length ? ids : null);
   }
   function toggleTree(n) { const k = treeKey(n); if (collapsed.has(k)) collapsed.delete(k); else collapsed.add(k); saveCollapsed(); renderLibrary(); }
@@ -5583,8 +5603,10 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     // Random: missed-before cards first, then shuffled, capped for a rapid session. Cram takes the whole set and loops.
     // In order: cards come in the order they sit in the deck, like Anki's "show new cards in order added".
     const ordered = deck.order === "ordered";
-    if (ordered) { const pos = new Map(deck.cards.map((c, i) => [c.id, i])); pool = pool.slice().sort((a, b) => pos.get(a.id) - pos.get(b.id)); if (!cram) pool = pool.slice(0, SESSION_CAP); }
-    else pool = cram ? shuffle(pool) : shuffle(pool).sort((a, b) => (a.seen ? a.box : 1.5) - (b.seen ? b.box : 1.5)).slice(0, SESSION_CAP);
+    if (ordered) { const pos = new Map(deck.cards.map((c, i) => [c.id, i])); pool = pool.slice().sort((a, b) => pos.get(a.id) - pos.get(b.id)); }
+    else pool = cram ? shuffle(pool) : shuffle(pool).sort((a, b) => (a.seen ? a.box : 1.5) - (b.seen ? b.box : 1.5));
+    if (cram) pool = spreadSiblings(pool);
+    else { if (!ids) pool = oneEach(pool); pool = pool.slice(0, SESSION_CAP); }
     S = {
       cram, cramIds: cram ? pool.map(c => c.id) : null, round: 1,
       deck, queue: pool.map(c => c.id), idx: 0, uniq: pool.length, done: new Set(),
@@ -5610,7 +5632,8 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
       // Cram never runs out: start another shuffled round, not opening with the card just shown.
       const last = S.queue[S.queue.length - 1];
       const left = S.cramIds.filter(id => S.deck.cards.some(c => c.id === id && !c.suspended));
-      const next = S.deck.order === "ordered" ? left : shuffle(left);
+      const byId = new Map(S.deck.cards.map(c => [c.id, c]));
+      const next = spreadSiblings((S.deck.order === "ordered" ? left : shuffle(left)).map(id => byId.get(id))).map(c => c.id);
       if (!next.length) return finishDrill();
       if (S.deck.order !== "ordered" && next.length > 1 && next[0] === last) next.push(next.shift());
       S.queue.push(...next); S.round++; toast(`Round ${S.round}`);
@@ -5742,6 +5765,10 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     Object.assign(S, { streak: v.streak, best: v.best, right: v.right, answered: v.answered, missed: new Set(v.missed), retries: v.retries, done: new Set(v.done), queue: v.queue, coinsEarned: v.coinsEarned, coinsLost: v.coinsLost, xpEarned: v.xpEarned, crates: v.crates, shield: v.shield, shieldSaved: v.shieldSaved, doubleLeft: v.doubleLeft, ksCount: v.ksCount || 0, tripleLeft: v.tripleLeft || 0, idks: v.idks || 0 });
     S.guesses.length = v.nGuesses || 0;
     S.times.length = v.nTimes; S.idx = u.idx;
+    if (u.buried && u.buried.length) {
+      const back = new Set(u.buried.map(([c, was]) => { if (was === undefined) delete c.buriedUntil; else c.buriedUntil = was; return c; }));
+      for (const d of decks.values()) if (d.cards.some(c => back.has(c))) persist(d);
+    }
     persist(S.deck); saveProfile();
   }
   function logDay(correct) {
@@ -5797,6 +5824,8 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
       }
     }
     card.seen = true;
+    const buried = burySiblings(card);
+    if (S.undo && S.undo.card === card) S.undo.buried = buried;
     logDay(correct);
     persist(S.deck);
     let earned = 0;
