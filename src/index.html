@@ -4271,15 +4271,19 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
   function ankiModels(rows, tables) {
     const models = {};
     if (tables.has("notetypes")) {
-      for (const [id, cfg] of rows("SELECT id, config FROM notetypes")) models[id] = { fields: [], tmpls: [], css: protoString(cfg, 3) };
+      for (const [id, name, cfg] of rows("SELECT id, name, config FROM notetypes")) models[id] = { name: String(name), fields: [], tmpls: [], css: protoString(cfg, 3) };
       for (const [ntid, ord, name] of rows("SELECT ntid, ord, name FROM fields ORDER BY ntid, ord")) if (models[ntid]) models[ntid].fields[ord] = name;
       for (const [ntid, ord, cfg] of rows("SELECT ntid, ord, config FROM templates ORDER BY ntid, ord")) if (models[ntid]) models[ntid].tmpls[ord] = parseTemplateConfig(cfg);
     } else {
       const r = rows("SELECT models FROM col");
       const m = r.length ? JSON.parse(r[0][0] || "{}") : {};
-      for (const [id, mm] of Object.entries(m)) models[id] = { fields: (mm.flds || []).map(f => f.name), tmpls: (mm.tmpls || []).map(t => ({ q: t.qfmt, a: t.afmt })), cloze: mm.type === 1, css: mm.css || "" };
+      for (const [id, mm] of Object.entries(m)) models[id] = { name: String(mm.name || ""), fields: (mm.flds || []).map(f => f.name), tmpls: (mm.tmpls || []).map(t => ({ q: t.qfmt, a: t.afmt })), cloze: mm.type === 1, css: mm.css || "" };
     }
-    for (const m of Object.values(models)) m.cloze = m.cloze || m.tmpls.some(t => t && /\{\{\s*cloze:/i.test(t.q));
+    for (const m of Object.values(models)) {
+      m.cloze = m.cloze || m.tmpls.some(t => t && /\{\{\s*cloze:/i.test(t.q));
+      // Rapid Recall's own export: its fields say exactly what the question and answer were.
+      m.rr = m.name === "Rapid Recall" && m.fields.slice(0, 4).join() === "Front,Back,Explanation,Choices";
+    }
     return models;
   }
   // Each Anki deck's full name ("Parent::Child") and its new-cards-a-day setting.
@@ -4378,6 +4382,20 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     if (/<script/i.test(String(t.q) + t.a)) c.raw = { q: String(front).slice(0, 60000), a: String(back).slice(0, 60000) };
     return [c];
   }
+  // A deck exported from Rapid Recall comes back as it was: the Question and Answer fields hold the plain question and
+  // answer (the Front and Back fields keep the look, pictures and sound). Older exports without those fields still
+  // work when Front and Back are plain text.
+  function rrExportCards(m, mid, vals, ord) {
+    const f = {}; m.fields.forEach((k, i) => { f[k] = vals[i] || ""; });
+    const made = cardFromTemplate(m, mid, vals, ord), c = made[0] || {};
+    const plain = h => /<[a-z!]/i.test(String(h)) ? "" : cleanField(h);
+    const q = cleanField(f.Question || "") || plain(f.Front) || c.q, a = cleanField(f.Answer || "") || plain(f.Back) || c.a;
+    if (!q || !a) return made;
+    const out = { ...c, q, a, explain: cleanField(f.Explanation || "") };
+    // Cards that ran their own scripts went out with them in Front and Back: run them again in the sealed frame.
+    if (/<script/i.test(f.Front + f.Back)) { const noSnd = h => String(h).replace(/\[sound:[^\]]*\]/g, "").slice(0, 60000); out.raw = { q: noSnd(f.Front), a: noSnd(f.Back) }; }
+    return [out];
+  }
   // One entry per Anki card (so a note with forward and reverse templates gives two cards), with its deck, tags,
   // note ID (to update it on a later import) and, if wanted, its schedule.
   function ankiCardsFromDb(db, opts = {}) {
@@ -4390,7 +4408,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     const out = [], usedMids = new Set();
     for (const [nid, mid, flds, ord, guid, tagStr, did, odid, ...sched] of cardRows) {
       const m = models[mid], home = Number(odid) ? odid : did, tags = String(tagStr || "").trim().split(/\s+/).filter(Boolean);
-      const made = !m || !m.tmpls.length ? noteToCards(String(flds)).slice(0, 1) : cardFromTemplate(m, mid, String(flds).split("\x1f"), Number(ord));
+      const made = !m || !m.tmpls.length ? noteToCards(String(flds)).slice(0, 1) : m.rr ? rrExportCards(m, mid, String(flds).split("\x1f"), Number(ord)) : cardFromTemplate(m, mid, String(flds).split("\x1f"), Number(ord));
       const prog = opts.progress === false ? { c: {}, pos: 0 } : ankiProgress(sched, crt, now);
       for (const c of made) {
         Object.assign(c, { guid: String(guid), ord: Number(ord), deckPath: (deckInfo[home] || {}).name || "Imported", pos: prog.pos }, prog.c);
@@ -5514,7 +5532,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     const css = ".card { font-family: arial; font-size: 20px; text-align: center; color: black; background-color: white; }\n.rr-explain { margin-top: 14px; font-size: 16px; color: #555; }\n.rr-choices { display: inline-block; text-align: left; }\n.cloze { font-weight: bold; color: blue; }\n.nightMode .rr-explain { color: #aaa; }\n" + fixRefs(Object.values(allCss).join("\n"));
     const model = { id: mid, name: "Rapid Recall", type: 0, mod: nowS, usn: -1, sortf: 0, did,
       tmpls: [{ name: "Card 1", ord: 0, qfmt: '{{Front}}{{#Choices}}<br><ol class="rr-choices" type="A">{{Choices}}</ol>{{/Choices}}', afmt: '{{FrontSide}}\n\n<hr id=answer>\n\n{{Back}}{{#Explanation}}<div class="rr-explain">{{Explanation}}</div>{{/Explanation}}', did: null, bqfmt: "", bafmt: "", bfont: "", bsize: 0 }],
-      flds: ["Front", "Back", "Explanation", "Choices"].map((name, ord) => ({ name, ord, sticky: false, rtl: false, font: "Arial", size: 20, media: [], description: "" })),
+      flds: ["Front", "Back", "Explanation", "Choices", "Question", "Answer"].map((name, ord) => ({ name, ord, sticky: false, rtl: false, font: "Arial", size: 20, media: [], description: "" })),
       css, latexPre: "\\documentclass[12pt]{article}\n\\special{papersize=3in,5in}\n\\usepackage[utf8]{inputenc}\n\\usepackage{amssymb,amsmath}\n\\pagestyle{empty}\n\\setlength{\\parindent}{0in}\n\\begin{document}\n",
       latexPost: "\\end{document}", latexsvg: false, req: [[0, "any", [0]]], tags: [], vers: [] };
     // One Anki deck per deck, named with "::" for subdecks; parent decks get added so the tree is whole.
@@ -5555,7 +5573,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
       // Cards from Anki get a new note ID here, so Anki doesn't confuse them with the original notes and their note type.
       c.xguid = c.xguid || newGuid();
       const tags = (c.tags || []).map(t => String(t).replace(/\s+/g, "_")).filter(Boolean), sortText = cleanField(c.q).slice(0, 500);
-      nIns.run([id, c.xguid, mid, nowS, tags.length ? ` ${tags.join(" ")} ` : "", [front, back, explain, choices].join("\x1f"), sortText, await fieldChecksum(sortText)]);
+      nIns.run([id, c.xguid, mid, nowS, tags.length ? ` ${tags.join(" ")} ` : "", [front, back, explain, choices, escHtml(c.q), escHtml(answer)].join("\x1f"), sortText, await fieldChecksum(sortText)]);
       let type = 0, queue = 0, due = pos++, ivl = 0, factor = 0, data = "";
       if (c.seen) {
         ivl = Math.max(1, Math.round(c.stab || ((c.due || now) - (c.last || now)) / DAY || 1));
