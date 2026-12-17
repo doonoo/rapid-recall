@@ -3187,6 +3187,22 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
       more
     ]);
   }
+  // Export a whole parent deck as one Anki package: every subdeck, with the same tree in Anki.
+  function exportStackBtn(node, ds, cards) {
+    const b = el("button", { class: "btn small", type: "button", disabled: !cards.length, title: "Save every subdeck as one Anki package, with your progress, tags, pictures and sound" }, "Export to Anki (.apkg)");
+    b.addEventListener("click", async () => {
+      const say = t => { b.textContent = t.length > 40 ? t.slice(0, 40) + "…" : t; };
+      b.disabled = true;
+      try {
+        const out = await exportApkg(ds, say, { title: node.name, nameOf: x => deckPathOf(x).join("::") });
+        for (const d of ds) persist(d); // keeps the note IDs, so exporting again updates the same notes in Anki
+        await saveOut(out.name, out.blob, say);
+        toast(`Exported ${out.n.toLocaleString()} cards from ${plural(ds.length, "subdeck")} for Anki`, "gold");
+      } catch (e) { toast((e && e.message) || "Couldn't make the Anki file."); }
+      finally { b.disabled = false; b.textContent = "Export to Anki (.apkg)"; }
+    });
+    return b;
+  }
   // Rename, move, drill or delete a whole parent deck. Card editing stays per subdeck (open the list with the arrow button).
   function stackManage(node, ds, cards) {
     const nameIn = el("input", { type: "text", value: node.name, "aria-label": "Deck name", maxlength: 120 });
@@ -3220,6 +3236,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
       el("div", { class: "opts" }, [el("label", {}, ["Deck name", nameIn]), el("label", {}, ["Folder (all subdecks)", folderSel])]),
       el("div", { class: "deck-actions" }, [
         el("button", { class: "btn small", type: "button", disabled: !cards.length, onclick: () => startDrill(stackDeck(node), "every") }, "Drill all"),
+        exportStackBtn(node, ds, cards),
         el("span", { class: "muted", style: "font-size:13px", text: "To edit cards, open a subdeck with the arrow button." }),
         el("span", { class: "spacer" }),
         ds.some(d => d.example) ? null : del
@@ -5400,7 +5417,9 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     }
     return `<div style="position:relative;display:inline-block;max-width:100%">${parts.join("")}</div>`;
   }
-  async function exportApkg(d, say) {
+  // Takes one deck, or a list of decks with a name for each (a whole parent deck keeps its subdeck tree in Anki).
+  async function exportApkg(input, say, opts = {}) {
+    const list = Array.isArray(input) ? input : [input], d = list[0], allCards = list.flatMap(x => x.cards);
     say("Getting the Anki writer ready…");
     await loadLib(LIBS.jszip, () => window.JSZip);
     await loadLib(LIBS.sql, () => window.initSqlJs);
@@ -5408,11 +5427,12 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     db.run(APKG_SCHEMA);
     const now = Date.now(), nowS = Math.floor(now / 1000), day0 = new Date(); day0.setHours(0, 0, 0, 0);
     const crt = Math.floor(+day0 / 1000), mid = now, did = now + 1;
+    const allCss = Object.assign({}, ...list.map(x => x.ankiCss || {}));
     // Media: every saved picture, sound and video the cards use gets a file name in the package.
     const media = new Map(), files = [];
     // Videos keep a video file ending, and files only the styling uses (fonts, backgrounds) start with "_", which Anki keeps.
-    const videos = new Set(d.cards.flatMap(c => [...(c.vid || []), ...(c.avid || [])])), styling = new Set();
-    for (const v of Object.values(d.ankiCss || {})) for (const m of String(v).matchAll(/asset:([\w-]+)/g)) styling.add(m[1]);
+    const videos = new Set(allCards.flatMap(c => [...(c.vid || []), ...(c.avid || [])])), styling = new Set();
+    for (const v of Object.values(allCss)) for (const m of String(v).matchAll(/asset:([\w-]+)/g)) styling.add(m[1]);
     const nameFor = async id => {
       if (!id) return null;
       if (media.has(id)) return media.get(id);
@@ -5428,7 +5448,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
       return name;
     };
     const ids = new Set(styling);
-    for (const c of d.cards) {
+    for (const c of allCards) {
       [c.img, c.aimg, ...(c.snd || []), ...(c.asnd || []), ...(c.vid || []), ...(c.avid || [])].forEach(v => v && ids.add(v));
       for (const h of [c.html, c.ahtml, c.raw && c.raw.q, c.raw && c.raw.a]) for (const m of String(h || "").matchAll(/asset:([\w-]+)/g)) ids.add(m[1]);
     }
@@ -5437,23 +5457,34 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     const fixRefs = h => String(h || "").replace(/asset:([\w-]+)/g, (m, id) => media.get(id) || "");
     const sounds = l => (l || []).map(id => media.get(id)).filter(Boolean).map(n => `[sound:${n}]`).join("");
     const pic = id => media.get(id) ? `<img src="${escHtml(media.get(id))}">` : "";
-    const css = ".card { font-family: arial; font-size: 20px; text-align: center; color: black; background-color: white; }\n.rr-explain { margin-top: 14px; font-size: 16px; color: #555; }\n.rr-choices { display: inline-block; text-align: left; }\n.cloze { font-weight: bold; color: blue; }\n.nightMode .rr-explain { color: #aaa; }\n" + fixRefs(Object.values(d.ankiCss || {}).join("\n"));
+    const css = ".card { font-family: arial; font-size: 20px; text-align: center; color: black; background-color: white; }\n.rr-explain { margin-top: 14px; font-size: 16px; color: #555; }\n.rr-choices { display: inline-block; text-align: left; }\n.cloze { font-weight: bold; color: blue; }\n.nightMode .rr-explain { color: #aaa; }\n" + fixRefs(Object.values(allCss).join("\n"));
     const model = { id: mid, name: "Rapid Recall", type: 0, mod: nowS, usn: -1, sortf: 0, did,
       tmpls: [{ name: "Card 1", ord: 0, qfmt: '{{Front}}{{#Choices}}<br><ol class="rr-choices" type="A">{{Choices}}</ol>{{/Choices}}', afmt: '{{FrontSide}}\n\n<hr id=answer>\n\n{{Back}}{{#Explanation}}<div class="rr-explain">{{Explanation}}</div>{{/Explanation}}', did: null, bqfmt: "", bafmt: "", bfont: "", bsize: 0 }],
       flds: ["Front", "Back", "Explanation", "Choices"].map((name, ord) => ({ name, ord, sticky: false, rtl: false, font: "Arial", size: 20, media: [], description: "" })),
       css, latexPre: "\\documentclass[12pt]{article}\n\\special{papersize=3in,5in}\n\\usepackage[utf8]{inputenc}\n\\usepackage{amssymb,amsmath}\n\\pagestyle{empty}\n\\setlength{\\parindent}{0in}\n\\begin{document}\n",
       latexPost: "\\end{document}", latexsvg: false, req: [[0, "any", [0]]], tags: [], vers: [] };
-    const deckName = d.ankiDeck || d.title.split(DECK_SEP).join("::");
+    // One Anki deck per deck, named with "::" for subdecks; parent decks get added so the tree is whole.
+    const nameOf = opts.nameOf || (x => x.ankiDeck || x.title.split(DECK_SEP).join("::"));
+    const didOf = new Map(), ankiDecks = {}, dids = new Map();
+    const addDeck = name => { if (!dids.has(name)) dids.set(name, did + dids.size); return dids.get(name); };
+    for (const x of list) {
+      const parts = nameOf(x).split("::").map(s => s.trim()).filter(Boolean);
+      for (let k = 1; k < parts.length; k++) addDeck(parts.slice(0, k).join("::"));
+      didOf.set(x, addDeck(parts.join("::") || "Rapid Recall"));
+    }
+    const cardDid = new Map(list.flatMap(x => x.cards.map(c => [c, didOf.get(x)])));
     const deckObj = (id, name) => ({ id, name, mod: nowS, usn: -1, lrnToday: [0, 0], revToday: [0, 0], newToday: [0, 0], timeToday: [0, 0], collapsed: false, browserCollapsed: false, desc: "", dyn: 0, conf: 1, extendNew: 0, extendRev: 0 });
     const dconf = { 1: { id: 1, name: "Default", mod: 0, usn: 0, maxTaken: 60, autoplay: true, timer: 0, replayq: true, dyn: false,
       new: { delays: [1, 10], ints: [1, 4, 0], initialFactor: 2500, order: d.order === "random" ? 0 : 1, perDay: d.newPerDay || 9999, bury: false },
       rev: { perDay: 200, ease4: 1.3, ivlFct: 1, maxIvl: 36500, hardFactor: 1.2, bury: false }, lapse: { delays: [10], mult: 0, minInt: 1, leechFails: 8, leechAction: 1 } } };
-    const conf = { nextPos: d.cards.length + 1, estTimes: true, activeDecks: [1], sortType: "noteFld", timeLim: 0, sortBackwards: false, addToCur: true, curDeck: 1, newSpread: 0, dueCounts: true, curModel: mid, collapseTime: 1200 };
-    db.run("INSERT INTO col VALUES (1,?,?,?,11,0,0,0,?,?,?,?,'{}')", [crt, now, now, JSON.stringify(conf), JSON.stringify({ [mid]: model }), JSON.stringify({ 1: deckObj(1, "Default"), [did]: deckObj(did, deckName) }), JSON.stringify(dconf)]);
+    for (const [name, id] of dids) ankiDecks[id] = deckObj(id, name);
+    const conf = { nextPos: allCards.length + 1, estTimes: true, activeDecks: [1], sortType: "noteFld", timeLim: 0, sortBackwards: false, addToCur: true, curDeck: 1, newSpread: 0, dueCounts: true, curModel: mid, collapseTime: 1200 };
+    db.run("INSERT INTO col VALUES (1,?,?,?,11,0,0,0,?,?,?,?,'{}')", [crt, now, now, JSON.stringify(conf), JSON.stringify({ [mid]: model }), JSON.stringify({ 1: deckObj(1, "Default"), ...ankiDecks }), JSON.stringify(dconf)]);
     const nIns = db.prepare("INSERT INTO notes VALUES (?,?,?,?,-1,?,?,?,?,0,'')"), cIns = db.prepare("INSERT INTO cards VALUES (?,?,?,0,?,-1,?,?,?,?,?,?,?,0,0,0,?,?)");
     let pos = 0, n = 0;
     say("Writing cards…");
-    for (const c of d.cards) {
+    for (const c of allCards) {
+      const did = cardDid.get(c);
       const id = now + n++, nt = String(c.nt || "").replace(/\W/g, "");
       const wrap = h => `<div class="anki nt-${nt}"><div class="card">${fixRefs(h)}</div></div>`;
       const answer = c.a || (c.choices ? c.choices[c.answer] : "") || "";
@@ -5489,7 +5520,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     zip.file("media", JSON.stringify(map));
     say("Making the file…");
     const blob = await zip.generateAsync({ type: "blob", compression: "DEFLATE" });
-    return { blob, n, name: (d.title.replace(/[^\w\- ]+/g, " ").replace(/\s+/g, " ").trim() || "Rapid Recall deck") + ".apkg" };
+    return { blob, n, name: ((opts.title || d.title).replace(/[^\w\- ]+/g, " ").replace(/\s+/g, " ").trim() || "Rapid Recall deck") + ".apkg" };
   }
   $("#ed-export").addEventListener("click", async () => {
     const d = editDeck; if (!d || d.example || !d.cards.length) return;
