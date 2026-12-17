@@ -206,6 +206,24 @@ body { background-color: var(--bg); background-image: radial-gradient(1100px 380
 .folder-name { font: 700 23px/1.1 var(--font-display); }
 .folder-meta { font: 500 13px var(--font-mono); color: var(--muted); flex: 1; }
 .chev { color: var(--muted); font-size: 14px; }
+/* Folder manager */
+#btn-folders[aria-expanded="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.fmgr { display: grid; gap: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
+.fm-top { display: flex; gap: 10px; align-items: start; justify-content: space-between; flex-wrap: wrap; }
+.fm-top h3 { font: 700 22px/1.1 var(--font-display); }
+.fm-top p { font-size: 14px; flex: 1 1 260px; }
+.fm-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 8px; border: 1px solid var(--line); border-left: 4px solid var(--cat); border-radius: 10px; background: var(--bg); }
+.fm-row input[type=text] { flex: 1 1 160px; min-width: 0; min-height: 36px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); font-size: 16px; color: var(--ink); }
+.fm-row input[type=color] { width: 40px; height: 36px; padding: 2px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); cursor: pointer; }
+.fm-row select { min-height: 36px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font-size: 14px; }
+.fm-n { font: 500 13px var(--font-mono); color: var(--muted); min-width: 64px; }
+.fm-pick { display: grid; gap: 8px; padding: 10px; border: 1px dashed var(--line); border-radius: 10px; }
+.fm-pick input[type=search] { min-height: 36px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); font-size: 16px; }
+.fm-list { display: grid; gap: 2px; max-height: 320px; overflow: auto; }
+.fm-list label { display: flex; gap: 8px; align-items: center; padding: 6px 4px; border-radius: 6px; cursor: pointer; font-size: 15px; }
+.fm-list label:hover { background: var(--surface); }
+.fm-list .from { margin-left: auto; font: 500 12px var(--font-mono); color: var(--muted); white-space: nowrap; }
+.fm-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); gap: 12px; }
 .tile { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px 16px 12px; display: grid; gap: 12px; align-content: start; overflow: hidden; transition: transform .15s, box-shadow .15s; }
 .tile::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 4px; background: var(--cat); }
@@ -595,6 +613,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
         <div class="deck-actions">
           <button id="btn-stats" class="btn" type="button">Stats</button>
           <button id="btn-shop" class="btn" type="button">Shop</button>
+          <button id="btn-folders" class="btn" type="button" aria-expanded="false" aria-controls="folder-mgr">Folders</button>
           <button id="btn-blank-main" class="btn" type="button">New blank deck</button>
           <button id="btn-new" class="btn primary" type="button">Add a deck</button>
         </div>
@@ -603,6 +622,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
         <div id="cat-chips" class="chips" role="tablist" aria-label="Folders"></div>
         <input id="deck-search" type="search" placeholder="Search decks" aria-label="Search decks">
       </div>
+      <div id="folder-mgr" class="fmgr hidden"></div>
       <div id="decks" class="decks"></div>
     </div>
   </section>
@@ -2780,7 +2800,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     crypto: '<circle cx="12" cy="12" r="8"/><path d="M10 8h3a2 2 0 0 1 0 4h-3m0 0h3.5a2 2 0 0 1 0 4H10zM11 6v2M11 16v2"/>',
     mine: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>'
   };
-  const CATS = [
+  const BUILTIN_CATS = [
     { id: "netplus", name: "Network+", color: "#2f6fed" },
     { id: "it", name: "Linux & Hardware", color: "#0f9d8a" },
     { id: "mech", name: "Mechanic", color: "#e0531f" },
@@ -2789,14 +2809,12 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     { id: "crypto", name: "Crypto", color: "#b8860b" },
     { id: "mine", name: "My decks", color: "#6b7a8c" }
   ];
-  // Folder pickers list only folders that hold a deck, plus "My decks" and the one already chosen.
-  function usedCats(...keep) {
-    const ids = new Set(["mine", ...keep]);
-    for (const d of decks.values()) if (!d.example) ids.add(catOf(d));
-    return CATS.filter(c => ids.has(c.id));
-  }
-  function catOf(d) {
-    if (d.folder && CATS.some(c => c.id === d.folder)) return d.folder;
+  // Folder pickers list your folders, in your order.
+  function usedCats() { return cats(); }
+  // Folders are yours to shape: P.folders holds [{ id, name, color, icon }] in the order you set.
+  // It starts from the built-in folders that hold a deck, plus "My decks". "My decks" can't be deleted:
+  // it catches any deck whose folder is gone.
+  function packCat(d) {
     const p = d.pack || "";
     if (/^np-/.test(p)) return "netplus";
     if (/^(es-|spanish)/.test(p)) return "spanish";
@@ -2804,8 +2822,27 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     if (/^(linux|server)/.test(p)) return "it";
     if (/^hebrew/.test(p)) return "hebrew";
     if (/^crypto/.test(p)) return "crypto";
-    return "mine";
+    return "";
   }
+  const rawCat = d => d.folder || packCat(d) || "mine";
+  const MINE = BUILTIN_CATS.find(c => c.id === "mine");
+  // Fills in P.folders in memory (saved with your next profile save) and adds back any built-in folder a deck still points at.
+  function ensureFolders() {
+    if (!Array.isArray(P.folders)) P.folders = [];
+    const F = P.folders;
+    if (!F.some(f => f.id === "mine")) F.push({ ...MINE });
+    for (const d of decks.values()) {
+      if (d.example) continue;
+      const id = rawCat(d);
+      if (F.some(f => f.id === id)) continue;
+      const b = BUILTIN_CATS.find(c => c.id === id);
+      if (b) F.splice(F.findIndex(f => f.id === "mine"), 0, { ...b });
+    }
+    return F;
+  }
+  const cats = () => (Array.isArray(P.folders) && P.folders.some(f => f.id === "mine") ? P.folders : ensureFolders());
+  const catById = id => cats().find(c => c.id === id) || MINE;
+  function catOf(d) { const id = rawCat(d); return cats().some(c => c.id === id) ? id : "mine"; }
   function iconEl(id, cls) {
     const s = el("span", { class: "ico " + (cls || ""), "aria-hidden": "true" });
     s.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[id] || ICONS.mine}</svg>`;
@@ -2823,6 +2860,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
   function renderLibrary() {
     renderHud();
     purgeStarterDecks();
+    ensureFolders();
     const list = deckList();
     const real = list.filter(d => !d.example);
     const dueOf = new Map(list.map(d => [d.id, dueCards(d).length]));
@@ -2834,7 +2872,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
 
     const counts = {};
     for (const d of list) { const c = catOf(d); counts[c] = (counts[c] || 0) + 1; }
-    if (libFilter !== "all" && libFilter !== "due" && !counts[libFilter]) libFilter = "all";
+    if (libFilter !== "all" && libFilter !== "due" && !cats().some(c => c.id === libFilter)) libFilter = "all";
     const dueDecks = list.filter(d => dueOf.get(d.id)).length;
     const chip = (id, label, n, color) => el("button", {
       class: "chip" + (libFilter === id ? " on" : ""), type: "button", role: "tab", "aria-selected": String(libFilter === id),
@@ -2843,7 +2881,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     const chips = $("#cat-chips");
     chips.textContent = "";
     chips.append(chip("all", "All", list.length), chip("due", "Due now", dueDecks));
-    for (const c of CATS) if (counts[c.id]) chips.append(chip(c.id, c.name, counts[c.id], c.color));
+    for (const c of cats()) if (counts[c.id] || c.id !== "mine") chips.append(chip(c.id, c.name, counts[c.id] || 0, c.color));
 
     const term = $("#deck-search").value.trim().toLowerCase();
     let shown = list.filter(d => !term || d.title.toLowerCase().includes(term));
@@ -2852,18 +2890,27 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
 
     const wrap = $("#decks");
     wrap.textContent = "";
-    if (!shown.length) { wrap.append(el("p", { class: "empty-note", text: term ? "No decks match that search." : "Nothing due right now. Nice work." })); return; }
+    const emptyOk = c => !term && c.id !== "mine" && (libFilter === "all" || libFilter === c.id);
+    if (!shown.length && !cats().some(emptyOk)) { wrap.append(el("p", { class: "empty-note", text: term ? "No decks match that search." : "Nothing due right now. Nice work." })); return; }
     const order = (a, b) => a.title.localeCompare(b.title, undefined, { numeric: true }); // objective order: 1.1, 1.2 … 5.5
-    for (const c of CATS) {
+    for (const c of cats()) {
       const ds = shown.filter(d => catOf(d) === c.id).sort(order);
-      if (!ds.length) continue;
+      if (!ds.length) {
+        // A folder you made that has no decks yet still shows, with a way to fill it.
+        if (!emptyOk(c)) continue;
+        wrap.append(el("section", { class: "folder", style: `--cat:${c.color}` }, [
+          el("div", { class: "folder-head", style: "cursor:default" }, [iconEl(c.icon || c.id, "folder-ico"), el("span", { class: "folder-name", text: c.name }), el("span", { class: "folder-meta", text: "Empty" })]),
+          el("div", { class: "fm-actions" }, [el("span", { class: "empty-note", text: "No decks here yet." }), el("button", { class: "btn small", type: "button", onclick: () => openFolderMgr(c.id) }, "Add decks")])
+        ]));
+        continue;
+      }
       const due = ds.reduce((n, d) => n + dueOf.get(d.id), 0);
       const isCol = collapsed.has(c.id) && !term && libFilter === "all";
       const head = el("button", {
         class: "folder-head", type: "button", "aria-expanded": String(!isCol),
         onclick: () => { if (collapsed.has(c.id)) collapsed.delete(c.id); else collapsed.add(c.id); saveCollapsed(); renderLibrary(); }
       }, [
-        iconEl(c.id, "folder-ico"),
+        iconEl(c.icon || c.id, "folder-ico"),
         el("span", { class: "folder-name", text: c.name }),
         el("span", { class: "folder-meta", text: `${ds.length} ${ds.length === 1 ? "deck" : "decks"}` + (due ? ` · ${due} due` : "") }),
         el("span", { class: "chev", "aria-hidden": "true", text: isCol ? "Show ▸" : "Hide ▾" })
@@ -2873,6 +2920,104 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     }
   }
   $("#deck-search").addEventListener("input", renderLibrary);
+
+  // ---------- Folder manager: make, rename, recolor, reorder and delete folders, and move decks in bulk ----------
+  let fmOpen = false, fmPick = null; // fmPick: the folder whose "Add decks" list is open
+  const ICON_NAMES = [["mine", "Folder"], ["spanish", "Speech"], ["hebrew", "Book"], ["netplus", "Network"], ["it", "Server"], ["mech", "Wrench"], ["crypto", "Coin"]];
+  const FOLDER_COLORS = ["#2f6fed", "#0f9d8a", "#e0531f", "#d9971a", "#7b4bd6", "#d6336c", "#2b9a3e", "#b8860b", "#6b7a8c"];
+  function openFolderMgr(pick) { fmOpen = true; fmPick = pick || null; renderFolderMgr(); $("#folder-mgr").scrollIntoView({ behavior: "smooth", block: "start" }); }
+  $("#btn-folders").addEventListener("click", () => { fmOpen = !fmOpen; fmPick = null; renderFolderMgr(); });
+  function foldersChanged() { saveProfile(); renderLibrary(); renderFolderMgr(); }
+  function renderFolderMgr() {
+    const box = $("#folder-mgr");
+    box.classList.toggle("hidden", !fmOpen);
+    $("#btn-folders").setAttribute("aria-expanded", String(fmOpen));
+    if (!fmOpen) return;
+    const F = ensureFolders(), all = [...decks.values()].filter(d => !d.example);
+    const counts = {}; for (const d of all) { const c = catOf(d); counts[c] = (counts[c] || 0) + 1; }
+    box.textContent = "";
+    box.append(el("div", { class: "fm-top" }, [
+      el("h3", { text: "Folders" }),
+      el("p", { class: "muted", text: "Name, color and order your folders, and move decks into them. Deleting a folder moves its decks to My decks." }),
+      el("button", { class: "btn small primary", type: "button", onclick: () => { fmOpen = false; renderFolderMgr(); } }, "Done")
+    ]));
+    F.forEach((f, i) => {
+      const move = dir => { const j = i + dir; if (j < 0 || j >= F.length) return; [F[i], F[j]] = [F[j], F[i]]; foldersChanged(); };
+      const name = el("input", { type: "text", value: f.name, maxlength: "40", "aria-label": "Folder name" });
+      name.addEventListener("change", () => { f.name = name.value.trim() || f.name; name.value = f.name; saveProfile(); renderLibrary(); });
+      name.addEventListener("keydown", e => { if (e.key === "Enter") name.blur(); });
+      const color = el("input", { type: "color", value: f.color, "aria-label": `Color for ${f.name}` });
+      color.addEventListener("change", () => { f.color = color.value; foldersChanged(); });
+      const icon = el("select", { "aria-label": `Icon for ${f.name}`, onchange: e => { f.icon = e.target.value; foldersChanged(); } });
+      for (const [k, t] of ICON_NAMES) icon.append(el("option", { value: k, text: t, selected: (ICONS[f.icon] ? f.icon : ICONS[f.id] ? f.id : "mine") === k }));
+      const n = counts[f.id] || 0;
+      const kids = [
+        iconEl(f.icon || f.id, "folder-ico"), name, color, icon,
+        el("span", { class: "fm-n", text: plural(n, "deck") }),
+        el("button", { class: "btn small", type: "button", disabled: i === 0, "aria-label": `Move ${f.name} up`, onclick: () => move(-1) }, "↑"),
+        el("button", { class: "btn small", type: "button", disabled: i === F.length - 1, "aria-label": `Move ${f.name} down`, onclick: () => move(1) }, "↓"),
+        el("button", { class: "btn small", type: "button", "aria-expanded": String(fmPick === f.id), onclick: () => { fmPick = fmPick === f.id ? null : f.id; renderFolderMgr(); } }, "Add decks")
+      ];
+      if (f.id !== "mine") {
+        let armed = false, t = null;
+        const del = el("button", { class: "btn small danger", type: "button" }, "Delete");
+        del.addEventListener("click", () => {
+          if (!armed) { armed = true; del.classList.add("armed"); del.textContent = n ? `Tap again: ${plural(n, "deck")} go to My decks` : "Tap again to delete"; t = setTimeout(() => { armed = false; del.classList.remove("armed"); del.textContent = "Delete"; }, 3000); return; }
+          clearTimeout(t);
+          for (const d of all) if (catOf(d) === f.id) { d.folder = "mine"; persist(d); }
+          F.splice(F.indexOf(f), 1);
+          if (libFilter === f.id) libFilter = "all";
+          if (fmPick === f.id) fmPick = null;
+          foldersChanged(); toast(`Deleted the ${f.name} folder`);
+        });
+        kids.push(del);
+      }
+      box.append(el("div", { class: "fm-row", style: `--cat:${f.color}` }, kids));
+      if (fmPick === f.id) box.append(deckPicker(f, all));
+    });
+    // New folder
+    const nm = el("input", { type: "text", placeholder: "New folder name", maxlength: "40", "aria-label": "New folder name" });
+    const used = new Set(F.map(f => f.color));
+    const col = el("input", { type: "color", value: FOLDER_COLORS.find(c => !used.has(c)) || "#2f6fed", "aria-label": "New folder color" });
+    const make = () => {
+      const name = nm.value.trim();
+      if (!name) { nm.focus(); return; }
+      const f = { id: uid("f"), name, color: col.value, icon: "mine" };
+      F.splice(Math.max(0, F.findIndex(x => x.id === "mine")), 0, f); // new folders go just above My decks
+      fmPick = f.id; foldersChanged(); toast(`Made the ${name} folder. Pick decks to move into it.`);
+    };
+    nm.addEventListener("keydown", e => { if (e.key === "Enter") make(); });
+    box.append(el("div", { class: "fm-row", style: "--cat:var(--line);border-style:dashed" }, [nm, col, el("button", { class: "btn small primary", type: "button", onclick: make }, "Create folder")]));
+  }
+  // Checklist of decks from other folders, to move into folder f in one go.
+  function deckPicker(f, all) {
+    const picked = new Set();
+    const search = el("input", { type: "search", placeholder: "Filter decks", "aria-label": `Filter decks to move into ${f.name}` });
+    const list = el("div", { class: "fm-list" });
+    const go = el("button", { class: "btn small primary", type: "button", disabled: true }, "Move 0 decks here");
+    const others = all.filter(d => catOf(d) !== f.id).sort((a, b) => a.title.localeCompare(b.title, undefined, { numeric: true }));
+    const shownNow = () => { const q = search.value.trim().toLowerCase(); return others.filter(d => !q || d.title.toLowerCase().includes(q)); };
+    const sync = () => { go.disabled = !picked.size; go.textContent = `Move ${plural(picked.size, "deck")} here`; };
+    const fill = () => {
+      list.textContent = "";
+      const ds = shownNow();
+      if (!ds.length) list.append(el("p", { class: "empty-note", text: others.length ? "No decks match." : "Every deck is already in this folder." }));
+      for (const d of ds) {
+        const cb = el("input", { type: "checkbox", checked: picked.has(d.id) });
+        cb.addEventListener("change", () => { if (cb.checked) picked.add(d.id); else picked.delete(d.id); sync(); });
+        list.append(el("label", {}, [cb, el("span", { text: d.title }), el("span", { class: "from", text: catById(catOf(d)).name })]));
+      }
+    };
+    search.addEventListener("input", fill);
+    const all1 = el("button", { class: "btn small", type: "button", onclick: () => { const ds = shownNow(); const on = ds.some(d => !picked.has(d.id)); for (const d of ds) on ? picked.add(d.id) : picked.delete(d.id); fill(); sync(); } }, "Select all shown");
+    go.addEventListener("click", () => {
+      const n = picked.size;
+      for (const d of all) if (picked.has(d.id)) { d.folder = f.id; persist(d); }
+      fmPick = null; foldersChanged(); toast(`Moved ${plural(n, "deck")} into ${f.name}`);
+    });
+    fill();
+    return el("div", { class: "fm-pick" }, [search, list, el("div", { class: "fm-actions" }, [all1, go])]);
+  }
 
   // ---------- Deck trees, like Anki: decks named "Parent › Child" (and big decks split into parts) sit inside one
   // parent deck. The parent adds up its subdecks, plays them all together, and can change settings for all of them. ----------
@@ -3128,7 +3273,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
 
   // Inside a folder, drop the folder's name from the front of a deck title ("Spanish: Numbers" shows as "Numbers").
   function shortTitle(d) {
-    const name = (CATS.find(c => c.id === catOf(d)) || {}).name || "";
+    const name = catById(catOf(d)).name || "";
     const t = d.title.replace(/_+/g, " ").replace(/\s+/g, " ").trim();
     if (name && t.startsWith(name + ": ")) return t.slice(name.length + 2);
     if (name && t.startsWith(name + " ") && /^\S+:/.test(t.slice(name.length + 1))) return t.slice(name.length + 1);
