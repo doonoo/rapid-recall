@@ -2789,6 +2789,12 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     { id: "crypto", name: "Crypto", color: "#b8860b" },
     { id: "mine", name: "My decks", color: "#6b7a8c" }
   ];
+  // Folder pickers list only folders that hold a deck, plus "My decks" and the one already chosen.
+  function usedCats(...keep) {
+    const ids = new Set(["mine", ...keep]);
+    for (const d of decks.values()) if (!d.example) ids.add(catOf(d));
+    return CATS.filter(c => ids.has(c.id));
+  }
   function catOf(d) {
     if (d.folder && CATS.some(c => c.id === d.folder)) return d.folder;
     const p = d.pack || "";
@@ -3056,7 +3062,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     nameIn.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); nameIn.blur(); } });
     const cats = new Set(ds.map(catOf)), folderSel = el("select", { onchange: e => { for (const d of ds) { d.folder = e.target.value; persist(d); } renderLibrary(); toast(`Moved all ${ds.length} subdecks`); } });
     if (cats.size > 1) folderSel.append(el("option", { value: "", text: "Mixed", selected: true, disabled: true }));
-    for (const c of CATS) folderSel.append(el("option", { value: c.id, text: c.name, selected: cats.size === 1 && cats.has(c.id) }));
+    for (const c of usedCats(...cats)) folderSel.append(el("option", { value: c.id, text: c.name, selected: cats.size === 1 && cats.has(c.id) }));
     let armed = false, t = null;
     const del = el("button", { class: "btn small danger", type: "button" }, "Delete");
     del.addEventListener("click", async () => {
@@ -3068,7 +3074,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     return el("div", { style: "display:grid;gap:12px" }, [
       el("div", { class: "opts" }, [el("label", {}, ["Deck name", nameIn]), el("label", {}, ["Folder (all subdecks)", folderSel])]),
       el("div", { class: "deck-actions" }, [
-        el("button", { class: "btn small", type: "button", disabled: !cards.length, onclick: () => startDrill(stackDeck(node), "all") }, "Drill all"),
+        el("button", { class: "btn small", type: "button", disabled: !cards.length, onclick: () => startDrill(stackDeck(node), "every") }, "Drill all"),
         el("span", { class: "muted", style: "font-size:13px", text: "To edit cards, open a subdeck with the arrow button." }),
         el("span", { class: "spacer" }),
         ds.some(d => d.example) ? null : del
@@ -3158,7 +3164,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     const newSel = el("select", { id: "new-" + d.id, onchange: e => { d.newPerDay = Number(e.target.value); persist(d); renderLibrary(); } });
     for (const n of [...new Set([0, 10, 20, 30, 50, d.newPerDay || 0])].sort((a, b) => a - b)) newSel.append(el("option", { value: n, text: n ? String(n) : "No limit", selected: (d.newPerDay || 0) === n }));
     const folderSel = el("select", { id: "fold-" + d.id, disabled: !!d.example, onchange: e => { d.folder = e.target.value; persist(d); renderLibrary(); } });
-    for (const c of CATS) folderSel.append(el("option", { value: c.id, text: c.name, selected: catOf(d) === c.id }));
+    for (const c of usedCats(catOf(d))) folderSel.append(el("option", { value: c.id, text: c.name, selected: catOf(d) === c.id }));
     const orderSel = el("select", { id: "order-" + d.id, onchange: e => { d.order = e.target.value; persist(d); } });
     for (const [v, t] of [["random", "Random"], ["ordered", "In order (as added)"]]) orderSel.append(el("option", { value: v, text: t, selected: (d.order === "ordered" ? "ordered" : "random") === v }));
     const cramSel = el("select", { id: "cram-" + d.id });
@@ -3193,7 +3199,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
         "Hide the example sentence until I answer"
       ]),
       el("div", { class: "deck-actions" }, [
-        el("button", { class: "btn small", type: "button", onclick: () => startDrill(d, "all") }, "Drill all"),
+        el("button", { class: "btn small", type: "button", onclick: () => startDrill(d, "every") }, "Drill all"),
         el("button", { class: "btn small", type: "button", onclick: () => openCards(d) }, "Edit deck"),
         d.transcript ? el("button", { class: "btn small", type: "button", onclick: e => moreQuestions(d, e.currentTarget, status) }, "Write 10 more") : null,
         d.url ? el("a", { href: d.url, target: "_blank", rel: "noopener", text: "Open video" }) : null,
@@ -4668,7 +4674,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     });
     return b;
   }
-  function fillFolderSelect(sel, current) { sel.textContent = ""; for (const c of CATS) sel.append(el("option", { value: c.id, text: c.name, selected: c.id === current })); }
+  function fillFolderSelect(sel, current) { sel.textContent = ""; for (const c of usedCats(current)) sel.append(el("option", { value: c.id, text: c.name, selected: c.id === current })); }
   function newBlankDeck(title, folder) {
     const d = makeDeck({ title: title || "New deck", seconds: 8, cards: [] });
     d.folder = folder || "mine";
@@ -5606,7 +5612,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     if (ordered) { const pos = new Map(deck.cards.map((c, i) => [c.id, i])); pool = pool.slice().sort((a, b) => pos.get(a.id) - pos.get(b.id)); }
     else pool = cram ? shuffle(pool) : shuffle(pool).sort((a, b) => (a.seen ? a.box : 1.5) - (b.seen ? b.box : 1.5));
     if (cram) pool = spreadSiblings(pool);
-    else { if (!ids) pool = oneEach(pool); pool = pool.slice(0, SESSION_CAP); }
+    else { if (!ids) pool = oneEach(pool); if (which !== "every") pool = pool.slice(0, SESSION_CAP); } // "Drill all" plays the whole deck
     S = {
       cram, cramIds: cram ? pool.map(c => c.id) : null, round: 1,
       deck, queue: pool.map(c => c.id), idx: 0, uniq: pool.length, done: new Set(),
