@@ -20,8 +20,3 @@ jobs:
       - run: npm ci --omit=dev
       - run: npm run build
       - run: npm test
-      - name: Preview compatible development dependency patches
-        run: |
-          npm audit fix --package-lock-only --ignore-scripts || echo 'Some advisories remain'
-          git diff --stat -- package-lock.json
-          git diff -- package-lock.json
