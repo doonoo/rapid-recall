@@ -26,7 +26,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
+      - run: npm ci --omit=dev
       - name: Build the offline app
         run: python3 tools/build.py
       - uses: actions/configure-pages@v5

@@ -1238,12 +1238,30 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     return v;
   }
   const quietOk = c => !P.quiet || !needsSound(c);
-  const dueCards = deck => {
-    // Buried cards (siblings answered today, or buried in Anki) sit out until tomorrow.
-    const now = Date.now(), live = c => !c.suspended && !(c.buriedUntil > now) && quietOk(c), taken = new Set();
-    const rev = oneEach(deck.cards.filter(c => c.seen && live(c) && c.due <= now), taken), left = newLeft(deck);
-    return left > 0 ? rev.concat(oneEach(deck.cards.filter(c => !c.seen && live(c)), taken).slice(0, left)) : rev;
-  };
+  const homeDeck = (deck, card) => deck.custom ? (deck.home.get(card.id) || deck) : deck;
+  // Resolve notes across the whole selection before spending any deck's new-card slots.
+  // A review in one subdeck takes priority over its new sibling in another.
+  function dueForDecks(ds, selection) {
+    const now = Date.now(), taken = new Set(), out = [];
+    const available = c => (!selection || selection.has(c)) && !c.suspended && !(c.buriedUntil > now) && quietOk(c) && !taken.has(noteKey(c));
+    const take = c => { taken.add(noteKey(c)); out.push(c); };
+    for (const d of ds) for (const c of d.cards) {
+      if (c.seen && c.due <= now && available(c)) take(c);
+    }
+    for (const d of ds) {
+      let left = newLeft(d);
+      for (const c of d.cards) {
+        if (left <= 0) break;
+        if (!c.seen && available(c)) { take(c); left--; }
+      }
+    }
+    return out;
+  }
+  function dueCards(deck) {
+    if (!deck.custom) return dueForDecks([deck]);
+    const ds = [...deck.sources].map(id => decks.get(id)).filter(Boolean);
+    return dueForDecks(ds, deck.id === "stack" ? null : new Set(deck.cards));
+  }
   const startOfTomorrow = () => { const d = new Date(); d.setHours(24, 0, 0, 0); return +d; };
   // Holds back the answered card's siblings (in any deck) that would otherwise come up today.
   // Returns what it changed so Undo can put it back.
@@ -1260,12 +1278,16 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     }
     return changed;
   }
-  const nextDue = deck => {
+  function nextReviewText(deck) {
     let m = Infinity;
-    for (const c of deck.cards) if (c.seen && !c.suspended && c.due < m) m = c.due;
-    if (deck.cards.some(c => !c.seen)) m = Math.min(m, startOfTomorrow());
-    return isFinite(m) ? m : Date.now() + DAY;
-  };
+    const tomorrow = startOfTomorrow();
+    for (const c of deck.cards) {
+      if (c.suspended || !quietOk(c)) continue;
+      m = Math.min(m, Math.max(c.buriedUntil || 0, c.seen ? c.due : tomorrow));
+    }
+    if (isFinite(m)) return "Next review " + fmtWhen(m);
+    return P.quiet && deck.cards.some(c => !c.suspended) ? "Listening cards paused" : "No active cards";
+  }
 
   const EXAMPLE = (() => {
     const d = makeDeck({
@@ -2284,7 +2306,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
       case "cash": S.doubleLeft = (S.doubleLeft || 0) + 10; return "2x coins for 10 answers";
       case "emp": S.pendEmp = true; return "Next card: no clock";
       case "jugg": S.pendJugg = true; return "Next card: one free retry";
-      case "chopper": P.luckyLeft = (P.luckyLeft || 0) + 10; setTimeout(openCrate, 900); return "Triple crate chance x10 + a crate";
+      case "chopper": P.luckyLeft = (P.luckyLeft || 0) + 10; openCrate(); return "Triple crate chance x10 + a crate";
       case "gunship": P.xpPotionLeft = (P.xpPotionLeft || 0) + 25; return "Double XP for 25 answers";
       case "airstrike": return "+" + pay(base * 50);
       case "vtol": S.tripleLeft = (S.tripleLeft || 0) + 15; return "3x coins for 15 answers";
@@ -2313,7 +2335,8 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
       sfx("right", S.streak);
       const lucky = (P.luckyLeft || 0) > 0;
       if (lucky) P.luckyLeft--;
-      if (Math.random() * 100 < (upv("luck") + perk("luck")) * (lucky ? 3 : 1)) setTimeout(openCrate, 250);
+      // Credit the crate as part of this answer, before Undo or the end-of-drill summary.
+      if (Math.random() * 100 < (upv("luck") + perk("luck")) * (lucky ? 3 : 1)) openCrate();
       if (!S.assisted) relicRoll();
       if (fast) ctBump("fast");
       ctBump("combo", S.streak, true);
@@ -2894,7 +2917,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     const list = deckList();
     const real = list.filter(d => !d.example);
     const dueOf = new Map(list.map(d => [d.id, dueCards(d).length]));
-    const totalDue = real.reduce((n, d) => n + dueOf.get(d.id), 0);
+    const totalDue = dueForDecks(real).length;
     const sum = $("#lib-summary");
     sum.textContent = "";
     if (!real.length) sum.textContent = "No decks yet. Try the example below, or tap Add a deck.";
@@ -2934,7 +2957,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
         ]));
         continue;
       }
-      const due = ds.reduce((n, d) => n + dueOf.get(d.id), 0);
+      const due = dueForDecks(ds).length;
       const isCol = collapsed.has(c.id) && !term && libFilter === "all";
       const head = el("button", {
         class: "folder-head", type: "button", "aria-expanded": String(!isCol),
@@ -3074,15 +3097,15 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
   const decksUnder = n => [...(n.deck ? [n.deck] : []), ...kidsOf(n).flatMap(decksUnder)];
   const treeKey = n => "tree:" + n.path.join("›");
   // Anki's three numbers: new cards you'll see today, cards still being learned, and reviews due.
-  function deckCounts(d) {
-    // Counted one card per note, the way a session plays them.
-    const now = Date.now(), live = c => !c.suspended && !(c.buriedUntil > now) && quietOk(c), taken = new Set();
-    let lrn = 0, rev = 0, unseen = 0;
-    for (const c of oneEach(d.cards.filter(c => live(c) && c.seen && c.due <= now), taken)) { if (c.box === 0 || (c.stab || 0) < 1) lrn++; else rev++; }
-    unseen = oneEach(d.cards.filter(c => live(c) && !c.seen), taken).length;
-    return { nw: Math.min(unseen, newLeft(d)), lrn, rev };
+  function addCounts(ds) {
+    let nw = 0, lrn = 0, rev = 0;
+    for (const c of dueForDecks(ds)) {
+      if (!c.seen) nw++;
+      else if (c.box === 0 || (c.stab || 0) < 1) lrn++;
+      else rev++;
+    }
+    return { nw, lrn, rev };
   }
-  const addCounts = ds => ds.map(deckCounts).reduce((a, c) => ({ nw: a.nw + c.nw, lrn: a.lrn + c.lrn, rev: a.rev + c.rev }), { nw: 0, lrn: 0, rev: 0 });
   const countsEl = c => el("span", { class: "counts" }, [["nw", "new", "New today"], ["lrn", "lrn", "Learning"], ["rev", "rev", "Reviews due"]]
     .map(([k, cls, title]) => el("b", { class: `cnt ${cls}${c[k] ? "" : " zero"}`, title, text: String(c[k]) })));
   function miniBar(cards) {
@@ -3101,21 +3124,25 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
   }
   // Playing a parent: every subdeck's due cards, each within its own new-cards-a-day limit.
   function playStack(node) {
-    const ids = oneEach(decksUnder(node).flatMap(d => dueCards(d))).map(c => c.id);
-    startDrill(stackDeck(node), ids.length ? "due" : "all", ids.length ? ids : null);
+    const deck = stackDeck(node), ids = dueCards(deck).map(c => c.id);
+    startDrill(deck, ids.length ? "due" : "all", ids.length ? ids : null);
   }
   // Custom quiz: pick how many cards and which kind, for one deck or a whole parent. Answers count like a normal session.
   const CUSTOM_PICKS = [["duefirst", "Due first, then any"], ["due", "Due only"], ["any", "Any cards (random)"], ["new", "New cards only"], ["seen", "Cards I've studied"], ["weak", "Weakest first"], ["missed", "Missed in the last 7 days"], ["flagged", "Flagged cards"]];
   let customN = (() => { try { return Number(localStorage.getItem("rapidrecall.customN")) || 20; } catch { return 20; } })();
   function customIds(deck, n, kind) {
     const now = Date.now(), live = c => !c.suspended && quietOk(c), out = [], took = new Set();
-    let base = deck.cards.filter(live);
-    // "Due only" is exactly what Play would give (each deck's new-cards-a-day limit included).
-    const due = () => (deck.custom ? decksUnder2(deck) : [deck]).flatMap(dueCards);
+    const base = deck.cards.filter(live);
     const weak = c => c.seen ? (c.box || 0) * 10 + (c.stab || 0) - (c.lapses || 0) * 5 - (c.lastFail && now - c.lastFail < 7 * DAY ? 50 : 0) : 1e6;
     let lists;
-    if (kind === "due") lists = [shuffle(due().filter(c => c.seen)).concat(shuffle(due().filter(c => !c.seen)))];
-    else if (kind === "duefirst") lists = [shuffle(base.filter(c => c.seen && c.due <= now)), shuffle(base.filter(c => !c.seen)), shuffle(base.filter(c => c.seen && c.due > now))];
+    if (kind === "due" || kind === "duefirst") {
+      const due = dueCards(deck);
+      lists = [shuffle(due.filter(c => c.seen)), shuffle(due.filter(c => !c.seen))];
+      if (kind === "duefirst" && due.length < n) {
+        const included = new Set(due);
+        lists.push(shuffle(base.filter(c => !included.has(c))));
+      }
+    }
     else if (kind === "new") lists = [shuffle(base.filter(c => !c.seen))];
     else if (kind === "seen") lists = [shuffle(base.filter(c => c.seen))];
     else if (kind === "weak") lists = [shuffle(base.filter(c => c.seen)).sort((a, b) => weak(a) - weak(b)), shuffle(base.filter(c => !c.seen))];
@@ -3129,8 +3156,6 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     for (const c of flat) { if (out.length >= n) break; if (!took.has(c.id)) { out.push(c.id); took.add(c.id); } }
     return out;
   }
-  // The real decks behind a parent stack (stackDeck keeps them in its sources).
-  const decksUnder2 = deck => [...deck.sources].map(id => decks.get(id)).filter(Boolean);
   function customBox(getDeck, name) {
     const total = getDeck().cards.filter(c => !c.suspended).length;
     const num = el("input", { type: "number", min: 1, max: Math.max(1, total), value: Math.min(customN, Math.max(1, total)), inputmode: "numeric", "aria-label": `How many cards from ${name}` });
@@ -3144,7 +3169,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
       const deck = getDeck(), ids = customIds(deck, n, kind.value);
       if (!ids.length) { toast("No cards here match that."); return; }
       if (ids.length < n) toast(`Only ${ids.length} cards match, so that's the quiz.`);
-      startDrill(deck, "every", ids);
+      startDrill(deck, "custom", ids);
     };
     num.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); go(); } });
     return el("div", { class: "custom-box" }, [
@@ -3163,7 +3188,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
   }
   function toggleTree(n) { const k = treeKey(n); if (collapsed.has(k)) collapsed.delete(k); else collapsed.add(k); saveCollapsed(); renderLibrary(); }
   function deckRow(d, label, depth) {
-    const c = deckCounts(d), due = c.nw + c.lrn + c.rev, total = d.cards.length;
+    const c = addCounts([d]), due = c.nw + c.lrn + c.rev, total = d.cards.length;
     const more = deckTile(d, due).querySelector("details.more");
     return el("div", { class: "sub-row", style: `--depth:${depth}` }, [
       el("div", { class: "sub-main" }, [
@@ -3444,7 +3469,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     if (d.cards.some(c => c.flag)) cramSel.append(el("option", { value: "flagged", text: "Flagged cards" }));
     for (const t of [...new Set(d.cards.flatMap(c => c.tags || []))].sort().slice(0, 60)) cramSel.append(el("option", { value: "tag:" + t, text: "Tag: " + t }));
 
-    const sub = due ? `${due} due` : total ? `Next ${fmtWhen(nextDue(d))}` : "Empty";
+    const sub = due ? `${due} due` : total ? nextReviewText(d) : "Empty";
     const more = el("details", { class: "more", open: openMore.has(d.id), ontoggle: e => { if (e.currentTarget.open) openMore.add(d.id); else openMore.delete(d.id); } }, [
       el("summary", { text: "Options" }),
       el("div", { class: "boxes" }, [bar, legend]),
@@ -3957,7 +3982,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
   function toggleQuiet() {
     P.quiet = !P.quiet; saveProfile();
     const inDrill = S && !$("#view-drill").classList.contains("hidden");
-    if (P.quiet) stopSnd();
+    if (P.quiet) stopCardMedia();
     toast(P.quiet ? "Quiet mode on: listening and dictation cards wait for later, and card audio won't play by itself." : "Quiet mode off");
     if (inDrill) { if (P.quiet && S.card && !S.locked && needsSound(S.card)) { S.idx++; nextCard(); } }
     else renderLibrary();
@@ -4523,6 +4548,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
   // Importing a deck again: the card keeps its progress and takes the new text, look, media and tags.
   const CONTENT = ["explain", "img", "aimg", "snd", "asnd", "vid", "avid", "html", "ahtml", "nt", "tags", "typeIn", "flipOnly", "raw", "io", "flag"];
   function updateCard(old, c) {
+    soundMemo.delete(old);
     old.q = c.q.slice(0, QMAX); old.a = c.a.slice(0, AMAX);
     for (const k of CONTENT) { if (c[k] != null && !(Array.isArray(c[k]) && !c[k].length)) old[k] = c[k]; else delete old[k]; }
     if (!old.seen && c.seen) for (const k of ["seen", "due", "stab", "diff", "last", "reps", "lapses", "right", "wrong", "box"]) old[k] = c[k];
@@ -5136,7 +5162,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
         else if (oldQ.includes("___") && c.say === oldQ.replace("___", oldRight)) c.say = qv.replace("___", newRight);
         else if (c.say === oldRight) c.say = newRight;
       }
-      c.q = qv; c.explain = ex.value.trim();
+      c.q = qv; c.explain = ex.value.trim(); soundMemo.delete(c);
       if (c.leech) { c.leech = false; c.lapses = 0; } // a rewritten leech gets a fresh start
       editingId = null; persist(d); renderCards();
     };
@@ -5735,12 +5761,26 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
   }
   $("#btn-pic-deck").addEventListener("click", deckFromPictures);
 
+  // Quiet mode only blocks automatic playback. Explicit replay still works.
+  const autoPlayCard = () => P.sound && !P.quiet;
+  let speechRequest = 0;
+  function stopCardMedia() {
+    stopSnd();
+    speechRequest++;
+    const tts = NATIVE && window.Capacitor.Plugins.TextToSpeech;
+    if (tts) tts.stop().catch(() => {});
+    else if (window.speechSynthesis) window.speechSynthesis.cancel();
+    for (const v of document.querySelectorAll("#view-drill video")) { v.autoplay = false; v.pause(); }
+  }
   // Pronunciation: the browser's built-in voices read Spanish cards aloud.
   function speak(text, lang) {
     const tts = NATIVE && window.Capacitor.Plugins.TextToSpeech;
     if (tts && text) { // Android's app view has no built-in voices, so the phone's own text-to-speech reads it
       const t = String(text).replace(/\.\.\.|…/g, "").replace(/\([^)]*\)/g, "");
-      tts.stop().catch(() => {}).finally(() => tts.speak({ text: t, lang: lang || "es-MX", rate: 0.9 }).catch(() => {}));
+      const request = ++speechRequest;
+      tts.stop().catch(() => {}).then(() => {
+        if (request === speechRequest) return tts.speak({ text: t, lang: lang || "es-MX", rate: 0.9 });
+      }).catch(() => {});
       return;
     }
     try {
@@ -5758,9 +5798,10 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
   // Once the answer shows, the back's own sound plays; the button then replays that (or the front's, if the back has none).
   const sndNow = c => c && (S.locked && c.asnd && c.asnd.length ? c.asnd : c.snd);
   function revealSnd(card) {
+    if (card.say) { $("#d-say").classList.remove("hidden"); if (autoPlayCard()) speak(card.say, card.lang); }
     if (!(card.asnd && card.asnd.length)) return;
     $("#d-play").classList.remove("hidden"); $("#d-play").innerHTML = "&#9654; Play answer audio";
-    if (P.sound) playSnd(card.asnd);
+    if (autoPlayCard()) playSnd(card.asnd);
   }
   $("#d-play").addEventListener("click", () => { if (S && S.card) playSnd(sndNow(S.card)); });
 
@@ -5823,7 +5864,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     const typed = $("#d-type").value;
     if (!typed.trim()) return;
     const ans = S.card.choices[S.card.answer];
-    const home = S.deck.custom ? (S.deck.home.get(S.card.id) || S.deck) : S.deck;
+    const home = homeDeck(S.deck, S.card);
     S.typedResult = typedMatches(typed, ans, home.cards.map(cardAnswer).filter(x => x && x !== ans));
     $("#d-type").disabled = true;
     const ok = S.typedResult;
@@ -5921,23 +5962,30 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
 
   function startDrill(deck, which, ids, pick) {
     let pool;
-    const cram = which === "cram", now = Date.now();
-    if (ids) pool = deck.cards.filter(c => ids.includes(c.id));
+    const cram = which === "cram", now = Date.now(), byId = new Map(deck.cards.map(c => [c.id, c]));
+    if (ids) pool = ids.map(id => byId.get(id)).filter(c => c && !c.suspended);
     else if (which === "due") pool = dueCards(deck);
     else if (cram) pool = deck.cards.filter(c => !c.suspended && (pick === "new" ? !c.seen : pick === "seen" ? c.seen : pick === "missed" ? (c.lastFail && now - c.lastFail < 7 * DAY) : pick === "flagged" ? !!c.flag : /^tag:/.test(pick) ? (c.tags || []).includes(pick.slice(4)) : true));
     else pool = deck.cards.filter(c => !c.suspended);
     if (P.quiet && pool.length) { pool = pool.filter(quietOk); if (!pool.length) { toast("Quiet mode is on, and every card here needs sound."); return; } }
-    if (!pool.length) { if (cram) toast("No cards in this deck match that."); return; }
+    if (!pool.length) { toast("No available cards match this drill."); return; }
     // Random: missed-before cards first, then shuffled, capped for a rapid session. Cram takes the whole set and loops.
     // In order: cards come in the order they sit in the deck, like Anki's "show new cards in order added".
     const ordered = deck.order === "ordered";
-    if (ordered) { const pos = new Map(deck.cards.map((c, i) => [c.id, i])); pool = pool.slice().sort((a, b) => pos.get(a.id) - pos.get(b.id)); }
-    else pool = cram ? shuffle(pool) : shuffle(pool).sort((a, b) => (a.seen ? a.box : 1.5) - (b.seen ? b.box : 1.5));
+    // Custom quizzes already have an explicit order (e.g. due first or weakest first).
+    if (which !== "custom") {
+      if (ordered && (ids || which === "due")) {
+        const selected = new Set(pool);
+        pool = deck.cards.filter(c => selected.has(c));
+      } else if (!ordered) {
+        pool = cram ? shuffle(pool) : shuffle(pool).sort((a, b) => (a.seen ? a.box : 1.5) - (b.seen ? b.box : 1.5));
+      }
+    }
     if (cram) pool = spreadSiblings(pool);
     else { if (!ids) pool = oneEach(pool); if (which === "all") pool = pool.slice(0, SESSION_CAP); } // Only quick Practice stops at 30: due, Drill all and Custom play every card picked
     S = {
       cram, cramIds: cram ? pool.map(c => c.id) : null, round: 1,
-      deck, queue: pool.map(c => c.id), idx: 0, uniq: pool.length, done: new Set(),
+      deck, byId, queue: pool.map(c => c.id), idx: 0, uniq: pool.length, done: new Set(),
       streak: 0, best: 0, right: 0, answered: 0, times: [], missed: new Set(), retries: {}, guesses: [], idks: 0,
       card: null, order: null, start: 0, dur: (deck.seconds || 8) * 1000, locked: false, pausedAt: 0,
       coinsEarned: 0, coinsLost: 0, xpEarned: 0, crates: 0, shield: false, shieldSaved: false, doubleLeft: 0, assisted: false, fiftyUsed: false, second: false
@@ -5951,53 +5999,57 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     nextCard();
   }
 
-  function cardById(id) { return S.deck.cards.find(c => c.id === id); }
+  function cardById(id) { return S.byId.get(id); }
 
   function nextCard() {
     cancelAnimationFrame(raf);
+    clearTimeout(S.autoTimer);
+    stopCardMedia();
+    $("#d-avid").textContent = "";
+    // Turning Quiet mode on can skip thousands of consecutive listening cards.
+    while (S.idx < S.queue.length && !quietOk(cardById(S.queue[S.idx]))) S.idx++;
     if (S.idx >= S.queue.length) {
+      if (!S.answered) return endDrill();
       if (!S.cram) return finishDrill();
       // Cram never runs out: start another shuffled round, not opening with the card just shown.
       const last = S.queue[S.queue.length - 1];
-      const left = S.cramIds.filter(id => S.deck.cards.some(c => c.id === id && !c.suspended && quietOk(c)));
-      const byId = new Map(S.deck.cards.map(c => [c.id, c]));
-      const next = spreadSiblings((S.deck.order === "ordered" ? left : shuffle(left)).map(id => byId.get(id))).map(c => c.id);
+      const left = S.cramIds.map(cardById).filter(c => !c.suspended && quietOk(c));
+      const next = spreadSiblings(S.deck.order === "ordered" ? left : shuffle(left)).map(c => c.id);
       if (!next.length) return finishDrill();
       if (S.deck.order !== "ordered" && next.length > 1 && next[0] === last) next.push(next.shift());
-      S.queue.push(...next); S.round++; toast(`Round ${S.round}`);
+      S.queue = next; S.idx = 0; S.round++; toast(`Round ${S.round}`);
     }
-    const card = cardById(S.queue[S.idx]);
-    if (!card || !quietOk(card)) { S.idx++; return nextCard(); }
+    const card = cardById(S.queue[S.idx]), home = homeDeck(S.deck, card);
     S.frozen = false;
     S.paused = false; $("#d-paused").classList.add("hidden"); $("#btn-pause").textContent = "Pause";
     S.second = false;
     S.card = card; S.locked = false; S.assisted = false; S.fiftyUsed = false; S.typedResult = null; S.hinted = false; S.idk = false; S.markGuess = false; S.override = false; setGuessBtn();
-    if (card.a) { card.choices = flashChoices(S.deck.custom ? (S.deck.home.get(card.id) || S.deck) : S.deck, card); card.answer = 0; }
+    if (card.a) { card.choices = flashChoices(home, card); card.answer = 0; }
     // Recall check: once a card would wait 7+ days, it has to be produced from memory, not picked out of a lineup.
-    const mode = pickMode(S.deck.custom ? (S.deck.home.get(card.id) || S.deck) : S.deck, card), ansText = card.a || (card.choices ? card.choices[card.answer] : "") || "";
-    S.proving = !S.cram && (S.deck.custom ? (S.deck.home.get(card.id) || S.deck) : S.deck).prove !== false && (mode === "pick" || mode === "think") && card.seen && (card.stab || 0) >= 7;
+    const mode = pickMode(home, card), ansText = cardAnswer(card);
+    S.proving = !S.cram && home.prove !== false && (mode === "pick" || mode === "think") && card.seen && (card.stab || 0) >= 7;
     S.typing = S.proving ? ansText.length <= 40 : mode === "type";
-    S.flip = mode === "flip" || (S.proving && !S.typing); S.revealed = false;
+    S.flip = mode === "flip" || (!S.typing && (S.proving || card.choices.length < 2)); S.revealed = false;
     S.think = !S.typing && !S.flip && mode === "think";
     S.order = shuffle(card.choices.map((_, i) => i));
-    S.hidSentence = !card.listen && hasSentence(card.q) && hideOn(S.deck.custom ? (S.deck.home.get(card.id) || S.deck) : S.deck);
+    S.hidSentence = !card.listen && hasSentence(card.q) && hideOn(home);
     renderQuestion(card, S.hidSentence);
     $("#d-q").classList.toggle("big", !!card.big);
     const qi = $("#d-img");
     // The card's own layout shows its pictures, so the separate picture only shows when the layout has none.
     if (card.img && !card.io && !hasImg(card.raw ? card.raw.q : card.html)) { qi.src = imgSrc(card.img); qi.classList.remove("hidden"); } else { qi.removeAttribute("src"); qi.classList.add("hidden"); }
     const dv = $("#d-vid"); dv.textContent = "";
-    for (const id of card.vid || []) dv.append(videoEl(id, P.sound));
+    for (const id of card.vid || []) dv.append(videoEl(id, autoPlayCard()));
     // "Hear it" before answering only when the Spanish is the question; otherwise it would give the answer away.
     $("#d-say").classList.toggle("hidden", !(card.say && (card.say === card.q || card.listen || card.sayQ)));
-    if (card.listen) speak(card.say, card.lang);
+    if (card.listen && autoPlayCard()) speak(card.say, card.lang);
     // Anki audio: the front's sound plays when the card comes up (with sound on); the button replays it.
     $("#d-play").classList.toggle("hidden", !(card.snd && card.snd.length));
     $("#d-play").innerHTML = "&#9654; Play audio";
-    if (P.sound && !P.quiet) playSnd(card.snd); else stopSnd();
+    if (autoPlayCard()) playSnd(card.snd);
     $("#d-flash").textContent = S.proving ? (S.typing ? "Recall check: type it from memory" : "Recall check: say it in your head, then show the answer") : "";
     $("#d-feedback").classList.add("hidden");
-    clearTimeout(S.autoTimer); $("#btn-stay").classList.add("hidden");
+    $("#btn-stay").classList.add("hidden");
     const box = $("#d-choices"); box.textContent = "";
     S.order.forEach((ci, i) => {
       box.append(el("button", { class: "choice", type: "button", "data-i": i, onclick: () => answer(i) }, [
@@ -6014,11 +6066,13 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     $("#d-grades").classList.add("hidden"); $("#btn-next").classList.remove("hidden");
     $("#d-typeform").classList.toggle("hidden", !S.typing);
     if (S.typing) { const ti = $("#d-type"); ti.value = ""; ti.disabled = false; setTimeout(() => ti.focus({ preventScroll: true }), 30); }
+    // Undo replays the card with the same pending assists it started with.
+    S.entryPowers = { pendUav: !!S.pendUav, pendJugg: !!S.pendJugg, pendEmp: !!S.pendEmp };
     const mc = !S.typing && !S.flip;
-    if (S.pendUav && mc) {
+    if (S.pendUav && mc && S.order.length > 2) {
       S.pendUav = false; S.assisted = true;
       const wrong = shuffle([...box.querySelectorAll(".choice")].filter((b, bi) => S.order[bi] !== card.answer));
-      if (wrong.length > 1) { wrong[0].disabled = true; wrong[0].classList.add("gone"); }
+      wrong[0].disabled = true; wrong[0].classList.add("gone");
       $("#d-flash").textContent = "UAV: one wrong answer crossed out";
     }
     if (S.pendJugg && mc) { S.pendJugg = false; S.second = true; $("#d-flash").textContent = "Juggernaut: one free retry on this card"; }
@@ -6059,15 +6113,18 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
 
   // Undo: one step back, restoring the card, the session and your coins/XP.
   function takeUndo() {
+    const home = homeDeck(S.deck, S.card);
     S.undo = {
-      idx: S.idx, card: S.card, before: JSON.stringify(S.card), P: JSON.stringify(P), newToday: JSON.stringify(S.deck.newToday || null),
+      idx: S.idx, round: S.round, powers: S.entryPowers, card: S.card, before: JSON.stringify(S.card), P: JSON.stringify(P),
+      home, newToday: home.newToday && { ...home.newToday },
       s: JSON.stringify({ streak: S.streak, best: S.best, right: S.right, answered: S.answered, nTimes: S.times.length, missed: [...S.missed], retries: S.retries, done: [...S.done], queue: S.queue, coinsEarned: S.coinsEarned, coinsLost: S.coinsLost, xpEarned: S.xpEarned, crates: S.crates, shield: S.shield, shieldSaved: S.shieldSaved, doubleLeft: S.doubleLeft, ksCount: S.ksCount, tripleLeft: S.tripleLeft, nGuesses: S.guesses.length, idks: S.idks })
     };
     $("#btn-undo").disabled = false;
   }
   function undoLast() {
     if (!S || !S.undo) return;
-    restoreUndo(); toast("Undid your last answer");
+    const powers = S.undo.powers;
+    restoreUndo(); Object.assign(S, powers); toast("Undid your last answer");
     nextCard();
   }
   // "I was right": take back the miss and count the same card as right (Good), for a typo the checker didn't catch or a misclick.
@@ -6080,24 +6137,27 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     $("#d-feedback").classList.add("hidden"); $("#btn-right").classList.add("hidden");
     if (typing) { S.typedResult = true; answer(-1); }
     else answer(S.order.indexOf(card.answer));
-    $("#d-flash").textContent = `Counted as right · next in ${fmtGap(card.due)}`;
+    $("#d-flash").textContent = `Counted as right · ${reviewHint(card)}`;
   }
   $("#btn-right").addEventListener("click", iWasRight);
   function restoreUndo() {
     const u = S.undo; S.undo = null; $("#btn-undo").disabled = true;
     clearTimeout(S.autoTimer); cancelAnimationFrame(raf);
     const c = u.card; for (const k of Object.keys(c)) delete c[k]; Object.assign(c, JSON.parse(u.before));
-    P = JSON.parse(u.P);
-    const nt = JSON.parse(u.newToday); if (nt) S.deck.newToday = nt; else delete S.deck.newToday;
+    // Keep settings the player may have changed since answering.
+    const profile = JSON.parse(u.P);
+    for (const k of ["quiet", "autoNext", "music", "fx", "musicVol", "sfxVol"]) profile[k] = P[k];
+    P = profile;
+    if (u.newToday) u.home.newToday = u.newToday; else delete u.home.newToday;
     const v = JSON.parse(u.s);
     Object.assign(S, { streak: v.streak, best: v.best, right: v.right, answered: v.answered, missed: new Set(v.missed), retries: v.retries, done: new Set(v.done), queue: v.queue, coinsEarned: v.coinsEarned, coinsLost: v.coinsLost, xpEarned: v.xpEarned, crates: v.crates, shield: v.shield, shieldSaved: v.shieldSaved, doubleLeft: v.doubleLeft, ksCount: v.ksCount || 0, tripleLeft: v.tripleLeft || 0, idks: v.idks || 0 });
     S.guesses.length = v.nGuesses || 0;
-    S.times.length = v.nTimes; S.idx = u.idx;
+    S.times.length = v.nTimes; S.idx = u.idx; S.round = u.round;
     if (u.buried && u.buried.length) {
       const back = new Set(u.buried.map(([c, was]) => { if (was === undefined) delete c.buriedUntil; else c.buriedUntil = was; return c; }));
       for (const d of decks.values()) if (d.cards.some(c => back.has(c))) persist(d);
     }
-    persist(S.deck); saveProfile();
+    persist(u.home); saveProfile();
   }
   function logDay(correct) {
     P.days = P.days || {};
@@ -6125,7 +6185,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     }
     if (!card.seen) {
       const k = dayKey();
-      const own = S.deck.custom ? (S.deck.home.get(card.id) || S.deck) : S.deck;
+      const own = homeDeck(S.deck, card);
       if (!own.newToday || own.newToday.day !== k) own.newToday = { day: k, count: 0 };
       own.newToday.count++;
     }
@@ -6155,7 +6215,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     const buried = burySiblings(card);
     if (S.undo && S.undo.card === card) S.undo.buried = buried;
     logDay(correct);
-    persist(S.deck);
+    persist(homeDeck(S.deck, card));
     let earned = 0;
     try { earned = gameOnAnswer(correct, fast); } catch (e) { console.error(e); } // rewards must never stall a drill
     return earned;
@@ -6178,8 +6238,13 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
   $("#btn-idk").addEventListener("click", sayIdk);
   $("#btn-guess").addEventListener("click", toggleGuess);
 
+  const reviewHint = card => S.cram ? "Cram · schedule unchanged" : `next in ${fmtGap(card.due)}`;
+  function answerTime() {
+    const elapsed = performance.now() - S.start;
+    return S.noTimer || S.frozen ? elapsed : Math.min(S.dur, elapsed);
+  }
   function answer(i) {
-    if (!S || S.locked) return;
+    if (!S || S.locked || S.paused) return;
     if (S.second && i !== null && S.typedResult == null && S.order[i] !== S.card.answer) {
       S.second = false; S.assisted = true;
       const b = document.querySelectorAll("#d-choices .choice")[i];
@@ -6191,7 +6256,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     takeUndo();
     S.locked = true;
     cancelAnimationFrame(raf);
-    const elapsed = Math.min(S.dur, performance.now() - S.start);
+    const elapsed = answerTime();
     const card = S.card;
     const picked = i === null ? null : S.order[i];
     const correct = S.typedResult != null ? S.typedResult : picked === card.answer;
@@ -6206,7 +6271,6 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     const hadSentence = !!S.hidSentence;
     const earned = recordAnswer(card, g, fast);
     revealSentence();
-    if (card.say) { $("#d-say").classList.remove("hidden"); if (P.sound) speak(card.say, card.lang); }
     revealSnd(card);
 
     const buttons = [...document.querySelectorAll("#d-choices .choice")];
@@ -6222,12 +6286,12 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
 
     $("#d-idkbar").classList.add("hidden");
     if (correct && guessWhy) {
-      $("#d-flash").textContent = `Right, but you marked it a guess · counted as Hard · +${money(earned)} · next in ${fmtGap(card.due)}`;
+      $("#d-flash").textContent = `Right, but you marked it a guess${S.cram ? "" : " · counted as Hard"} · +${money(earned)} · ${reviewHint(card)}`;
       showFeedback(card, true, "Right, but it was a guess");
       if (P.autoNext !== false) { $("#btn-stay").classList.remove("hidden"); S.autoTimer = setTimeout(() => { if (stillOn(card)) nextCard(); }, 3000); }
     } else if (correct) {
-      $("#d-flash").textContent = (fast ? `Fast! ${(elapsed / 1000).toFixed(1)}s` : `Correct · ${(elapsed / 1000).toFixed(1)}s`) + ` · +${money(earned)}` + (S.streak >= 3 ? ` · ${S.streak} combo` : "") + ` · next in ${fmtGap(card.due)}`;
-      if (P.autoNext !== false && !hadSentence) setTimeout(() => { if (stillOn(card)) nextCard(); }, 650);
+      $("#d-flash").textContent = (fast ? `Fast! ${(elapsed / 1000).toFixed(1)}s` : `Correct · ${(elapsed / 1000).toFixed(1)}s`) + ` · +${money(earned)}` + (S.streak >= 3 ? ` · ${S.streak} combo` : "") + ` · ${reviewHint(card)}`;
+      if (P.autoNext !== false && !hadSentence) S.autoTimer = setTimeout(() => { if (stillOn(card)) nextCard(); }, 650);
       else {
         // The example sentence only appears now, so stay long enough to read it (longer sentences get more time).
         // Tap Next to move on sooner, or Stay to keep it up as long as you like.
@@ -6254,7 +6318,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
   function revealAnswer() {
     if (!S || !S.flip || S.revealed || S.paused) return;
     S.revealed = true; S.locked = true; cancelAnimationFrame(raf);
-    S.revealElapsed = Math.min(S.dur, performance.now() - S.start);
+    S.revealElapsed = answerTime();
     const card = S.card;
     $("#d-flipbar").classList.add("hidden"); $("#d-idkbar").classList.add("hidden");
     revealSentence();
@@ -6264,11 +6328,11 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     const box = $("#d-grades"); box.textContent = "";
     const relearn = S.missed.has(card.id);
     for (const [g, label] of [[1, "Again"], [2, "Hard"], [3, "Good"], [4, "Easy"]]) {
-      const when = relearn ? (g === 1 ? "10m" : fmtGap(Date.now() + intervalDays(card.stab || 1, P.retention || 0.9) * DAY)) : fmtGap(schedule(card, g).due);
+      const when = S.cram ? (g === 1 ? "Retry this round" : "Next round")
+        : relearn ? (g === 1 ? "10m" : fmtGap(Date.now() + intervalDays(card.stab || 1, P.retention || 0.9) * DAY)) : fmtGap(schedule(card, g).due);
       box.append(el("button", { class: "btn grade g" + g, type: "button", onclick: () => gradeFlip(g) }, [el("b", { text: `${g} · ${label}` }), el("small", { text: when })]));
     }
     box.classList.remove("hidden");
-    if (card.say) { $("#d-say").classList.remove("hidden"); if (P.sound) speak(card.say, card.lang); }
     revealSnd(card);
     renderPowers();
   }
@@ -6286,6 +6350,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
 
   function finishDrill() {
     cancelAnimationFrame(raf);
+    clearTimeout(S.autoTimer);
     $("#d-vid").textContent = ""; $("#d-avid").textContent = "";
     const d = S.deck;
     d.lastStudied = Date.now(); d.sessions = (d.sessions || 0) + 1;
@@ -6300,14 +6365,14 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     $("#s-acc").textContent = acc + "%";
     $("#s-avg").textContent = avg.toFixed(1) + "s";
     $("#s-best").textContent = S.best;
-    $("#s-cards").textContent = S.uniq;
+    $("#s-cards").textContent = new Set([...S.done, ...S.missed]).size;
     const net = S.coinsEarned - S.coinsLost;
     $("#s-coins").textContent = (net < 0 ? "-" : "+") + money(Math.abs(net));
     $("#s-xp").textContent = "+" + S.xpEarned;
     $("#s-level").textContent = String(levelInfo(P.xp).lvl);
     $("#s-crates").textContent = String(S.crates);
     const due = dueCards(d).length;
-    $("#s-next").textContent = `${d.title} · ` + (due ? `${due} still due now` : `next card due ${fmtWhen(nextDue(d))}`) + (d.example ? " · example deck progress isn't saved" : "");
+    $("#s-next").textContent = `${d.title} · ` + (due ? `${due} still due now` : nextReviewText(d)) + (d.example ? " · example deck progress isn't saved" : "");
     const list = $("#s-misses"); list.textContent = "";
     const missed = [...S.missed].map(cardById).filter(Boolean);
     for (const c of missed) {
@@ -6340,7 +6405,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
 
   function endDrill() {
     if (!S) return;
-    cancelAnimationFrame(raf); stopSnd(); $("#d-vid").textContent = ""; $("#d-avid").textContent = "";
+    cancelAnimationFrame(raf); stopCardMedia(); $("#d-vid").textContent = ""; $("#d-avid").textContent = "";
     if (S.answered) finishDrill(); else { S = null; renderLibrary(); show("library"); }
   }
 
@@ -6360,7 +6425,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     if (card.io) io.append(ioBox(card, true));
     io.classList.toggle("hidden", !card.io);
     const av = $("#d-avid"); av.textContent = "";
-    for (const id of card.avid || []) av.append(videoEl(id, P.sound));
+    for (const id of card.avid || []) av.append(videoEl(id, autoPlayCard()));
     $("#d-explain").textContent = card.explain || "";
     const ah = $("#d-ahtml"); ah.textContent = "";
     if (card.raw) ah.append(scriptFrame(card.raw.a, card.nt, S && S.deck));
@@ -6377,7 +6442,12 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
   $("#btn-stay").addEventListener("click", () => { if (S) clearTimeout(S.autoTimer); $("#btn-stay").classList.add("hidden"); $("#btn-next").focus({ preventScroll: true }); });
   $("#btn-auto").addEventListener("click", () => {
     P.autoNext = P.autoNext === false; saveProfile();
-    if (P.autoNext === false && S) { clearTimeout(S.autoTimer); $("#btn-stay").classList.add("hidden"); }
+    if (P.autoNext === false && S) {
+      clearTimeout(S.autoTimer);
+      $("#btn-stay").classList.add("hidden");
+      // A fast correct answer normally skips the feedback panel. Give it a Next button now.
+      if (S.locked && $("#d-feedback").classList.contains("hidden")) showFeedback(S.card, true, "Correct");
+    }
   });
   // Pause: stops the clock and hides the question so it can't be studied while paused.
   function pauseDrill() {
@@ -6402,7 +6472,13 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
   document.addEventListener("keydown", e => {
     if ($("#view-drill").classList.contains("hidden") || !S) return;
     if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+    if (e.isComposing || e.altKey) return;
+    if (e.repeat) { if (e.key === " " || e.key === "Enter") e.preventDefault(); return; }
     const k = e.key.toLowerCase();
+    if (e.ctrlKey || e.metaKey) {
+      if (k === "z" && !e.shiftKey && !S.paused) { e.preventDefault(); undoLast(); }
+      return;
+    }
     const map = { "1": 0, "2": 1, "3": 2, "4": 3, a: 0, b: 1, c: 2, d: 3 };
     if (k === "p") { e.preventDefault(); if (S.paused) resumeDrill(); else pauseDrill(); return; }
     if (S.paused) return;
@@ -6412,7 +6488,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     if (k === "e") { e.preventDefault(); toggleFx(); return; }
     if (k === "r" && !$("#d-play").classList.contains("hidden")) { e.preventDefault(); playSnd(sndNow(S.card)); return; }
     if (S.think && !S.locked && (k === " " || k === "enter")) { e.preventDefault(); showChoices(); return; }
-    if (k === "u" || ((e.ctrlKey || e.metaKey) && k === "z")) { e.preventDefault(); undoLast(); return; }
+    if (k === "u") { e.preventDefault(); undoLast(); return; }
     if ((k === "0" || k === "x" || k === "?") && !S.locked) { e.preventDefault(); sayIdk(); return; }
     if (k === "g" && !S.locked) { e.preventDefault(); toggleGuess(); return; }
     if (k === "y" && S.locked && !$("#btn-right").classList.contains("hidden")) { e.preventDefault(); iWasRight(); return; }
@@ -6422,7 +6498,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
       if (S.revealed && (k === " " || k === "enter")) { e.preventDefault(); gradeFlip(3); return; }
     }
     if (POWER_KEYS[k] && !S.locked) { e.preventDefault(); usePower(POWER_KEYS[k]); }
-    else if (k in map && !S.locked && !S.think) { const b = document.querySelectorAll("#d-choices .choice")[map[k]]; if (map[k] < S.order.length && b && !b.disabled) { e.preventDefault(); answer(map[k]); } }
+    else if (k in map && !S.locked && !S.think && !S.flip && !S.typing) { const b = document.querySelectorAll("#d-choices .choice")[map[k]]; if (map[k] < S.order.length && b && !b.disabled) { e.preventDefault(); answer(map[k]); } }
     else if ((k === "enter" || k === " ") && S.locked && !$("#d-feedback").classList.contains("hidden")) { e.preventDefault(); nextCard(); }
     else if (k === "escape") { e.preventDefault(); endDrill(); }
   });
