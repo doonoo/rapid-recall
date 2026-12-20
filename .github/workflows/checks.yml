@@ -17,6 +17,9 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
+      - run: npm ci --omit=dev
       - run: npm run build
       - run: npm test
+      - name: Report dependency advisories including Android tooling
+        run: npm audit --package-lock-only
+        continue-on-error: true
