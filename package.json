@@ -4,6 +4,7 @@
   "private": true,
   "description": "A game-style spaced repetition study app that works offline.",
   "scripts": {
+    "test": "node tests/offline.test.mjs && node tests/run-browser.mjs",
     "build": "python3 tools/build.py",
     "android:sync": "npm run build && npx cap sync android"
   },

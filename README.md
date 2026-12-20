@@ -114,6 +114,8 @@ python3 tools/build.py      # writes www/: the app with every font and library p
 
 `src/index.html` is the app. `tools/build.py` packs in the fonts and libraries from `node_modules` and adds the web-app manifest and service worker.
 
+After building, run `npm test` to check offline caching and run drill scenarios in a temporary Chrome profile. Set `CHROME_BIN` to your Chrome or Chromium executable if it is not available as `google-chrome`. The tests use disposable decks and leave your saved cards alone.
+
 Android (needs JDK 21 and the Android SDK):
 
 ```sh
