@@ -50,6 +50,17 @@ It's made for things you have to know cold: languages like Japanese, medical sch
 
 ## Features
 
+### Quick Play
+
+Pick a folder or search for decks in the library, then choose a mode. Select 5, 10, 20 or all available cards for a study round. Survival uses the whole selection.
+
+- **Due Now** combines due reviews across matching decks, then adds new cards within each deck's daily limit. It updates your review schedule.
+- **Weak Spots** collects misses and answers you mark as guesses. Get a card right twice in a row without guessing to clear it. Existing decks start with misses from the past week.
+- **Starred** lets you build a practice list. Tap ☆ during a drill, in the editor or on the results screen. Press **S** during a drill to toggle a star. The editor can also show just your starred cards.
+- **Survival** starts you with three lives. Each correct answer scores a point and each miss costs a life. Try to beat your personal best before you run out of cards or lives.
+
+The three practice modes earn rewards and leave review dates and daily new-card limits alone. Quick Play respects Quiet mode, skips suspended and buried cards, and draws one card per note. Your stars, Weak Spots progress and best score travel with your Rapid Recall backup.
+
 **Studying**
 - Four ways to answer: pick from 4, type it, think first then pick, or flip and grade yourself (Again / Hard / Good / Easy)
 - A countdown timer per card (or none), undo, pause, auto-next, and hotkeys (1–4 or A–D, Space, Enter, U, P, T, M)

@@ -590,6 +590,45 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
 .no-ai .ai-only { display: none !important; }
 .offline-only { display: none; }
 .no-ai .offline-only { display: revert; }
+
+/* Quick Play */
+.quick { display: grid; gap: 12px; padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; }
+.quick-head, .quick-foot, .drill-title { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; }
+.quick-head h3 { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.quick-head small, .quick-foot p { font: 400 14px/1.4 var(--font-body); color: var(--muted); }
+.quick-foot p { flex: 1 1 225px; }
+.quick-size { display: flex; gap: 4px; align-items: center; }
+.quick-size span { font-size: 14px; color: var(--muted); margin-right: 4px; }
+.quick-size .btn { min-width: 38px; padding-inline: 8px; font-variant-numeric: tabular-nums; }
+.quick-size [aria-pressed="true"] { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+.quick-modes { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 8px; }
+.quick-modes .btn { justify-content: start; gap: 6px; padding: 10px; min-height: 48px; font-size: 14px; line-height: 1.2; }
+.quick-modes .btn[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: color-mix(in srgb,var(--accent) 9%,var(--surface)); }
+.quick-modes svg { width: 18px; height: 18px; flex: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+.quick-modes b { margin-left: auto; font: 600 13px var(--font-mono); overflow-wrap: anywhere; }
+.quick-modes .clock { color: var(--good); }
+.quick-modes .target { color: var(--accent); }
+.quick-modes .heart, .lives { color: var(--bad); }
+.quick-modes .star, .btn.starred[aria-pressed="true"] { color: var(--coin); }
+.btn.starred[aria-pressed="true"] { border-color: currentColor; }
+.btn.starred { justify-self: start; }
+.drill-title { width: 100%; }
+.drill-title .deckname { flex: 1 1 140px; min-width: 0; }
+.lives { font: 700 17px var(--font-body); }
+#quick-best { font: 600 14px var(--font-mono); color: var(--ink); }
+@media (max-width: 770px) {
+  .quick-modes { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .quick { padding: 12px; gap: 10px; }
+}
+@media (max-width: 480px) {
+  .quick-foot .btn { width: 100%; }
+  .quick-modes .btn { padding: 6px; font-size: 13px; gap: 4px; }
+  .quick-modes b { font-size: 12px; }
+  .quick-size, #quick-best { flex: 1 1 100%; }
+  #quick-best { line-height: 38px; }
+  .quick-size .btn { flex: 1; min-height: 38px; }
+}
+@media (max-width: 385px) { .quick-modes svg { display: none; } }
 </style>
 </head>
 <body>
@@ -631,6 +670,41 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
         <input id="deck-search" type="search" placeholder="Search decks" aria-label="Search decks">
       </div>
       <div id="folder-mgr" class="fmgr hidden"></div>
+      <section id="quick-play" class="quick hidden" aria-labelledby="quick-heading">
+        <div class="quick-head">
+          <h3 id="quick-heading">Quick Play <small id="quick-scope"></small></h3>
+          <div id="quick-size" class="quick-size" role="group" aria-label="Maximum cards">
+            <span>Cards</span>
+            <button class="btn small" type="button" data-size="5">5</button>
+            <button class="btn small" type="button" data-size="10">10</button>
+            <button class="btn small" type="button" data-size="20">20</button>
+            <button class="btn small" type="button" data-size="0">All</button>
+          </div>
+          <span id="quick-best" class="hidden"></span>
+        </div>
+        <div class="quick-modes" role="group" aria-label="Choose a mode">
+          <button class="btn" type="button" data-quick="due">
+            <svg class="clock" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg>
+            Due Now <b id="quick-due"></b>
+          </button>
+          <button class="btn" type="button" data-quick="weak">
+            <svg class="target" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 12l9-9"/></svg>
+            Weak Spots <b id="quick-weak"></b>
+          </button>
+          <button class="btn" type="button" data-quick="starred">
+            <svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 3 6.5 7 1-5 5 .9 7L12 18l-6 3.5 1-7-5-5 7-1Z"/></svg>
+            Starred <b id="quick-starred"></b>
+          </button>
+          <button class="btn" type="button" data-quick="survival">
+            <svg class="heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 3.7 12.7C-2 6.8 6 0 12 6c6-6 14 .8 8.3 6.7Z"/></svg>
+            Survival <b id="quick-survival"></b>
+          </button>
+        </div>
+        <div class="quick-foot">
+          <p id="quick-description" aria-live="polite"></p>
+          <button class="btn primary" type="button" id="quick-start" aria-describedby="quick-description"></button>
+        </div>
+      </section>
       <div id="decks" class="decks"></div>
     </div>
   </section>
@@ -691,6 +765,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
       </div>
       <input id="c-search" type="search" placeholder="Search this deck's cards, or tag:name" aria-label="Search cards">
       <label class="check"><input id="c-leech" type="checkbox"> Only show leeches, suspended and flagged cards</label>
+      <label class="check"><input id="c-starred" type="checkbox"> Only show starred cards</label>
       <span id="c-status" class="status" role="status" aria-live="polite"></span>
       <ul id="c-list" class="clist"></ul>
       <input id="pic-in" type="file" accept="image/*" class="hidden">
@@ -965,7 +1040,11 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
   <section id="view-drill" class="hidden" aria-label="Drill">
     <div class="drill">
       <div class="drill-bar">
-        <span id="d-deck" class="deckname"></span>
+        <div class="drill-title">
+          <span id="d-deck" class="deckname"></span>
+          <span id="d-lives" class="lives hidden" role="status"></span>
+          <button id="d-star" class="btn small starred" type="button" title="Star this card for Quick Play (S)" aria-pressed="false">☆ Star</button>
+        </div>
         <div class="gauges">
           <div class="gauge"><small>Card</small><b id="d-pos">0/0</b></div>
           <div id="g-streak" class="gauge hot"><small>Combo</small><b id="d-streak">0</b></div>
@@ -1005,7 +1084,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
         <div id="d-flipbar" class="hidden"><button id="btn-reveal" class="btn primary reveal" type="button">Show answer (Space)</button></div>
         <div id="d-idkbar" class="idkbar hidden">
           <button id="btn-idk" class="btn small" type="button" title="Show the answer and count this card as one to relearn (0 or X). Costs no coins.">I don't know (0)</button>
-          <button id="btn-guess" class="btn small" type="button" aria-pressed="false" title="Mark your next pick as a guess (G). A right guess still comes back soon.">I'm guessing (G)</button>
+          <button id="btn-guess" class="btn small" type="button" aria-pressed="false" title="Mark your next pick as a guess (G) to practice it in Weak Spots.">I'm guessing (G)</button>
         </div>
         <div id="d-flash" class="flash" aria-live="polite"></div>
         <div id="d-feedback" class="feedback bad hidden" aria-live="assertive">
@@ -1025,7 +1104,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
           </div>
         </div>
       </div>
-      <p class="keys-help">Keys: 1–4 or A–D to answer · 0 or X I don't know · G I'm guessing · Y I was right (after a miss) · Space shows the answer in Flip mode · P pause · T timer on/off · M music · Q quiet mode · U undo · Enter for next · Esc to end. A fast right answer pushes the card further out.</p>
+      <p class="keys-help">Keys: 1–4 or A–D to answer · 0 or X I don't know · G I'm guessing · S star card · Y I was right (after a miss) · Space shows the answer in Flip mode · P pause · T timer on/off · M music · Q quiet mode · U undo · Enter for next · Esc to end.</p>
     </div>
   </section>
 
@@ -1056,7 +1135,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
       </div>
       <div id="s-guesses-wrap" class="hidden" style="display:grid;gap:10px">
         <h3>Right, but you were guessing</h3>
-        <p class="muted">You marked these as guesses. They come back sooner so you can learn them for real.</p>
+        <p class="muted">Practice these in Weak Spots. Two correct answers in a row without guessing clear a card.</p>
         <ul id="s-guesses" class="misslist guesses"></ul>
       </div>
       <div id="s-misses-wrap" class="hidden" style="display:grid;gap:10px">
@@ -1064,6 +1143,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
         <ul id="s-misses" class="misslist"></ul>
       </div>
       <div class="form-actions">
+        <button id="btn-replay" class="btn primary hidden" type="button">Play Survival again</button>
         <button id="btn-again" class="btn primary" type="button">Drill misses again</button>
         <button id="btn-s-shop" class="btn" type="button">Spend coins</button>
         <button id="btn-back" class="btn" type="button">Back to decks</button>
@@ -1257,10 +1337,13 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     }
     return out;
   }
+  function sourceDecks(deck) {
+    return deck.example ? [EXAMPLE] : [...deck.sources].map(id => decks.get(id)).filter(Boolean);
+  }
   function dueCards(deck) {
     if (!deck.custom) return dueForDecks([deck]);
-    const ds = [...deck.sources].map(id => decks.get(id)).filter(Boolean);
-    return dueForDecks(ds, deck.id === "stack" ? null : new Set(deck.cards));
+    const ds = sourceDecks(deck);
+    return dueForDecks(ds, deck.id === "stack" || deck.quickMode ? null : new Set(deck.cards));
   }
   const startOfTomorrow = () => { const d = new Date(); d.setHours(24, 0, 0, 0); return +d; };
   // Holds back the answered card's siblings (in any deck) that would otherwise come up today.
@@ -2910,6 +2993,74 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
   // Only starter copies carry a pack ID; your own decks never do.
   function purgeStarterDecks() { for (const d of [...decks.values()]) if (d.pack) removeDeck(d.id); }
 
+  // Older decks have a last miss but no confidence counter. Explicit zero means cleared.
+  function weakLeft(c, now = Date.now()) {
+    return c.focusLeft ?? (c.lastFail && now - c.lastFail < 7 * DAY ? 2 : 0);
+  }
+  const QUICK_NAMES = { due: "Due Now", weak: "Weak Spots", starred: "Starred", survival: "Survival" };
+  const survivalBest = example => (example ? EXAMPLE : P.stats).survivalBest || 0;
+  let quickMode = "due", quickSize = 10, quickDecks = [], quickCounts = {};
+  const quickAvailable = (c, now) => !c.suspended && !(c.buriedUntil > now) && quietOk(c);
+  function renderQuickPlay(ds, dueCount) {
+    quickDecks = ds;
+    $("#quick-play").classList.toggle("hidden", !ds.length);
+    if (!ds.length) return;
+    // Count notes once when the library changes. Switching modes or lengths needs no deck scans.
+    const now = Date.now();
+    const weak = new Set(), starred = new Set(), survival = new Set();
+    for (const d of ds) for (const c of d.cards) {
+      if (!quickAvailable(c, now)) continue;
+      const key = noteKey(c);
+      survival.add(key);
+      if (c.starred) starred.add(key);
+      if (weakLeft(c, now)) weak.add(key);
+    }
+    quickCounts = { due: dueCount ?? dueForDecks(ds).length, weak: weak.size, starred: starred.size, survival: survival.size };
+    const sample = ds[0].example;
+    $("#quick-scope").textContent = sample ? "Example deck · temporary" : ds.length === decks.size ? "All decks" : ds.length === 1 ? "1 matching deck" : `${ds.length} matching decks`;
+    for (const [mode, total] of Object.entries(quickCounts)) $("#quick-" + mode).textContent = total.toLocaleString();
+    $("#quick-best").textContent = "Personal best · " + survivalBest(sample);
+    updateQuickChoice();
+  }
+  function updateQuickChoice() {
+    const survival = quickMode === "survival";
+    for (const b of document.querySelectorAll("[data-quick]")) b.setAttribute("aria-pressed", String(b.dataset.quick === quickMode));
+    $("#quick-size").classList.toggle("hidden", survival);
+    $("#quick-best").classList.toggle("hidden", !survival);
+    for (const b of document.querySelectorAll("#quick-size button")) b.setAttribute("aria-pressed", String(+b.dataset.size === quickSize));
+    const total = quickCounts[quickMode];
+    const n = survival || !quickSize ? total : Math.min(total, quickSize);
+    const descriptions = {
+      due: n ? "Reviews first, then new cards within each deck’s daily limit. Updates review dates." : "All caught up here. Try another mode or change your filters.",
+      weak: "Misses and guesses stay here until you get them right twice in a row without guessing. Review dates stay put.",
+      starred: "Tap ☆ during a drill or in the deck editor to save a card here. Review dates stay put.",
+      survival: "Three lives. Score one point per correct answer and lose a life per miss. Review dates stay put."
+    };
+    $("#quick-description").textContent = descriptions[quickMode] + (P.quiet ? " Listening cards are paused." : "");
+    $("#quick-start").disabled = !n;
+    $("#quick-start").textContent = !n ? "No cards available" : survival ? "Play Survival" : `Start ${n} ${n === 1 ? "card" : "cards"}`;
+  }
+  function startQuickPlay(ds, mode, size) {
+    // Recheck availability at launch. Keep the originals so grading and Undo use their home decks.
+    if (!ds.length) return;
+    const deck = combinedDeck(ds, "quick", QUICK_NAMES[mode]);
+    deck.quickMode = mode;
+    deck.example = !!ds[0].example;
+    const now = Date.now(), limit = mode === "survival" || !size ? deck.cards.length : size;
+    const include = c => mode === "weak" ? weakLeft(c, now) : mode === "starred" ? c.starred : true;
+    const ids = mode === "due" ? customIds(deck, limit, "due")
+      : oneEach(shuffle(deck.cards.filter(c => quickAvailable(c, now) && include(c)))).slice(0, limit).map(c => c.id);
+    if (!ids.length) { renderLibrary(); toast("No cards available in this mode."); return; }
+    startDrill(deck, "custom", ids);
+  }
+  for (const b of document.querySelectorAll("[data-quick]")) b.addEventListener("click", () => {
+    quickMode = b.dataset.quick; updateQuickChoice();
+  });
+  for (const b of document.querySelectorAll("#quick-size button")) b.addEventListener("click", () => {
+    quickSize = +b.dataset.size; updateQuickChoice();
+  });
+  $("#quick-start").addEventListener("click", () => startQuickPlay(quickDecks, quickMode, quickSize));
+
   function renderLibrary() {
     renderHud();
     purgeStarterDecks();
@@ -2940,6 +3091,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     let shown = list.filter(d => !term || d.title.toLowerCase().includes(term));
     if (libFilter === "due") shown = shown.filter(d => dueOf.get(d.id));
     else if (libFilter !== "all") shown = shown.filter(d => catOf(d) === libFilter);
+    renderQuickPlay(shown, shown.length === real.length ? totalDue : undefined);
 
     const wrap = $("#decks");
     wrap.textContent = "";
@@ -3117,10 +3269,13 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
   function boxLegend(cards) {
     return el("div", { class: "boxlegend" }, BOX_GROUPS.map(g => el("span", {}, [el("i", { style: `background:${g.color}` }), `${g.label} ${cards.filter(g.test).length.toLocaleString()}`])));
   }
-  function stackDeck(node) {
-    const ds = decksUnder(node), home = new Map();
+  function combinedDeck(ds, id, title) {
+    const home = new Map();
     for (const d of ds) for (const c of d.cards) home.set(c.id, d);
-    return { id: "stack", title: node.path.map(p => p.split("\u0000")[0]).join(DECK_SEP), custom: true, cards: ds.flatMap(d => d.cards), home, seconds: ds[0].seconds, order: ds[0].order, url: "", sources: new Set(ds.map(d => d.id)) };
+    return { id, title, custom: true, cards: ds.flatMap(d => d.cards), home, seconds: ds[0].seconds, order: ds[0].order, url: "", sources: new Set(ds.map(d => d.id)) };
+  }
+  function stackDeck(node) {
+    return combinedDeck(decksUnder(node), "stack", node.path.map(p => p.split("\u0000")[0]).join(DECK_SEP));
   }
   // Playing a parent: every subdeck's due cards, each within its own new-cards-a-day limit.
   function playStack(node) {
@@ -4113,7 +4268,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     return el("div", { class: "anki" + (nt ? " nt-" + String(nt).replace(/\W/g, "") : "") }, [inner]);
   }
   const ankiCssText = deck => {
-    const src = deck.custom ? [...deck.sources].map(id => decks.get(id)).filter(Boolean) : [deck];
+    const src = deck.custom ? sourceDecks(deck) : [deck];
     return src.map(d => Object.values(d.ankiCss || {}).join("\n")).join("\n");
   };
   function useAnkiCss(deck) {
@@ -5016,6 +5171,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
   }
   function openCards(d) {
     editDeck = d; editingId = null;
+    $("#c-starred").checked = false; $("#c-leech").checked = false;
     $("#ed-title").value = d.title; fillFolderSelect($("#ed-folder"), catOf(d));
     $("#ed-folder").disabled = !!d.example; $("#ed-delete").classList.toggle("hidden", !!d.example);
     $("#c-search").value = ""; $("#c-status").textContent = ""; $("#ed-saved").textContent = ""; $("#ed-add-status").textContent = "";
@@ -5085,19 +5241,45 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
   });
 
   const cardAnswer = c => c.a || (c.choices ? c.choices[c.answer] : "") || "";
+  function showStar(button, c) {
+    button.setAttribute("aria-pressed", String(!!c.starred));
+    button.textContent = c.starred ? "★ Starred" : "☆ Star";
+  }
+  function toggleStar(deck, c, button) {
+    c.starred = !c.starred;
+    persist(homeDeck(deck, c));
+    showStar(button, c);
+  }
+  function starButton(deck, c, editor = false) {
+    const button = el("button", { type: "button", class: "btn small starred", "data-star": c.id, onclick: () => {
+      toggleStar(deck, c, button);
+      if (editor && $("#c-starred").checked) renderCards();
+      // A question can show up under both guesses and misses.
+      if (!editor) for (const other of document.querySelectorAll("#view-summary [data-star]")) {
+        if (other.dataset.star === c.id) showStar(other, c);
+      }
+    } });
+    showStar(button, c);
+    return button;
+  }
+  $("#d-star").addEventListener("click", () => {
+    if (S && S.card && !S.paused) toggleStar(S.deck, S.card, $("#d-star"));
+  });
   const FLAGS = [null, ["Red", "#e5484d"], ["Orange", "#f76b15"], ["Green", "#30a46c"], ["Blue", "#0090ff"], ["Pink", "#d6409f"], ["Turquoise", "#12a594"], ["Purple", "#8e4ec6"]];
   function renderCards() {
     const d = editDeck; if (!d) return;
     const term = $("#c-search").value.trim().toLowerCase();
     const flagged = $("#c-leech").checked;
+    const starred = $("#c-starred").checked;
     const tagHit = (c, t) => (c.tags || []).some(x => x.toLowerCase() === t || x.toLowerCase().startsWith(t + "::"));
     const hit = c => term.startsWith("tag:") ? tagHit(c, term.slice(4).trim()) : c.q.toLowerCase().includes(term) || cardAnswer(c).toLowerCase().includes(term) || (c.tags || []).some(x => x.toLowerCase().includes(term));
-    const match = d.cards.filter(c => (!flagged || c.leech || c.suspended || c.flag) && (!term || hit(c)));
+    const match = d.cards.filter(c => (!starred || c.starred) && (!flagged || c.leech || c.suspended || c.flag) && (!term || hit(c)));
     const shown = match.slice(0, 200);
     const list = $("#c-list"); list.textContent = "";
     for (const c of shown) list.append(c.id === editingId ? cardEditRow(d, c) : cardRow(d, c));
     if (!d.cards.length) list.append(el("li", { class: "empty-note", text: "No cards yet. Add your first one above." }));
-    $("#c-count").textContent = `${d.title} · ${d.cards.length} ${d.cards.length === 1 ? "card" : "cards"}` + (match.length > shown.length ? ` · showing ${shown.length} of ${match.length}, search to find others` : term ? ` · ${match.length} found` : "");
+    else if (!match.length) list.append(el("li", { class: "empty-note", text: "No cards match these filters." }));
+    $("#c-count").textContent = `${d.title} · ${d.cards.length} ${d.cards.length === 1 ? "card" : "cards"}` + (match.length > shown.length ? ` · showing ${shown.length} of ${match.length}, search to find others` : term || starred || flagged ? ` · ${match.length} found` : "");
     $("#btn-cards-play").disabled = !d.cards.length;
     $("#ed-say").textContent = d.cards.some(c => c.autoSay) ? "Stop reading aloud" : "Read aloud in Spanish";
   }
@@ -5116,6 +5298,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
         ]) : null
       ]),
       el("div", { class: "deck-actions" }, [
+        starButton(d, c, true),
         el("button", { class: "btn small", type: "button", onclick: () => { editingId = c.id; renderCards(); } }, "Edit"),
         el("button", { class: "btn small", type: "button", onclick: () => { picTarget = c; $("#pic-in").click(); } }, c.img ? "Change picture" : "Add picture"),
         c.img ? el("button", { class: "btn small", type: "button", onclick: () => { c.img = null; persist(d); renderCards(); } }, "Remove picture") : null,
@@ -5190,6 +5373,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
 
   // ---------- Reverse cards, stats, custom study, retention and backup ----------
   $("#c-leech").addEventListener("change", renderCards);
+  $("#c-starred").addEventListener("change", renderCards);
 
   // ---------- Read aloud: work out which side of a card is Spanish ----------
   const ES_WORDS = new Set("el la los las de del que y en un una unos unas se es por para con su sus al lo como más pero muy ya también este esta esto ese esa hay ser estar tener hacer fue era son está tiene yo tú él ella nosotros ellos te le les nos mi mis qué cómo dónde cuándo porque cuando todo todos bien".split(" "));
@@ -5896,7 +6080,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
   }
   function toggleTimer() {
     if (!S) return;
-    S.noTimer = !S.noTimer; setTimerBtn();
+    S.noTimer = !S.noTimer; S.timerOverride = true; setTimerBtn();
     if (!S.locked && !S.paused) { cancelAnimationFrame(raf); S.start = performance.now(); tick(); }
   }
   $("#btn-timer").addEventListener("click", toggleTimer);
@@ -5984,6 +6168,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     if (cram) pool = spreadSiblings(pool);
     else { if (!ids) pool = oneEach(pool); if (which === "all") pool = pool.slice(0, SESSION_CAP); } // Only quick Practice stops at 30: due, Drill all and Custom play every card picked
     S = {
+      practice: !!deck.quickMode && deck.quickMode !== "due", survival: deck.quickMode === "survival",
       cram, cramIds: cram ? pool.map(c => c.id) : null, round: 1,
       deck, byId, queue: pool.map(c => c.id), idx: 0, uniq: pool.length, done: new Set(),
       streak: 0, best: 0, right: 0, answered: 0, times: [], missed: new Set(), retries: {}, guesses: [], idks: 0,
@@ -6000,12 +6185,14 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
   }
 
   function cardById(id) { return S.byId.get(id); }
+  const livesLeft = () => Math.max(0, 3 - (S.answered - S.right));
 
   function nextCard() {
     cancelAnimationFrame(raf);
     clearTimeout(S.autoTimer);
     stopCardMedia();
     $("#d-avid").textContent = "";
+    if (S.survival && !livesLeft()) return finishDrill();
     // Turning Quiet mode on can skip thousands of consecutive listening cards.
     while (S.idx < S.queue.length && !quietOk(cardById(S.queue[S.idx]))) S.idx++;
     if (S.idx >= S.queue.length) {
@@ -6020,6 +6207,11 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
       S.queue = next; S.idx = 0; S.round++; toast(`Round ${S.round}`);
     }
     const card = cardById(S.queue[S.idx]), home = homeDeck(S.deck, card);
+    showStar($("#d-star"), card);
+    if (S.deck.quickMode) {
+      $("#d-deck").textContent = S.deck.title + " · " + shortTitle(home);
+      if (!S.timerOverride) { S.noTimer = !home.seconds; setTimerBtn(); }
+    }
     S.frozen = false;
     S.paused = false; $("#d-paused").classList.add("hidden"); $("#btn-pause").textContent = "Pause";
     S.second = false;
@@ -6027,7 +6219,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     if (card.a) { card.choices = flashChoices(home, card); card.answer = 0; }
     // Recall check: once a card would wait 7+ days, it has to be produced from memory, not picked out of a lineup.
     const mode = pickMode(home, card), ansText = cardAnswer(card);
-    S.proving = !S.cram && home.prove !== false && (mode === "pick" || mode === "think") && card.seen && (card.stab || 0) >= 7;
+    S.proving = !S.cram && !S.practice && home.prove !== false && (mode === "pick" || mode === "think") && card.seen && (card.stab || 0) >= 7;
     S.typing = S.proving ? ansText.length <= 40 : mode === "type";
     S.flip = mode === "flip" || (!S.typing && (S.proving || card.choices.length < 2)); S.revealed = false;
     S.think = !S.typing && !S.flip && mode === "think";
@@ -6078,7 +6270,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     if (S.pendJugg && mc) { S.pendJugg = false; S.second = true; $("#d-flash").textContent = "Juggernaut: one free retry on this card"; }
     updateGauges();
     renderPowers();
-    const secs = S.deck.seconds || 8;
+    const secs = (S.deck.quickMode ? home : S.deck).seconds || 8;
     S.dur = (S.typing || S.flip ? Math.max(15, secs * 2) : S.think ? secs + 5 : secs) * 1000;
     S.start = performance.now();
     if (S.pendEmp) { S.pendEmp = false; S.frozen = true; S.assisted = true; $("#d-flash").textContent = "EMP: the clock is down for this card"; renderPowers(); }
@@ -6103,6 +6295,13 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
   });
 
   function updateGauges() {
+    const lives = $("#d-lives");
+    lives.classList.toggle("hidden", !S.survival);
+    if (S.survival) {
+      const left = livesLeft(), best = survivalBest(S.deck.example);
+      lives.textContent = "♥".repeat(left) + "♡".repeat(3 - left) + " · Best " + best;
+      lives.setAttribute("aria-label", `${left} ${left === 1 ? "life" : "lives"} left. Best score ${best}.`);
+    }
     $("#d-pos").textContent = S.cram ? `${S.answered + 1} · R${S.round}` : `${Math.min(S.done.size + 1, S.uniq)}/${S.uniq}`;
     $("#d-streak").textContent = S.streak;
     $("#d-score").textContent = `${S.right}/${S.answered}`;
@@ -6143,7 +6342,10 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
   function restoreUndo() {
     const u = S.undo; S.undo = null; $("#btn-undo").disabled = true;
     clearTimeout(S.autoTimer); cancelAnimationFrame(raf);
-    const c = u.card; for (const k of Object.keys(c)) delete c[k]; Object.assign(c, JSON.parse(u.before));
+    const c = u.card, starred = c.starred;
+    for (const k of Object.keys(c)) delete c[k];
+    Object.assign(c, JSON.parse(u.before));
+    if (starred !== undefined) c.starred = starred; // a bookmark is independent of the grade
     // Keep settings the player may have changed since answering.
     const profile = JSON.parse(u.P);
     for (const k of ["quiet", "autoNext", "music", "fx", "musicVol", "sfxVol"]) profile[k] = P[k];
@@ -6169,14 +6371,19 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
   // Shared by every answer mode: schedules the card, updates the session and pays out.
   function recordAnswer(card, g, fast) {
     const now = Date.now(), correct = g > 1, wasMissed = S.missed.has(card.id);
-    // Cram is practice on top of the schedule: it pays coins and XP but never moves a card's next review.
-    if (S.cram) {
+    const left = weakLeft(card, now);
+    if (!correct || S.markGuess) card.focusLeft = 2;
+    else if (left) card.focusLeft = left - 1;
+    // Practice still earns coins, XP and confidence without changing the review schedule.
+    if (S.cram || S.practice) {
+      if (left || card.focusLeft) persist(homeDeck(S.deck, card));
       S.answered++;
       if (correct) { S.right++; S.streak++; S.best = Math.max(S.best, S.streak); S.done.add(card.id); }
       else {
         if (S.shield) { S.shield = false; S.shieldSaved = true; } else S.streak = 0;
         S.missed.add(card.id);
-        S.queue.splice(Math.min(S.idx + 4, S.queue.length), 0, card.id);
+        if (S.cram) S.queue.splice(Math.min(S.idx + 4, S.queue.length), 0, card.id);
+        else S.done.add(card.id);
       }
       logDay(correct);
       let earned = 0;
@@ -6238,7 +6445,9 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
   $("#btn-idk").addEventListener("click", sayIdk);
   $("#btn-guess").addEventListener("click", toggleGuess);
 
-  const reviewHint = card => S.cram ? "Cram · schedule unchanged" : `next in ${fmtGap(card.due)}`;
+  const reviewHint = card => S.cram ? "Cram · schedule unchanged" : S.practice
+    ? (S.deck.quickMode === "weak" ? ["Cleared from Weak Spots", "One more to clear", "In Weak Spots"][weakLeft(card)] : "Schedule unchanged")
+    : `next in ${fmtGap(card.due)}`;
   function answerTime() {
     const elapsed = performance.now() - S.start;
     return S.noTimer || S.frozen ? elapsed : Math.min(S.dur, elapsed);
@@ -6286,7 +6495,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
 
     $("#d-idkbar").classList.add("hidden");
     if (correct && guessWhy) {
-      $("#d-flash").textContent = `Right, but you marked it a guess${S.cram ? "" : " · counted as Hard"} · +${money(earned)} · ${reviewHint(card)}`;
+      $("#d-flash").textContent = `Right, but you marked it a guess${S.cram || S.practice ? "" : " · counted as Hard"} · +${money(earned)} · ${reviewHint(card)}`;
       showFeedback(card, true, "Right, but it was a guess");
       if (P.autoNext !== false) { $("#btn-stay").classList.remove("hidden"); S.autoTimer = setTimeout(() => { if (stillOn(card)) nextCard(); }, 3000); }
     } else if (correct) {
@@ -6302,7 +6511,8 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
         }
       }
     } else {
-      if (S.idk) $("#d-flash").textContent = "No problem. Learn this one; it comes back in a few cards.";
+      if (S.practice) $("#d-flash").textContent = "Added to Weak Spots · schedule unchanged";
+      else if (S.idk) $("#d-flash").textContent = "No problem. Learn this one; it comes back in a few cards.";
       else if (guessWhy) $("#d-flash").textContent = `Marked as a guess. "I don't know" (0) costs no coins if you have no idea.`;
       showFeedback(card, false, S.idk ? "Here's the answer" : i === null ? "Out of time" : "Missed");
       if (!S.idk && i !== null) $("#btn-right").classList.remove("hidden");
@@ -6328,7 +6538,8 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     const box = $("#d-grades"); box.textContent = "";
     const relearn = S.missed.has(card.id);
     for (const [g, label] of [[1, "Again"], [2, "Hard"], [3, "Good"], [4, "Easy"]]) {
-      const when = S.cram ? (g === 1 ? "Retry this round" : "Next round")
+      const when = S.practice ? (g === 1 ? (S.survival ? "Lose a life" : "Weak Spots") : "No date change")
+        : S.cram ? (g === 1 ? "Retry this round" : "Next round")
         : relearn ? (g === 1 ? "10m" : fmtGap(Date.now() + intervalDays(card.stab || 1, P.retention || 0.9) * DAY)) : fmtGap(schedule(card, g).due);
       box.append(el("button", { class: "btn grade g" + g, type: "button", onclick: () => gradeFlip(g) }, [el("b", { text: `${g} · ${label}` }), el("small", { text: when })]));
     }
@@ -6359,7 +6570,11 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
       if (S.answered >= 15 && acc >= 90) ctBump("drills90");
       if (S.answered >= 20 && S.right >= S.answered) { P.stats.perfect = (P.stats.perfect || 0) + 1; ctBump("perfect"); }
     } catch (e) { console.error(e); }
-    persist(d); flush(); writeProfile();
+    const newBest = S.survival && S.right > survivalBest(d.example);
+    if (newBest) (d.example ? EXAMPLE : P.stats).survivalBest = S.right;
+    // Quick Play is a temporary view. Each changed card is already saved through its home deck.
+    if (!d.quickMode) persist(d);
+    flush(); writeProfile();
     const avg = S.times.length ? S.times.reduce((a, b) => a + b, 0) / S.times.length / 1000 : 0;
     $("#s-title").textContent = acc >= 90 ? "Locked in." : acc >= 70 ? "Solid run." : "Good reps. Keep drilling.";
     $("#s-acc").textContent = acc + "%";
@@ -6371,18 +6586,41 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     $("#s-xp").textContent = "+" + S.xpEarned;
     $("#s-level").textContent = String(levelInfo(P.xp).lvl);
     $("#s-crates").textContent = String(S.crates);
-    const due = dueCards(d).length;
-    $("#s-next").textContent = `${d.title} · ` + (due ? `${due} still due now` : nextReviewText(d)) + (d.example ? " · example deck progress isn't saved" : "");
+    const replay = $("#btn-replay");
+    replay.classList.add("hidden"); replay.onclick = null;
+    let detail;
+    if (S.practice) {
+      detail = "Review dates unchanged";
+      if (S.survival) {
+        $("#s-title").textContent = newBest ? "New personal best!" : !livesLeft() ? "Out of lives" : S.answered === S.uniq ? "You survived!" : "Survival ended";
+        detail = `Score ${S.right} · Best ${survivalBest(d.example)} · ${detail}`;
+      }
+      if (d.quickMode === "weak") {
+        const cleared = [...S.done].filter(id => !weakLeft(cardById(id))).length;
+        detail = `${cleared} of ${S.done.size} cleared · ${detail}`;
+      }
+      const now = Date.now();
+      if (S.survival || (d.quickMode === "weak" && d.cards.some(c => quickAvailable(c, now) && weakLeft(c, now)))) {
+        replay.textContent = S.survival ? "Play Survival again" : "Continue Weak Spots";
+        replay.onclick = () => startQuickPlay(sourceDecks(d), d.quickMode, quickSize);
+        replay.classList.remove("hidden");
+      }
+    } else {
+      const due = dueCards(d).length;
+      detail = due ? `${due} still due now` : nextReviewText(d);
+    }
+    $("#s-next").textContent = `${d.title} · ${detail}` + (d.example ? " · example deck progress isn't saved" : "");
     const list = $("#s-misses"); list.textContent = "";
     const missed = [...S.missed].map(cardById).filter(Boolean);
     for (const c of missed) {
-      const link = timeLink(d, c.t);
+      const link = timeLink(homeDeck(d, c), c.t);
       list.append(el("li", {}, [
         c.img ? el("img", { class: "thumb", src: imgSrc(c.img), alt: "" }) : null,
         el("span", { text: c.q }),
         el("span", { class: "a", text: c.choices[c.answer] }),
         c.explain ? el("span", { class: "muted", text: c.explain }) : null,
-        link ? el("a", { href: link, target: "_blank", rel: "noopener", text: `Rewatch at ${fmtStamp(c.t)}` }) : null
+        link ? el("a", { href: link, target: "_blank", rel: "noopener", text: `Rewatch at ${fmtStamp(c.t)}` }) : null,
+        starButton(d, c)
       ]));
     }
     $("#s-misses-wrap").classList.toggle("hidden", !missed.length);
@@ -6395,11 +6633,14 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     const seenG = new Set();
     for (const g of lucky) {
       const c = cardById(g.id); if (!c || seenG.has(c.id)) continue; seenG.add(c.id);
-      gl.append(el("li", {}, [el("span", { text: c.q }), el("span", { class: "a", text: c.choices[c.answer] }), null]));
+      gl.append(el("li", {}, [el("span", { text: c.q }), el("span", { class: "a", text: c.choices[c.answer] }), starButton(d, c)]));
     }
     $("#s-guesses-wrap").classList.toggle("hidden", !seenG.size);
     $("#btn-again").classList.toggle("hidden", !missed.length);
-    $("#btn-again").onclick = () => startDrill(d, "ids", missed.map(c => c.id));
+    const retry = S.practice ? { ...d, title: "Practice misses", quickMode: "retry" } : d;
+    $("#btn-again").textContent = S.practice ? "Practice misses" : "Drill misses again";
+    $("#btn-again").classList.toggle("primary", replay.classList.contains("hidden"));
+    $("#btn-again").onclick = () => startDrill(retry, "ids", missed.map(c => c.id));
     show("summary");
   }
 
@@ -6433,10 +6674,11 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     ah.classList.toggle("hidden", !(card.ahtml || card.raw));
     $("#d-explain").classList.toggle("hidden", !!(card.ahtml || card.raw));
     typesetMath(fb);
-    const link = timeLink(S.deck, card.t), a = $("#d-rewatch");
+    const link = timeLink(homeDeck(S.deck, card), card.t), a = $("#d-rewatch");
     if (link) { a.href = link; a.textContent = `Rewatch this part (${fmtStamp(card.t)})`; a.classList.remove("hidden"); }
     else a.classList.add("hidden");
     fb.classList.remove("hidden");
+    $("#btn-next").textContent = S.practice && (S.idx >= S.queue.length || (S.survival && !livesLeft())) ? "See results (Enter)" : "Next card (Enter)";
     $("#btn-next").focus({ preventScroll: true });
   }
   $("#btn-stay").addEventListener("click", () => { if (S) clearTimeout(S.autoTimer); $("#btn-stay").classList.add("hidden"); $("#btn-next").focus({ preventScroll: true }); });
@@ -6482,6 +6724,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     const map = { "1": 0, "2": 1, "3": 2, "4": 3, a: 0, b: 1, c: 2, d: 3 };
     if (k === "p") { e.preventDefault(); if (S.paused) resumeDrill(); else pauseDrill(); return; }
     if (S.paused) return;
+    if (k === "s") { e.preventDefault(); $("#d-star").click(); return; }
     if (k === "t") { e.preventDefault(); toggleTimer(); return; }
     if (k === "m") { e.preventDefault(); $("#btn-music").click(); return; }
     if (k === "q") { e.preventDefault(); toggleQuiet(); return; }
