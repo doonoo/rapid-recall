@@ -1076,11 +1076,6 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
           <input id="imp-folder-new" type="text" class="hidden" maxlength="40" placeholder="New folder name" aria-label="New folder name">
           <span class="hint">Every new deck from this import goes here, sub-decks included. Decks you already had stay where they are.</span>
         </div>
-        <div class="field">
-          <label for="imp-say">Read cards aloud</label>
-          <select id="imp-say" class="sel"><option value="">No</option><option value="es">Yes, the Spanish side</option></select>
-          <span class="hint">Finds the Spanish side of each card and reads it, before you answer if it's the question, after if it's the answer.</span>
-        </div>
       </div>
       <div class="form-actions">
         <button id="btn-imp" class="btn primary" type="button">Import cards</button>
@@ -5000,7 +4995,6 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
       if (cards.length < (isAnki ? 1 : 2)) throw new Error(file ? `Found ${isAnki ? "no" : "fewer than 2"} usable cards in that file.` : "Add at least 2 cards, one per line, with the question and answer split by a tab, \" :: \", \" - \" or a comma.");
       let media = null;
       if (apkgZip) { cards = await attachAnkiMedia(apkgZip, cards, ankiCss, say); media = cards.ankiMedia || null; }
-      const sayEs = $("#imp-say").value === "es";
       // Cards already here from an earlier import of the same Anki deck (same note and card) are updated in place.
       const have = new Map();
       for (const d of decks.values()) for (const c of d.cards) if (c.guid) have.set(c.guid + "|" + (c.ord || 0), [d, c]);
@@ -5029,7 +5023,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
             decks.set(target.id, target); made++;
           }
           const take = fresh.slice(i, i + PART - target.cards.length); i += take.length;
-          target.cards.push(...take.map(c => { const fc = freshFlash(c); if (sayEs) setSpanishAudio(fc, true); return fc; }));
+          target.cards.push(...take.map(freshFlash));
           touched.add(target); added += take.length;
           if (i < fresh.length) target = null;
         }
