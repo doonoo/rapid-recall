@@ -217,6 +217,22 @@ body { background-color: var(--bg); background-image: radial-gradient(1100px 380
 .fm-row input[type=color] { width: 40px; height: 36px; padding: 2px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); cursor: pointer; }
 .fm-row select { min-height: 36px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font-size: 14px; }
 .fm-n { font: 500 13px var(--font-mono); color: var(--muted); min-width: 64px; }
+.fm-acts { display: flex; gap: 8px; flex-wrap: wrap; }
+.fm-tile { background: none; border: 0; padding: 0; border-radius: 9px; cursor: pointer; }
+.fm-tile:hover .folder-ico, .fm-tile[aria-expanded="true"] .folder-ico { outline: 2px solid var(--ink); outline-offset: 2px; }
+.fm-icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; }
+.fm-icon { height: 44px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+.fm-icon:hover { border-color: var(--ink); }
+.fm-icon.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.fm-icon .ico svg { width: 22px; height: 22px; }
+.reset-list { display: grid; gap: 4px; }
+.reset-list label { display: flex; gap: 10px; align-items: start; padding: 8px 6px; border-radius: 8px; cursor: pointer; }
+.reset-list label:hover { background: var(--bg); }
+.reset-list input { margin-top: 4px; width: 18px; height: 18px; flex: none; }
+.reset-list b { display: block; font-size: 15px; }
+.reset-list small { display: block; color: var(--muted); font-size: 13px; line-height: 1.4; }
+.reset-list label.danger b { color: var(--bad); }
+#rs-type { min-height: 36px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); font-size: 16px; color: var(--ink); max-width: 220px; }
 .fm-pick { display: grid; gap: 8px; padding: 10px; border: 1px dashed var(--line); border-radius: 10px; }
 .fm-pick input[type=search] { min-height: 36px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); font-size: 16px; }
 .fm-list { display: grid; gap: 2px; max-height: 320px; overflow: auto; }
@@ -824,6 +840,23 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
         </div>
         <textarea id="bk-text" class="hidden" style="min-height:140px" aria-label="Backup text"></textarea>
         <span id="bk-status" class="status" role="status" aria-live="polite"></span>
+      </div>
+      <div class="panel" style="gap:12px" id="reset-panel">
+        <h3>Reset</h3>
+        <p class="muted" style="font-size:14px">Tick what you want to start over. Anything you don't tick stays as it is. Save a backup file first if you might want it back.</p>
+        <div class="form-actions">
+          <button id="rs-all" class="btn small" type="button">Tick everything</button>
+          <button id="rs-none" class="btn small" type="button">Clear ticks</button>
+        </div>
+        <div id="rs-list" class="reset-list"></div>
+        <div id="rs-confirm" class="form-actions hidden">
+          <input id="rs-type" type="text" autocomplete="off" autocapitalize="characters" placeholder="Type RESET" aria-label="Type RESET to confirm">
+        </div>
+        <div class="form-actions">
+          <button id="rs-backup" class="btn" type="button">Save backup file first</button>
+          <button id="rs-go" class="btn danger" type="button" disabled>Reset selected</button>
+        </div>
+        <span id="rs-status" class="status" role="status" aria-live="polite"></span>
       </div>
     </div>
   </section>
@@ -2934,7 +2967,66 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     spanish: '<path d="M4 5h16v10H9l-5 4z"/><path d="M8 9h8M8 12h5"/>',
     hebrew: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>',
     crypto: '<circle cx="12" cy="12" r="8"/><path d="M10 8h3a2 2 0 0 1 0 4h-3m0 0h3.5a2 2 0 0 1 0 4H10zM11 6v2M11 16v2"/>',
-    mine: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>'
+    mine: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+    star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
+    heart: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
+    bolt: '<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>',
+    flame: '<path d="M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2.5 1.5-4 2.5-5 .3 2 1.5 3 2.5 3 0-3-1-5 0-8z"/>',
+    crown: '<path d="M3 8l4 4 5-7 5 7 4-4-2 11H5z"/>',
+    trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5v1a3 3 0 0 0 3 3M16 6h3v1a3 3 0 0 1-3 3M12 13v4M9 21h6M10 17h4l1 4H9z"/>',
+    target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+    gamepad: '<path d="M7 7h10a5 5 0 0 1 4.8 6.4l-1 3.4a2.5 2.5 0 0 1-4.3.9L14.5 16h-5l-2 1.7a2.5 2.5 0 0 1-4.3-.9l-1-3.4A5 5 0 0 1 7 7z"/><path d="M8 10v4M6 12h4M15.5 11h.01M17.5 13h.01"/>',
+    dice: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01"/>',
+    rocket: '<path d="M12 2c3 2 5 6 4 12H8C7 8 9 4 12 2z"/><path d="M8 14l-3 3 1 3 3-2M16 14l3 3-1 3-3-2M10 18v3h4v-3"/><circle cx="12" cy="9" r="1.5"/>',
+    brain: '<path d="M12 5a3 3 0 0 0-5.5-1.5A3 3 0 0 0 4 8a3 3 0 0 0-.5 5A3 3 0 0 0 6 18a3 3 0 0 0 6 1z"/><path d="M12 5a3 3 0 0 1 5.5-1.5A3 3 0 0 1 20 8a3 3 0 0 1 .5 5A3 3 0 0 1 18 18a3 3 0 0 1-6 1"/>',
+    bulb: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
+    cap: '<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5M22 9v6"/>',
+    pencil: '<path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/>',
+    bookmark: '<path d="M6 3h12v18l-6-4-6 4z"/>',
+    scroll: '<path d="M6 3v18M18 3v18"/><rect x="4" y="5" width="4" height="14" rx="2"/><rect x="16" y="5" width="4" height="14" rx="2"/><path d="M8 7h8M8 17h8M10.5 10.5h3M10.5 13.5h3"/>',
+    davidstar: '<path d="M12 3l8 13.5H4zM12 21L4 7.5h16z"/>',
+    translate: '<path d="M3 5h9M7.5 3v2M5 5c0 4 3 7 6.5 8M10 5c0 3.5-2.5 7-6.5 9"/><path d="M13 21l4-9 4 9M14.5 18h5"/>',
+    globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+    flag: '<path d="M5 21V4M5 4h12l-2.5 4L17 12H5"/>',
+    pin: '<path d="M12 21s-7-6-7-12a7 7 0 0 1 14 0c0 6-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/>',
+    mountain: '<path d="M3 20l6-10 4 6 3-4 5 8z"/>',
+    flask: '<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/><path d="M7.5 15h9"/>',
+    atom: '<circle cx="12" cy="12" r="1.5"/><ellipse cx="12" cy="12" rx="9.5" ry="3.5"/><ellipse cx="12" cy="12" rx="9.5" ry="3.5" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="9.5" ry="3.5" transform="rotate(120 12 12)"/>',
+    math: '<path d="M4 7h6M7 4v6M14 7h6M5 15l4 4M9 15l-4 4M14 15.5h6M14 18.5h6"/>',
+    chart: '<path d="M4 4v16h16M8 16v-4M12 16V8M16 16v-6"/>',
+    medical: '<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/>',
+    pulse: '<path d="M3 12h4l2-5 4 10 2-5h6"/>',
+    pill: '<rect x="2.5" y="8.5" width="19" height="7" rx="3.5" transform="rotate(-45 12 12)"/><path d="M8.5 8.5l7 7"/>',
+    leaf: '<path d="M5 19C5 10 10 5 20 4c-1 10-6 15-15 15z"/><path d="M5 19l8-8"/>',
+    paw: '<circle cx="6.5" cy="11" r="1.8"/><circle cx="17.5" cy="11" r="1.8"/><circle cx="9.5" cy="6.5" r="1.8"/><circle cx="14.5" cy="6.5" r="1.8"/><path d="M12 12.5c-2.5 0-5 3.5-4.5 5.5.4 1.6 2.5 1.8 4.5 1 2 .8 4.1.6 4.5-1 .5-2-2-5.5-4.5-5.5z"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+    moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
+    cloud: '<path d="M7 18a4.5 4.5 0 0 1-.5-9 6 6 0 0 1 11.5 1.5A4 4 0 0 1 17.5 18z"/>',
+    code: '<path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/>',
+    terminal: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M12 15h5"/>',
+    chip: '<rect x="7" y="7" width="10" height="10" rx="1"/><path d="M10 10h4v4h-4zM9 3v4M15 3v4M9 17v4M15 17v4M3 9h4M3 15h4M17 9h4M17 15h4"/>',
+    database: '<ellipse cx="12" cy="5.5" rx="7" ry="2.5"/><path d="M5 5.5v13c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5v-13M5 12c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5"/>',
+    wifi: '<path d="M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><path d="M12 19.5h.01"/>',
+    shield: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',
+    lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+    key: '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M15 8l2 2"/>',
+    gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+    car: '<path d="M4 16v-4l2.5-5h11l2.5 5v4z"/><path d="M4 12h16"/><circle cx="7.5" cy="18" r="1.5"/><circle cx="16.5" cy="18" r="1.5"/>',
+    plane: '<path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/>',
+    anchor: '<circle cx="12" cy="5" r="2"/><path d="M12 7v14M8 11h8M5 14a7 7 0 0 0 14 0"/>',
+    home: '<path d="M3 11l9-7 9 7M5 9.5V20h14V9.5M10 20v-6h4v6"/>',
+    briefcase: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/>',
+    people: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/>',
+    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+    coffee: '<path d="M4 8h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M17 10h1.5a2.5 2.5 0 0 1 0 5H17M8 2v3M12 2v3"/>',
+    dumbbell: '<path d="M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12"/>',
+    music: '<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',
+    headphones: '<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/>',
+    mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+    film: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/>',
+    camera: '<path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/>',
+    palette: '<path d="M12 3a9 9 0 1 0 0 18c1.5 0 2-1 2-2s-1-1.5-1-2.5 1-1.5 2-1.5h2a4 4 0 0 0 4-4c0-4.4-4-8-9-8z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/>'
   };
   const BUILTIN_CATS = [
     { id: "netplus", name: "Network+", color: "#2f6fed" },
@@ -3127,11 +3219,29 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
   $("#deck-search").addEventListener("input", renderLibrary);
 
   // ---------- Folder manager: make, rename, recolor, reorder and delete folders, and move decks in bulk ----------
-  let fmOpen = false, fmPick = null; // fmPick: the folder whose "Add decks" list is open
-  const ICON_NAMES = [["mine", "Folder"], ["spanish", "Speech"], ["hebrew", "Book"], ["netplus", "Network"], ["it", "Server"], ["mech", "Wrench"], ["crypto", "Coin"]];
+  let fmOpen = false, fmPick = null, fmIcon = null, fmNewIcon = "mine", fmNewName = ""; // fmPick: folder whose "Add decks" list is open; fmIcon: folder whose icon grid is open ("new" for the new-folder row)
+  const ICON_NAMES = [["mine", "Folder"], ["spanish", "Speech"], ["hebrew", "Book"], ["netplus", "Network"], ["it", "Server"], ["mech", "Wrench"], ["crypto", "Coin"], ["star", "Star"], ["heart", "Heart"], ["bolt", "Lightning"], ["flame", "Flame"], ["crown", "Crown"], ["trophy", "Trophy"], ["target", "Target"], ["gamepad", "Gamepad"], ["dice", "Dice"], ["rocket", "Rocket"], ["brain", "Brain"], ["bulb", "Light bulb"], ["cap", "Graduation cap"], ["pencil", "Pencil"], ["bookmark", "Bookmark"], ["scroll", "Scroll"], ["davidstar", "Star of David"], ["translate", "Translate"], ["globe", "Globe"], ["flag", "Flag"], ["pin", "Map pin"], ["mountain", "Mountain"], ["flask", "Science"], ["atom", "Atom"], ["math", "Math"], ["chart", "Chart"], ["medical", "Medical"], ["pulse", "Heartbeat"], ["pill", "Pill"], ["leaf", "Leaf"], ["paw", "Paw"], ["sun", "Sun"], ["moon", "Moon"], ["cloud", "Cloud"], ["code", "Code"], ["terminal", "Terminal"], ["chip", "Chip"], ["database", "Database"], ["wifi", "Wi-Fi"], ["shield", "Shield"], ["lock", "Lock"], ["key", "Key"], ["gear", "Gear"], ["car", "Car"], ["plane", "Plane"], ["anchor", "Anchor"], ["home", "Home"], ["briefcase", "Briefcase"], ["people", "People"], ["clock", "Clock"], ["calendar", "Calendar"], ["coffee", "Coffee"], ["dumbbell", "Fitness"], ["music", "Music"], ["headphones", "Headphones"], ["mic", "Microphone"], ["film", "Film"], ["camera", "Camera"], ["palette", "Art"]];
   const FOLDER_COLORS = ["#2f6fed", "#0f9d8a", "#e0531f", "#d9971a", "#7b4bd6", "#d6336c", "#2b9a3e", "#b8860b", "#6b7a8c"];
   function openFolderMgr(pick) { fmOpen = true; fmPick = pick || null; renderFolderMgr(); $("#folder-mgr").scrollIntoView({ behavior: "smooth", block: "start" }); }
-  $("#btn-folders").addEventListener("click", () => { fmOpen = !fmOpen; fmPick = null; renderFolderMgr(); });
+  $("#btn-folders").addEventListener("click", () => { fmOpen = !fmOpen; fmPick = null; fmIcon = null; renderFolderMgr(); });
+  const folderIconId = f => ICONS[f.icon] ? f.icon : ICONS[f.id] ? f.id : "mine";
+  // A grid of every icon. Tapping one calls pick(id).
+  function iconGrid(current, label, pick) {
+    const g = el("div", { class: "fm-icons", role: "radiogroup", "aria-label": label });
+    for (const [k, t] of ICON_NAMES) {
+      const b = el("button", { type: "button", class: "fm-icon" + (k === current ? " on" : ""), role: "radio", "aria-checked": String(k === current), title: t, "aria-label": t, onclick: () => pick(k) });
+      b.append(iconEl(k));
+      g.append(b);
+    }
+    return g;
+  }
+  // Every folder goes back to the built-in set, and each deck to the folder it started in.
+  function resetFolders() {
+    P.folders = [];
+    for (const d of decks.values()) if (!d.example && d.folder != null) { delete d.folder; persist(d); }
+    libFilter = "all"; fmPick = fmIcon = null;
+    ensureFolders();
+  }
   function foldersChanged() { saveProfile(); renderLibrary(); renderFolderMgr(); }
   function renderFolderMgr() {
     const box = $("#folder-mgr");
@@ -3144,7 +3254,10 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     box.append(el("div", { class: "fm-top" }, [
       el("h3", { text: "Folders" }),
       el("p", { class: "muted", text: "Name, color and order your folders, and move decks into them. Deleting a folder moves its decks to My decks." }),
-      el("button", { class: "btn small primary", type: "button", onclick: () => { fmOpen = false; renderFolderMgr(); } }, "Done")
+      el("div", { class: "fm-acts" }, [
+        confirmButton("Reset folders", "Tap again: back to the starting folders", () => { resetFolders(); foldersChanged(); toast("Folders are back to how they started"); }),
+        el("button", { class: "btn small primary", type: "button", onclick: () => { fmOpen = false; fmIcon = null; renderFolderMgr(); } }, "Done")
+      ])
     ]));
     F.forEach((f, i) => {
       const move = dir => { const j = i + dir; if (j < 0 || j >= F.length) return; [F[i], F[j]] = [F[j], F[i]]; foldersChanged(); };
@@ -3153,11 +3266,13 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
       name.addEventListener("keydown", e => { if (e.key === "Enter") name.blur(); });
       const color = el("input", { type: "color", value: f.color, "aria-label": `Color for ${f.name}` });
       color.addEventListener("change", () => { f.color = color.value; foldersChanged(); });
-      const icon = el("select", { "aria-label": `Icon for ${f.name}`, onchange: e => { f.icon = e.target.value; foldersChanged(); } });
-      for (const [k, t] of ICON_NAMES) icon.append(el("option", { value: k, text: t, selected: (ICONS[f.icon] ? f.icon : ICONS[f.id] ? f.id : "mine") === k }));
+      const toggleIcons = () => { fmIcon = fmIcon === f.id ? null : f.id; renderFolderMgr(); };
+      const tile = el("button", { class: "fm-tile", type: "button", title: "Change icon", "aria-label": `Change icon for ${f.name}`, "aria-expanded": String(fmIcon === f.id), onclick: toggleIcons });
+      tile.append(iconEl(folderIconId(f), "folder-ico"));
       const n = counts[f.id] || 0;
       const kids = [
-        iconEl(f.icon || f.id, "folder-ico"), name, color, icon,
+        tile, name, color,
+        el("button", { class: "btn small", type: "button", "aria-expanded": String(fmIcon === f.id), onclick: toggleIcons }, "Icon"),
         el("span", { class: "fm-n", text: plural(n, "deck") }),
         el("button", { class: "btn small", type: "button", disabled: i === 0, "aria-label": `Move ${f.name} up`, onclick: () => move(-1) }, "↑"),
         el("button", { class: "btn small", type: "button", disabled: i === F.length - 1, "aria-label": `Move ${f.name} down`, onclick: () => move(1) }, "↓"),
@@ -3178,21 +3293,29 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
         kids.push(del);
       }
       box.append(el("div", { class: "fm-row", style: `--cat:${f.color}` }, kids));
+      if (fmIcon === f.id) box.append(el("div", { class: "fm-pick" }, [el("p", { class: "muted", style: "font-size:14px", text: `Pick an icon for ${f.name}.` }), iconGrid(folderIconId(f), `Icon for ${f.name}`, k => { f.icon = k; fmIcon = null; foldersChanged(); })]));
       if (fmPick === f.id) box.append(deckPicker(f, all));
     });
     // New folder
-    const nm = el("input", { type: "text", placeholder: "New folder name", maxlength: "40", "aria-label": "New folder name" });
+    const nm = el("input", { type: "text", placeholder: "New folder name", maxlength: "40", "aria-label": "New folder name", value: fmNewName });
+    nm.addEventListener("input", () => { fmNewName = nm.value; });
     const used = new Set(F.map(f => f.color));
     const col = el("input", { type: "color", value: FOLDER_COLORS.find(c => !used.has(c)) || "#2f6fed", "aria-label": "New folder color" });
     const make = () => {
       const name = nm.value.trim();
       if (!name) { nm.focus(); return; }
-      const f = { id: uid("f"), name, color: col.value, icon: "mine" };
+      const f = { id: uid("f"), name, color: col.value, icon: fmNewIcon };
+      fmNewIcon = "mine"; fmNewName = ""; fmIcon = null;
       F.splice(Math.max(0, F.findIndex(x => x.id === "mine")), 0, f); // new folders go just above My decks
       fmPick = f.id; foldersChanged(); toast(`Made the ${name} folder. Pick decks to move into it.`);
     };
     nm.addEventListener("keydown", e => { if (e.key === "Enter") make(); });
-    box.append(el("div", { class: "fm-row", style: "--cat:var(--line);border-style:dashed" }, [nm, col, el("button", { class: "btn small primary", type: "button", onclick: make }, "Create folder")]));
+    const newTile = el("button", { class: "fm-tile", type: "button", title: "Pick an icon", "aria-label": "Pick an icon for the new folder", "aria-expanded": String(fmIcon === "new"), onclick: () => { fmIcon = fmIcon === "new" ? null : "new"; renderFolderMgr(); } });
+    newTile.append(iconEl(fmNewIcon, "folder-ico"));
+    newTile.style.setProperty("--cat", col.value);
+    col.addEventListener("input", () => newTile.style.setProperty("--cat", col.value));
+    box.append(el("div", { class: "fm-row", style: "--cat:var(--line);border-style:dashed" }, [newTile, nm, col, el("button", { class: "btn small primary", type: "button", onclick: make }, "Create folder")]));
+    if (fmIcon === "new") box.append(el("div", { class: "fm-pick" }, [el("p", { class: "muted", style: "font-size:14px", text: "Pick an icon for the new folder." }), iconGrid(fmNewIcon, "Icon for the new folder", k => { fmNewIcon = k; fmIcon = null; renderFolderMgr(); const inp = $("#folder-mgr").querySelector('input[aria-label="New folder name"]'); if (inp) inp.focus(); })]));
   }
   // Checklist of decks from other folders, to move into folder f in one go.
   function deckPicker(f, all) {
@@ -5560,7 +5683,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     if (cleanBtn) box.append(el("div", {}, [cleanBtn]));
   }
   function renderStats() {
-    renderStorage();
+    renderStorage(); renderReset();
     const all = [...decks.values()].flatMap(d => d.cards), days = P.days || {}, now = Date.now();
     let rev30 = 0, ok30 = 0;
     for (let i = 0; i < 30; i++) { const dd = new Date(); dd.setDate(dd.getDate() - i); const v = days[dayKey(dd)]; if (v) { rev30 += v[0]; ok30 += v[1]; } }
@@ -5611,6 +5734,119 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
   $("#btn-stats-back").addEventListener("click", () => { renderLibrary(); show("library"); });
   $("#seg-ret").addEventListener("click", e => { const b = e.target.closest("button[data-v]"); if (!b) return; P.retention = Number(b.dataset.v); saveProfile(); renderStats(); toast(`Target retention set to ${Math.round(P.retention * 100)}%. It applies from each card's next review.`); });
 
+
+  // ---------- Reset: start any part over, or everything ----------
+  const SETTING_KEYS = ["sound", "music", "autoNext", "musicVol", "sfxVol", "quiet", "goal", "retention"];
+  const HISTORY_KEYS = ["days", "streakDays", "lastGoalDay", "today"];
+  const MIGRATED = ["ksMig", "musicV2", "petAscV1", "titlesV2"];
+  const PROGRESS_FIELDS = ["stab", "diff", "last", "reps", "lapses", "lastFail", "buriedUntil", "leech", "focusLeft"];
+  const RESET_PARTS = [
+    { id: "progress", name: "Card progress", info: () => { const n = realDecks().reduce((s, d) => s + d.cards.filter(c => c.seen).length, 0); return `Every card goes back to new: due dates, intervals, right and wrong counts, buried cards, today's new-card count. Your decks and cards stay. (${plural(n, "card")} studied now.)`; } },
+    { id: "marks", name: "Flags, stars and suspended cards", info: () => { const cs = realDecks().flatMap(d => d.cards), n = cs.filter(c => c.flag || c.starred || c.suspended).length; return `Takes every flag and star off and brings suspended cards back. (${plural(n, "card")} marked now.)`; } },
+    { id: "history", name: "Study history and streak", info: () => `The study-days calendar, your daily streak and today's count. (${plural(Object.keys(P.days || {}).length, "study day")}, ${P.streakDays || 0}-day streak.)` },
+    { id: "game", name: "Game progress", info: () => `Coins, XP and level, upgrades, killstreaks, pets, themes, music, effects, titles, relics, contracts, prestige stars and Legend ranks. You start as a new player. (${money(P.coins || 0)} now.)` },
+    { id: "settings", name: "Settings", info: () => "Sound, music, volumes, effects on/off, auto-next, Quiet mode, daily goal and target retention go back to their defaults." },
+    { id: "folders", name: "Folders", info: () => `Your folders, names, colors and icons go back to the starting set, and each deck goes back to the folder it started in. (${plural(cats().length, "folder")} now.)` },
+    { id: "device", name: "Layout on this device", info: () => "Collapsed folders and groups, and the last Custom quiz size." },
+    { id: "decks", name: "Delete every deck", danger: true, info: () => `Removes ${realDecks().length === 1 ? "your 1 deck" : `all ${realDecks().length} decks`} and every card in them. This can't be undone without a backup. Pictures and audio they used can then be freed under Storage.` }
+  ];
+  const realDecks = () => [...decks.values()].filter(d => !d.example);
+  const rsPicked = new Set();
+  function renderReset() {
+    const list = $("#rs-list"); if (!list) return;
+    list.textContent = "";
+    for (const part of RESET_PARTS) {
+      const cb = el("input", { type: "checkbox", checked: rsPicked.has(part.id) });
+      cb.addEventListener("change", () => { if (cb.checked) rsPicked.add(part.id); else rsPicked.delete(part.id); rsSync(); });
+      list.append(el("label", { class: part.danger ? "danger" : "" }, [cb, el("span", {}, [el("b", { text: part.name }), el("small", { text: part.info() })])]));
+    }
+    rsSync();
+  }
+  const rsNeedsTyping = () => rsPicked.has("decks") || rsPicked.size === RESET_PARTS.length;
+  let rsArmed = false, rsTimer = null;
+  function rsDisarm() { rsArmed = false; clearTimeout(rsTimer); const b = $("#rs-go"); b.classList.remove("armed"); b.textContent = rsPicked.size === RESET_PARTS.length ? "Reset everything" : `Reset ${plural(rsPicked.size, "part")}`; }
+  function rsSync() {
+    const typing = rsNeedsTyping(), box = $("#rs-confirm"), inp = $("#rs-type");
+    box.classList.toggle("hidden", !typing);
+    if (!typing) inp.value = "";
+    $("#rs-go").disabled = !rsPicked.size || (typing && inp.value.trim().toUpperCase() !== "RESET");
+    rsDisarm();
+    if (!rsPicked.size) $("#rs-go").textContent = "Reset selected";
+  }
+  $("#rs-type").addEventListener("input", rsSync);
+  $("#rs-all").addEventListener("click", () => { for (const p of RESET_PARTS) rsPicked.add(p.id); renderReset(); });
+  $("#rs-none").addEventListener("click", () => { rsPicked.clear(); renderReset(); });
+  $("#rs-backup").addEventListener("click", () => saveBackupFile());
+  $("#rs-go").addEventListener("click", async () => {
+    const b = $("#rs-go");
+    if (!rsPicked.size) return;
+    if (!rsArmed) {
+      rsArmed = true; b.classList.add("armed");
+      b.textContent = "Tap again to reset: " + RESET_PARTS.filter(p => rsPicked.has(p.id)).map(p => p.name.toLowerCase()).join(", ");
+      rsTimer = setTimeout(rsDisarm, 4000);
+      return;
+    }
+    clearTimeout(rsTimer); b.disabled = true;
+    const st = $("#rs-status");
+    try {
+      const done = await resetParts(new Set(rsPicked));
+      rsPicked.clear(); $("#rs-type").value = "";
+      st.className = "status ok"; st.textContent = `Done. Reset: ${done.join(", ")}.`;
+      toast("Reset done");
+    } catch (e) { st.className = "status err"; st.textContent = "Something went wrong part way. " + ((e && e.message) || ""); }
+    renderLibrary(); renderStats();
+  });
+  async function resetParts(what) {
+    const done = [], name = id => RESET_PARTS.find(p => p.id === id).name.toLowerCase();
+    if (what.has("decks")) {
+      for (const d of realDecks()) await removeDeck(d.id);
+      libFilter = "all"; done.push("all decks deleted");
+    } else {
+      for (const d of realDecks()) {
+        let changed = false;
+        if (what.has("progress")) {
+          for (const c of d.cards) { c.box = 0; c.due = 0; c.seen = false; c.right = 0; c.wrong = 0; for (const k of PROGRESS_FIELDS) delete c[k]; }
+          d.lastStudied = 0; d.sessions = 0; delete d.newToday; delete d.focusLeft; changed = true;
+        }
+        if (what.has("marks")) { for (const c of d.cards) { delete c.flag; delete c.starred; delete c.suspended; } changed = true; }
+        if (changed) persist(d);
+      }
+      if (what.has("progress")) done.push(name("progress"));
+      if (what.has("marks")) done.push(name("marks"));
+    }
+    if (what.has("folders")) { resetFolders(); done.push(name("folders")); }
+    const d0 = defaultProfile();
+    if (what.has("game")) {
+      const keep = {};
+      for (const k of [...SETTING_KEYS, ...HISTORY_KEYS, ...MIGRATED, "folders"]) if (P[k] !== undefined) keep[k] = P[k];
+      const studyDays = (P.stats || {}).studyDays || 0;
+      const effectsOff = P.fx === false;
+      P = { ...d0, ...keep };
+      P.stats.studyDays = what.has("history") ? 0 : studyDays;
+      for (const k of MIGRATED) P[k] = true;
+      if (effectsOff && !what.has("settings")) P.fx = false;
+      legendCache = [-1, null];
+      done.push(name("game"));
+    }
+    if (what.has("history")) {
+      for (const k of HISTORY_KEYS) { if (k in d0) P[k] = JSON.parse(JSON.stringify(d0[k])); else delete P[k]; }
+      P.stats = { ...(P.stats || {}), studyDays: 0 };
+      done.push(name("history"));
+    }
+    if (what.has("settings")) {
+      for (const k of SETTING_KEYS) { if (k in d0) P[k] = d0[k]; else delete P[k]; }
+      if (P.fx === false) P.fx = "classic";
+      done.push(name("settings"));
+    }
+    if (what.has("device")) {
+      collapsed.clear(); saveCollapsed();
+      customN = 20; try { localStorage.removeItem("rapidrecall.customN"); } catch {}
+      done.push(name("device"));
+    }
+    saveProfile(); await writeProfile();
+    if (dirty.size) await flush();
+    return done;
+  }
   function backupText() { return JSON.stringify({ app: "rapid-recall", version: 2, made: new Date().toISOString(), decks: [...decks.values()].map(serialize), profile: P }); }
   $("#bk-copy").addEventListener("click", async () => {
     const st = $("#bk-status"), text = backupText();
