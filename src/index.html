@@ -746,7 +746,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
         <div class="form-actions">
           <span id="ed-saved" class="status work" role="status" aria-live="polite"></span>
           <span style="flex:1"></span>
-          <button id="ed-say" class="btn small" type="button" title="Reads the Spanish side of each card aloud">Read aloud in Spanish</button>
+          <button id="ed-say" class="btn small hidden" type="button" title="Turns off the Spanish voice added to this deck's cards">Stop reading aloud</button>
           <button id="ed-anki" class="btn small" type="button" title="Pick the same .apkg again to bring over Anki's layout, colors and audio, keeping your progress">Match Anki formatting + audio</button>
           <input id="ed-anki-in" type="file" accept=".apkg,.colpkg" class="hidden">
           <button id="ed-export" class="btn small" type="button" title="Save this deck as an Anki package, with your progress, tags, pictures and sound">Export to Anki (.apkg)</button>
@@ -5464,7 +5464,8 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     else if (!match.length) list.append(el("li", { class: "empty-note", text: "No cards match these filters." }));
     $("#c-count").textContent = `${d.title} · ${d.cards.length} ${d.cards.length === 1 ? "card" : "cards"}` + (match.length > shown.length ? ` · showing ${shown.length} of ${match.length}, search to find others` : term || starred || flagged ? ` · ${match.length} found` : "");
     $("#btn-cards-play").disabled = !d.cards.length;
-    $("#ed-say").textContent = d.cards.some(c => c.autoSay) ? "Stop reading aloud" : "Read aloud in Spanish";
+    // The Spanish voice can no longer be turned on (decks bring their own audio); decks that have it keep a way to turn it off.
+    $("#ed-say").classList.toggle("hidden", !d.cards.some(c => c.autoSay));
   }
   function cardRow(d, c) {
     return el("li", { class: "crow" }, [
@@ -5582,13 +5583,9 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
   }
   $("#ed-say").addEventListener("click", () => {
     if (!editDeck) return;
-    if (editDeck.cards.some(c => c.autoSay)) {
-      editDeck.cards.forEach(c => setSpanishAudio(c, false)); persist(editDeck); renderCards();
-      toast("Stopped reading this deck aloud"); return;
-    }
-    let n = 0; editDeck.cards.forEach(c => { if (setSpanishAudio(c, true)) n++; });
-    persist(editDeck); renderCards();
-    toast(n ? `${n} cards will be read aloud in Spanish` : "No Spanish found on these cards", n ? "gold" : "");
+    editDeck.cards.forEach(c => setSpanishAudio(c, false)); persist(editDeck); renderCards();
+    $("#ed-say").classList.add("hidden");
+    toast("Stopped reading this deck aloud");
   });
   // Brings Anki's own layout and styling onto cards already imported, keeping their progress.
   $("#ed-anki").addEventListener("click", () => { if (editDeck && !editDeck.example) $("#ed-anki-in").click(); });
