@@ -1060,6 +1060,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
           <span class="label" id="lbl-newday">New cards per day</span>
           <div class="seg" role="group" aria-labelledby="lbl-newday" id="seg-newday">
             <button type="button" data-v="-1" aria-pressed="true" title="Anki decks use their own setting; other files get 20">Deck's own</button>
+            <button type="button" data-v="-2" aria-pressed="false" title="No new cards a day: only reviews of cards you've already studied">0</button>
             <button type="button" data-v="10" aria-pressed="false">10</button>
             <button type="button" data-v="20" aria-pressed="false">20</button>
             <button type="button" data-v="30" aria-pressed="false">30</button>
@@ -1339,11 +1340,13 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
   function makeDeck({ title, url, seconds, transcript, cards }) {
     return { id: uid("d"), title: title || "Untitled deck", url: url || "", seconds: seconds || 8, transcript: transcript || "", created: Date.now(), lastStudied: 0, sessions: 0, cards: cards.map(freshCard) };
   }
-  // New cards per day (0 or unset = no limit), like Anki.
+  // New cards per day, like Anki. 0 or unset = no limit; NO_NEW (-1) = no new cards (reviews only).
+  // "+10 new today" still works on a NO_NEW deck: it lowers today's count below zero.
+  const NO_NEW = -1;
   function newLeft(deck) {
     if (!deck.newPerDay) return Infinity;
     const k = dayKey(), used = deck.newToday && deck.newToday.day === k ? deck.newToday.count : 0;
-    return Math.max(0, deck.newPerDay - used);
+    return Math.max(0, Math.max(0, deck.newPerDay) - used);
   }
   // Siblings: cards made from the same note (an Anki note's Read/Listen/Cloze cards, or a card and its reverse).
   // Like Anki, a session shows one card per note, and answering one holds the others back until tomorrow,
@@ -3582,7 +3585,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
       el("summary", { text: "Options for every subdeck" }),
       modeBox,
       el("div", { class: "opts" }, [
-        pick("New cards a day (each)", "newPerDay", [[0, "No limit"], [10, "10"], [20, "20"], [30, "30"], [50, "50"]]),
+        pick("New cards a day (each)", "newPerDay", [[NO_NEW, "0 (reviews only)"], [0, "No limit"], [10, "10"], [20, "20"], [30, "30"], [50, "50"]]),
         pick("Timer", "seconds", [[0, "No timer"], [5, "5 seconds"], [8, "8 seconds"], [12, "12 seconds"], [20, "20 seconds"], [30, "30 seconds"]]),
         pick("Card order", "order", [["random", "Random"], ["ordered", "In order (as added)"]])
       ]),
@@ -3756,7 +3759,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
       modeBox.append(el("label", { class: "check" }, [cb, t]));
     }
     const newSel = el("select", { id: "new-" + d.id, onchange: e => { d.newPerDay = Number(e.target.value); persist(d); renderLibrary(); } });
-    for (const n of [...new Set([0, 10, 20, 30, 50, d.newPerDay || 0])].sort((a, b) => a - b)) newSel.append(el("option", { value: n, text: n ? String(n) : "No limit", selected: (d.newPerDay || 0) === n }));
+    for (const n of [...new Set([NO_NEW, 0, 10, 20, 30, 50, d.newPerDay || 0])].sort((a, b) => a - b)) newSel.append(el("option", { value: n, text: n === NO_NEW ? "0 (reviews only)" : n ? String(n) : "No limit", selected: (d.newPerDay || 0) === n }));
     const folderSel = el("select", { id: "fold-" + d.id, disabled: !!d.example, onchange: e => { d.folder = e.target.value; persist(d); renderLibrary(); } });
     for (const c of usedCats(catOf(d))) folderSel.append(el("option", { value: c.id, text: c.name, selected: catOf(d) === c.id }));
     const orderSel = el("select", { id: "order-" + d.id, onchange: e => { d.order = e.target.value; persist(d); } });
@@ -5011,7 +5014,8 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
         if (!fresh.length) continue;
         fresh.sort((x, y) => (x.pos || 0) - (y.pos || 0));
         const info = isAnki ? Object.values(deckInfo).find(x => x.name === path) || {} : {};
-        const perDay = form.newDay < 0 ? (info.newPerDay > 0 ? info.newPerDay : 20) : form.newDay;
+        // -1 "Deck's own": the Anki deck's setting (its 0 stays 0), else 20. -2: the "0" button.
+        const perDay = form.newDay === -2 ? NO_NEW : form.newDay < 0 ? (info.newPerDay > 0 ? info.newPerDay : info.newPerDay === 0 ? NO_NEW : 20) : form.newDay;
         const typed = $("#imp-title").value.trim();
         const base = isAnki ? titles[path] : path ? (typed ? typed + DECK_SEP : "") + path.split("::").join(DECK_SEP) : name || "My cards";
         // New cards join the deck this Anki deck went into last time, or a new one. Big decks split every 1,000 cards.
@@ -6127,7 +6131,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     const cardDid = new Map(list.flatMap(x => x.cards.map(c => [c, didOf.get(x)])));
     const deckObj = (id, name) => ({ id, name, mod: nowS, usn: -1, lrnToday: [0, 0], revToday: [0, 0], newToday: [0, 0], timeToday: [0, 0], collapsed: false, browserCollapsed: false, desc: "", dyn: 0, conf: 1, extendNew: 0, extendRev: 0 });
     const dconf = { 1: { id: 1, name: "Default", mod: 0, usn: 0, maxTaken: 60, autoplay: true, timer: 0, replayq: true, dyn: false,
-      new: { delays: [1, 10], ints: [1, 4, 0], initialFactor: 2500, order: d.order === "random" ? 0 : 1, perDay: d.newPerDay || 9999, bury: false },
+      new: { delays: [1, 10], ints: [1, 4, 0], initialFactor: 2500, order: d.order === "random" ? 0 : 1, perDay: d.newPerDay < 0 ? 0 : d.newPerDay || 9999, bury: false },
       rev: { perDay: 200, ease4: 1.3, ivlFct: 1, maxIvl: 36500, hardFactor: 1.2, bury: false }, lapse: { delays: [10], mult: 0, minInt: 1, leechFails: 8, leechAction: 1 } } };
     for (const [name, id] of dids) ankiDecks[id] = deckObj(id, name);
     const conf = { nextPos: allCards.length + 1, estTimes: true, activeDecks: [1], sortType: "noteFld", timeLim: 0, sortBackwards: false, addToCur: true, curDeck: 1, newSpread: 0, dueCounts: true, curModel: mid, collapseTime: 1200 };
