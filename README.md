@@ -7,7 +7,7 @@ Rapid Recall is a flashcard app that plays like an arcade game. You drill your c
 It's made for things you have to know cold: languages like Japanese, medical school, and certification exams like CompTIA Network+. It runs in the browser, installs as an app on Android or desktop, works fully offline, and imports your Anki decks with their progress.
 
 <p align="center">
-  <a href="docs/media/trailer.mp4"><img src="docs/media/trailer.gif" alt="Trailer: a drill session on a Japanese JLPT N5 vocabulary deck. Right answers build a combo, setting off UAV, Care Package and Trophy System rewards, the Trophy System saves the streak from a miss, and the session ends on the results screen." width="720"></a>
+  <a href="docs/media/trailer.mp4"><img src="docs/media/trailer.gif" alt="Trailer: picking a Quick Play mode and searching for a deck, then a drill session on Japanese JLPT N5 vocabulary. Right answers build a combo, setting off UAV, Care Package and Trophy System rewards, the Trophy System saves the streak from a miss, and the session ends on the results screen." width="720"></a>
   <br>
   <sub>▶ <a href="docs/media/trailer.mp4"><b>Watch the trailer with music</b></a> (the soundtrack is the app's own Overworld Adventure track)</sub>
 </p>
