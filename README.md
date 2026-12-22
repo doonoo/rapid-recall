@@ -31,7 +31,7 @@ It's made for things you have to know cold: languages like Japanese, medical sch
   </tr>
   <tr>
     <td><img src="docs/media/summary.png" alt="Results screen for the Time &amp; Days subdeck: 100% accuracy, 0.9 second average answer, best streak 16, 16 cards, coins and XP earned, level 7."><br><b>Every session ends with a score.</b> Accuracy, speed, best streak, coins and XP, and the cards you missed to drill again.</td>
-    <td><img src="docs/media/shop.png" alt="The shop's Music tab: song cards like Shop Floor, Island Breeze, Lo-fi Study, Synthwave, Boss Battle and Jazz Café with prices and Preview buttons."><br><b>Spend what you earn.</b> 29 soundtracks in every style (preview any of them), plus upgrades, pets, themes, titles and mystery boxes.</td>
+    <td><img src="docs/media/shop.png" alt="The shop's Music tab: song cards like Shop Floor, Garage Funk, Night Shift Funk, Westside Cruise, Roller Disco and Memphis Soul with prices and Preview buttons."><br><b>Spend what you earn.</b> 22 soundtracks (preview any of them), plus upgrades, pets, themes, titles and mystery boxes.</td>
   </tr>
   <tr>
     <td><img src="docs/media/pets.png" alt="The shop's Pets tab: Shop Cat, Night Owl, Lucky Fox, Iron Turtle, Robo Pup and Combo Eagle with their perks."><br><b>Pets with perks.</b> A pet levels up as you study and boosts coins, XP, crates or your combo cap.</td>
@@ -43,9 +43,9 @@ It's made for things you have to know cold: languages like Japanese, medical sch
 
 ## What makes it different
 
-- **A game you actually want to open.** Coins, XP, levels and prestige, daily chests and goals, a day streak, combo multipliers, combo rewards, power-ups, loot crates, pets, trophies, themes, card effects and 29 music tracks. The music speeds up in a drill, and a harmony line comes in on a 5+ combo.
+- **A game you actually want to open.** Coins, XP, levels and prestige, daily chests and goals, a day streak, combo multipliers, combo rewards, power-ups, loot crates, pets, trophies, themes, card effects and 22 music tracks. The music speeds up in a drill, and a harmony line comes in on a 5+ combo.
 - **A real memory scheduler underneath.** Every answer updates how well you know that card and when it should come back. You pick how sure you want to be (85%, 90% or 95% retention), and leeches, suspended cards and new-cards-a-day limits work the way Anki users expect.
-- **Your Anki decks, with their history.** Import `.apkg` files with sub-decks, tags, review progress, pictures, sound, video, math, cloze and image occlusion, and export any deck back to Anki. Importing the same deck again updates it and keeps your progress.
+- **Your Anki decks, with their history.** Import `.apkg` files with sub-decks, tags, review progress, pictures, sound, video, math, cloze and image occlusion, and export any deck, or a whole parent deck, back to Anki. Importing the same deck again updates it and keeps your progress.
 - **Yours, and offline.** No account and no server: decks and progress stay on your device. A backup file moves everything between the web app, the Android app and the single-file version.
 
 ## Features
@@ -63,24 +63,52 @@ The three practice modes earn rewards and leave review dates and daily new-card 
 
 **Studying**
 - Four ways to answer: pick from 4, type it, think first then pick, or flip and grade yourself (Again / Hard / Good / Easy)
-- A countdown timer per card (or none), undo, pause, auto-next, and hotkeys (1–4 or A–D, Space, Enter, U, P, T, M)
+- A countdown timer per card (or none), undo, pause, auto-next, and hotkeys (listed under Hotkeys below)
+- **I don't know** shows the answer and brings the card back soon. It breaks your combo but costs no coins, so there's no reason to guess blindly
+- **I'm guessing** marks a pick as a guess. A lucky one counts for less in the schedule, and the results screen separates what you knew from what you guessed
+- Typed answers forgive small typos and show you the right spelling. If the app still marks a good answer wrong, **I was right** takes the miss back
+- **Custom quiz**: choose how many cards and which ones (due, new, weakest, missed in the last week, flagged and more) from a deck, a subdeck or a whole parent. **Drill all** runs every card
+- **Quiet mode** skips cards you have to hear and stops card audio from playing by itself, for studying at work or in class. Skipped cards stay due
+- Cards made from the same note don't come up back to back: once you answer one, the others wait until tomorrow
 - "Drill your misses" at the end of a session, cram modes (new cards, studied cards, last week's misses, by tag, flagged), and custom study across every deck
-- Language cards: read aloud in Spanish, and "hide the example sentence until I answer" for word-and-sentence cards
+- Language cards: "hide the example sentence until I answer" for word-and-sentence cards
 
 **The game**
 - Coins and XP with a combo multiplier; levels and prestige stars
 - Combo rewards you equip and upgrade: UAV, Care Package, Trophy System, Precision Airstrike, Gunship, Nuke and more
 - Daily chest, daily goal and day streak; loot crates and mystery boxes
 - Shop: upgrades, pets, themes, titles, card effects, sound packs and music; trophies to collect
+- An endgame you can only reach by studying: 100 Legend ranks after Prestige 10, relic sets that drop on right answers, and daily and weekly contracts that pay tokens for the Black Market
 
 **Decks**
 - Deck trees like Anki: parents with subdecks, combined counts, Play all, and settings for every subdeck at once
-- Folders, search, a deck editor with pictures, multiple-choice or Q&A cards, bulk add, and reverse cards
-- Import Anki (`.apkg`, `.colpkg`), JSON, and text or CSV (Quizlet exports work); export to Anki
+- Your own folders: name them, pick a color and one of 66 icons, put them in order, and move decks in bulk. You can choose the folder as you add a deck
+- New cards a day for each deck, including 0 for reviews only
+- Search, a deck editor with pictures, multiple-choice or Q&A cards, bulk add, and reverse cards
+- Import Anki (`.apkg`, `.colpkg`), JSON, and text or CSV (Quizlet exports work); export a deck or a whole parent deck to Anki
+- **Stats → Reset** puts back only what you tick: card progress, history, game progress, settings, folders and more
 
 **Music**
-- 29 songs, each with a verse and chorus, a melody and a full band in its style: chiptune, lo-fi, synthwave, jazz, salsa, reggae, funk, house, bluegrass, klezmer, soul, orchestral and more
+- 22 songs, each with a verse and chorus, a melody and a full band in its style: chiptune, funk, G-funk, disco, soul, lo-fi, piano, jazz, synthwave, orchestral, drum & bass, dubstep, hip hop, trap and rock. Three of them can't be bought, only earned
 - Played live by the app (no audio files), mixed in stereo with reverb and echo, with a 20-second preview in the shop
+
+### Hotkeys
+
+| Key | What it does |
+|---|---|
+| **1–4** or **A–D** | Answer |
+| **Space** | Show the answer in Flip mode |
+| **Enter** | Next card |
+| **0** or **X** | I don't know |
+| **G** | I'm guessing |
+| **Y** | I was right (after a miss) |
+| **S** | Star the card |
+| **R** | Replay the card's audio |
+| **U** | Undo |
+| **P** | Pause |
+| **T** | Timer on or off |
+| **M** / **E** / **Q** | Music / sound effects / Quiet mode |
+| **Esc** | End the session |
 
 ## Ways to run it
 
@@ -113,6 +141,7 @@ Under **Add a deck → Import cards**:
 
 To go back to Anki, open a deck in the editor and tap **Export to Anki (.apkg)**: cards, progress, tags, flags, pictures,
 sound, video and styling go with it, and exporting again updates the same notes in Anki.
+To export a whole parent deck with its subdecks, use the same button in the parent's options.
 
 The AI deck makers (from videos, notes or pictures) only work in the Claude version of the app, so they're hidden here.
 
