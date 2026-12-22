@@ -22,20 +22,20 @@ It's made for things you have to know cold: languages like Japanese, medical sch
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/media/library.png" alt="Library: a Japanese (JLPT N5) parent deck with its 10 subdecks (Hiragana, Katakana, Greetings and more) in an Anki-style table with New, Learn and Due counts."><br><b>Your decks, organized like Anki.</b> Parent decks hold their subdecks, with New / Learn / Due counts and one Play button for the whole tree.</td>
-    <td width="50%"><img src="docs/media/drill.png" alt="A drill card from the Time &amp; Days subdeck asking what 朝 means, with four choices, a countdown bar, combo and multiplier gauges, and the reward ladder."><br><b>Timed drills.</b> Pick from four, type the answer, think first, or flip and grade yourself. Fast right answers push a card further out.</td>
+    <td width="50%"><img src="docs/media/library.png" alt="Library: the Quick Play panel (Due Now, Weak Spots, Starred, Survival) above a Languages folder holding a Japanese (JLPT N5) parent deck, with its subdecks (Hiragana, Katakana, Greetings and more) in an Anki-style table with New, Learn and Due counts."><br><b>Your decks, organized like Anki.</b> Parent decks hold their subdecks, with New / Learn / Due counts and one Play button for the whole tree.</td>
+    <td width="50%"><img src="docs/media/drill.png" alt="A drill card from the Time &amp; Days subdeck asking what 木曜日 means, with four choices, a countdown bar, combo and multiplier gauges, and the reward ladder."><br><b>Timed drills.</b> Pick from four, type the answer, think first, or flip and grade yourself. Fast right answers push a card further out.</td>
   </tr>
   <tr>
     <td><img src="docs/media/killstreak.png" alt="A UAV combo reward going off with confetti after three right answers in a row."><br><b>Combos set off rewards.</b> 3 in a row calls a UAV, 4 a Care Package, 5 a Trophy System that saves your streak from one miss, all the way up to a Nuke at 30.</td>
-    <td><img src="docs/media/answer.png" alt="The answer side of an imported Anki card for 月曜日, in the card's own layout and colors, with the meaning and reading underneath."><br><b>Anki cards look like they did in Anki.</b> The card's own layout, colors, pictures, sound and math come over.</td>
+    <td><img src="docs/media/answer.png" alt="The answer side of an imported Anki card for 日曜日, in the card's own layout and colors, with the meaning and reading underneath."><br><b>Anki cards look like they did in Anki.</b> The card's own layout, colors, pictures, sound and math come over.</td>
   </tr>
   <tr>
-    <td><img src="docs/media/summary.png" alt="Results screen for the Time &amp; Days subdeck: 100% accuracy, 0.9 second average answer, best streak 16, 16 cards, coins and XP earned, level 7."><br><b>Every session ends with a score.</b> Accuracy, speed, best streak, coins and XP, and the cards you missed to drill again.</td>
+    <td><img src="docs/media/summary.png" alt="Results screen for the Time &amp; Days subdeck: 94% accuracy, 0.8 second average answer, best streak 16, 16 cards, coins and XP earned, level 12, and the one missed card to review."><br><b>Every session ends with a score.</b> Accuracy, speed, best streak, coins and XP, and the cards you missed to drill again.</td>
     <td><img src="docs/media/shop.png" alt="The shop's Music tab: song cards like Shop Floor, Garage Funk, Night Shift Funk, Westside Cruise, Roller Disco and Memphis Soul with prices and Preview buttons."><br><b>Spend what you earn.</b> 22 soundtracks (preview any of them), plus upgrades, pets, themes, titles and mystery boxes.</td>
   </tr>
   <tr>
-    <td><img src="docs/media/pets.png" alt="The shop's Pets tab: Shop Cat, Night Owl, Lucky Fox, Iron Turtle, Robo Pup and Combo Eagle with their perks."><br><b>Pets with perks.</b> A pet levels up as you study and boosts coins, XP, crates or your combo cap.</td>
-    <td><img src="docs/media/stats.png" alt="Stats: reviews today, 30-day retention, day streak, cards learned, storage use and a study-days heatmap."><br><b>Stats that matter.</b> Retention, reviews coming up, a study-days heatmap, custom study across decks, and backups.</td>
+    <td><img src="docs/media/pets.png" alt="The shop's Pets tab: Shop Cat, Night Owl, Lucky Fox, Iron Turtle, Robo Pup and Combo Eagle with their perks. Two are adopted, with level bars."><br><b>Pets with perks.</b> A pet levels up as you study and boosts coins, XP, crates or your combo cap.</td>
+    <td><img src="docs/media/stats.png" alt="Stats: reviews today, 30-day retention, day streak, cards learned, storage use, a study-days heatmap and reviews coming up."><br><b>Stats that matter.</b> Retention, reviews coming up, a study-days heatmap, custom study across decks, and backups.</td>
   </tr>
 </table>
 
