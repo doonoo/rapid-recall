@@ -6,11 +6,12 @@
   function check(name, run) {
     const random = Math.random;
     try {
-      if (S) clearTimeout(S.autoTimer);
+      if (S) { clearTimeout(S.autoTimer); if (S.hfTimer) clearTimeout(S.hfTimer); }
       cancelAnimationFrame(raf);
       S = null;
       decks.clear();
-      quickMode = "due"; quickSize = 10; libFilter = "all";
+      quickMode = "due"; quickSize = 10; libFilter = "all"; tagFilter = ""; backupNudgeDismissed = false;
+      editDeck = null; editingId = null; previewId = null; edSelected.clear(); resetDedup(); impFiles = []; impCache = null;
       $("#deck-search").value = "";
       P = { ...defaultProfile(), autoNext: false, music: false, sound: false, fx: false };
       run();
@@ -402,6 +403,510 @@
         }
       }
     } finally { frame.remove(); }
+  });
+
+  check("Drill status banner (#d-flash) is visible after answering", () => {
+    const d = deck("Flash", 2);
+    startDrill(d, "due");
+    pick();
+    const cs = getComputedStyle($("#d-flash"));
+    assert($("#d-flash").textContent.length > 0, "missing #d-flash text");
+    assert(cs.opacity === "1" && cs.position !== "fixed", "#d-flash hidden by .flash overlay CSS");
+  });
+  check("Toggling game SFX preserves celebration effect and migrates legacy fx booleans", () => {
+    P = { ...defaultProfile(), sfx: true, fx: "fireworks", fxs: ["classic", "fireworks"] };
+    refreshCoins();
+    $("#btn-dsfx").click();
+    assert(P.sfx === false && P.fx === "fireworks", "disabling SFX wiped P.fx");
+    $("#btn-dsfx").click();
+    assert(P.sfx === true && P.fx === "fireworks", "enabling SFX wiped P.fx");
+    const { sfx: _omit, ...legacy } = defaultProfile();
+    loadProfileData({ ...legacy, ksMig: true, fx: false });
+    assert(P.sfx === false && P.fx === "classic", "legacy fx: false migration failed");
+    loadProfileData({ ...legacy, ksMig: true, fx: true });
+    assert(P.sfx === true && P.fx === "classic", "legacy fx: true migration failed");
+  });
+  check("New profiles skip ksMig refund while legacy profiles still refund", () => {
+    const fresh = { ...defaultProfile(), ksMig: true };
+    loadProfileData(fresh);
+    assert(P.coins === 0, "fresh profile received refund: " + P.coins);
+    loadProfileData({ ...defaultProfile(), coins: 0, items: { fifty: 1 } });
+    assert(P.coins === 60 && P.ksMig === true && P.items.fifty === 0, "legacy refund failed: " + P.coins);
+  });
+  check("Crafting the first relic does not increment relicsFound", () => {
+    P = { ...defaultProfile(), dust: 100, relics: {}, stats: { ...defaultProfile().stats, relicsFound: 0 } };
+    craftRelic("net", 0);
+    assert(relicCount("net0") === 1 && P.stats.relicsFound === 0, "craftRelic counted as found");
+  });
+  check("Renaming a multi-part parent stack preserves (part N) suffixes", () => {
+    const p1 = makeDeck({ title: "Bio", cards: [{ q: "a", a: "1" }] });
+    const p2 = makeDeck({ title: "Bio (part 2)", cards: [{ q: "b", a: "2" }] });
+    decks.set(p1.id, p1); decks.set(p2.id, p2);
+    const node = kidsOf(buildTree([...decks.values()]))[0];
+    const elStack = stackEl(node);
+    const inp = elStack.querySelector('input[aria-label="Deck name"]');
+    inp.value = "Biology";
+    inp.dispatchEvent(new Event("change"));
+    assert(p1.title === "Biology" && p2.title === "Biology (part 2)", "lost part suffix: " + p1.title + ", " + p2.title);
+  });
+  check("Make reverse cards skips sound-only and image-occlusion cards", () => {
+    const d = makeDeck({ title: "Rev", cards: [] });
+    d.cards.push(
+      freshFlash({ q: "Hello", a: "Hola" }),
+      freshFlash({ q: SND_Q, a: "Adios", snd: ["s1"] }),
+      freshFlash({ q: "Name the part", a: "Valve", img: "i1", io: { n: 1, shapes: [] } })
+    );
+    decks.set(d.id, d);
+    openCards(d);
+    $("#ed-reverse").click();
+    assert(d.cards.length === 4, "expected 1 reverse card, got " + (d.cards.length - 3));
+    assert(d.cards[3].q === "Hola" && d.cards[3].a === "Hello", "wrong reverse card");
+  });
+  check("Undo preserves sound/sfx and Quiet mode while paused waits until resume", () => {
+    const d = deck("Q", 3);
+    d.cards[1].listen = true;
+    P.sound = true; P.sfx = true; P.quiet = false;
+    startDrill(d, "every");
+    pick();
+    P.sound = false; P.sfx = false;
+    $("#btn-undo").click();
+    assert(P.sound === false && P.sfx === false, "undo reverted sound/sfx");
+    pick(); $("#btn-next").click();
+    assert(S.card === d.cards[1], "expected listening card");
+    pauseDrill();
+    toggleQuiet();
+    assert(S.paused && S.card === d.cards[1], "toggling Quiet mode unpaused drill");
+    resumeDrill();
+    assert(!S.paused && S.card === d.cards[2], "listening card was not skipped on resume");
+  });
+  check("musicStop clears track preview state", () => {
+    MUS.preview = "lofi"; MUS.cur = "lofi";
+    musicStop();
+    assert(MUS.preview === null && MUS.cur === "", "musicStop left preview active");
+  });
+  if (window.getComputedStyle) check("Mobile .qimg max-height rule is not overridden", () => {
+    const frame = document.createElement("iframe");
+    frame.style.cssText = "width:390px;height:600px;border:0;position:fixed;top:0;left:0";
+    document.body.append(frame);
+    try {
+      const doc = frame.contentDocument;
+      for (const style of document.querySelectorAll("style")) if (style.textContent.includes(".qimg")) doc.head.append(style.cloneNode(true));
+      const img = doc.createElement("img"); img.className = "qimg"; doc.body.append(img);
+      assert(frame.contentWindow.getComputedStyle(img).maxHeight === "180px", "expected 30vh (180px) at 390x600, got " + frame.contentWindow.getComputedStyle(img).maxHeight);
+    } finally { frame.remove(); }
+  });
+
+  check("Mid-drill Flag, Bury+Undo, Suspend+Undo, and inline Edit work live", () => {
+    const d = deck("MD", 3);
+    startDrill(d, "every");
+    key("f");
+    assert(S.card.flag === 1 && $("#d-flag").textContent === "Red", "f key did not cycle flag to Red");
+    document.querySelector('#d-flag-bar .flag-dot[data-flag="4"]').click();
+    assert(S.card.flag === 4 && $("#d-flag").textContent === "Blue", "flag dot did not set Blue flag");
+    const c0 = d.cards[0];
+    key("b");
+    assert(c0.buriedUntil > Date.now() && S.card === d.cards[1], "bury did not bury and advance");
+    $("#btn-undo").click();
+    assert(!c0.buriedUntil && S.card === c0, "undo did not restore buried card");
+    key("S", { shiftKey: true });
+    assert(c0.suspended && S.card === d.cards[1], "Shift+S did not suspend and advance");
+    $("#btn-undo").click();
+    assert(!c0.suspended && S.card === c0, "undo did not restore suspended card");
+    key("E", { shiftKey: true });
+    assert(S.editing && !$("#d-editor").classList.contains("hidden"), "Shift+E did not open inline editor");
+    const ta = $("#d-editor textarea");
+    ta.value = "Updated Q";
+    const tg = $('#d-editor input[aria-label="Tags"]');
+    tg.value = "edited mid";
+    [...$("#d-editor").querySelectorAll("button")].find(b => b.textContent === "Save card").click();
+    assert(!S.editing && c0.q === "Updated Q" && c0.tags.join(",") === "edited,mid", "inline edit did not save");
+    assert($("#d-q").textContent.includes("Updated Q"), "inline edit did not update live DOM");
+  });
+  check("fuzzDays bounds and spreadOverdue distributes without mutating stability", () => {
+    assert(fuzzDays(2) === 2 && fuzzDays(1) === 1, "short intervals should not be fuzzed");
+    for (let i = 0; i < 100; i++) {
+      const f = fuzzDays(10);
+      assert(f >= 8 && f <= 12, "fuzzDays(10) out of range: " + f);
+    }
+    const d = deck("OD", 10), now = Date.now();
+    d.cards.forEach((c, i) => Object.assign(c, { seen: true, stab: 5 + i, diff: 5, due: now - (i + 1) * DAY }));
+    const moved = spreadOverdue(5, now);
+    assert(moved === 8, "expected 8 overdue cards moved (2 stay today), got " + moved);
+    const buckets = new Set(d.cards.map(c => c.due <= now ? dayKey(new Date(now)) : dayKey(new Date(c.due))));
+    assert(buckets.size === 5, "expected cards spread across 5 day buckets, got " + buckets.size);
+    assert(d.cards.every((c, i) => c.stab === 5 + i && c.diff === 5), "spreadOverdue mutated stab/diff");
+  });
+  check("fmtEstTime formats estimates and stack play button text stays intact", () => {
+    assert(fmtEstTime(5) === "~<1 min", "expected ~<1 min, got " + fmtEstTime(5));
+    assert(fmtEstTime(50) === "~5 min", "expected ~5 min, got " + fmtEstTime(50));
+    assert(fmtEstTime(900) === "~1h 30m", "expected ~1h 30m, got " + fmtEstTime(900));
+    const d = deck("Est", 3); d.newPerDay = 0;
+    renderLibrary();
+    assert($("#lib-summary").textContent.includes("~<1 min"), "library summary missing estimate");
+    const playText = stackEl(parent()).querySelector(".play").textContent;
+    assert(playText === "Play all 3 due", "stack play button text changed: " + playText);
+  });
+  check("Hands-free mode disables quiet, forces Flip mode, and clears timer on pause/end", () => {
+    const d = deck("HF", 2);
+    P.quiet = true;
+    startDrill(d, "every");
+    P.quiet = true;
+    key("h");
+    assert(P.handsFree === true && P.quiet === false, "hands-free did not enable and turn off quiet");
+    assert(S.flip === true && S.hfTimer > 0, "hands-free did not force Flip mode and schedule timer");
+    pauseDrill();
+    assert(!S.hfTimer, "pauseDrill did not clear hfTimer");
+    resumeDrill();
+    assert(S.hfTimer > 0, "resumeDrill did not reschedule hfTimer");
+    endDrill();
+    assert(!S, "endDrill did not exit drill");
+    P.handsFree = false;
+  });
+  check("Deck editor tags, flags, bulk actions, move, and duplicate finder work", () => {
+    const d = makeDeck({ title: "Ed1", cards: [] });
+    const other = makeDeck({ title: "Ed2", cards: [] });
+    decks.set(d.id, d); decks.set(other.id, other);
+    openCards(d);
+    $("#ed-q").value = "One"; $("#ed-a").value = "Uno"; $("#ed-tags").value = "unit1 #verbs"; $("#ed-flag").value = "2";
+    $("#ed-add").click();
+    assert(d.cards.length === 1 && d.cards[0].tags.join(",") === "unit1,verbs" && d.cards[0].flag === 2, "add with tags/flag failed");
+    const dupKeep = freshFlash({ q: "Two", a: "Dos", seen: true, reps: 5 });
+    const dupDrop = freshFlash({ q: "two", a: "dos", seen: false, reps: 0 });
+    d.cards.push(dupKeep, dupDrop);
+    renderCards();
+    $("#c-dedup").click();
+    assert(edSelected.size === 1 && edSelected.has(dupDrop.id), "dedup should select lower-progress duplicate");
+    $("#c-dedup").click();
+    assert(d.cards.length === 2 && d.cards.includes(dupKeep) && !d.cards.includes(dupDrop), "dedup delete failed");
+    $("#c-sel-all").click();
+    $("#c-bulk-tag").value = "bulk"; $("#c-bulk-addtag").click();
+    assert(d.cards.every(c => c.tags.includes("bulk")), "bulk add tag failed");
+    $("#c-bulk-rmtag").click();
+    assert(d.cards.every(c => !c.tags || !c.tags.includes("bulk")), "bulk remove tag failed");
+    $("#c-bulk-flag").value = "5"; $("#c-bulk-flag").dispatchEvent(new Event("change"));
+    assert(d.cards.every(c => c.flag === 5), "bulk flag failed");
+    $("#c-bulk-susp").click();
+    assert(d.cards.every(c => c.suspended), "bulk suspend failed");
+    $("#c-bulk-unsusp").click();
+    assert(d.cards.every(c => !c.suspended), "bulk unsuspend failed");
+    $("#c-bulk-move").value = other.id; $("#c-bulk-move-go").click();
+    assert(d.cards.length === 0 && other.cards.length === 2, "bulk move failed");
+  });
+  check("Cloze wrap, cloze expansion, and image occlusion card builder work", () => {
+    const d = makeDeck({ title: "ClzIO", cards: [] });
+    decks.set(d.id, d);
+    openCards(d);
+    const ta = $("#ed-q");
+    ta.value = "OSPF uses Dijkstra";
+    ta.setSelectionRange(0, 4);
+    wrapClozeSelection(ta);
+    assert(ta.value === "{{c1::OSPF}} uses Dijkstra", "first cloze wrap wrong: " + ta.value);
+    ta.setSelectionRange(ta.value.indexOf("Dijkstra"), ta.value.length);
+    wrapClozeSelection(ta);
+    assert(ta.value === "{{c1::OSPF}} uses {{c2::Dijkstra}}", "second cloze wrap wrong: " + ta.value);
+    $("#ed-add").click();
+    assert(d.cards.length === 2 && d.cards[0].guid === d.cards[1].guid && d.cards[0].a !== d.cards[1].a, "cloze expansion failed");
+    const ioCards = buildIoCards({ q: "Part?", img: "data:image/png;base64,AA", masks: [{ l: 0.1, t: 0.2, w: 0.3, h: 0.2, label: "Valve" }, { l: 0.5, t: 0.5, w: 0.2, h: 0.2, label: "Piston" }], hideAll: true, tags: ["anat"], flag: 3 });
+    assert(ioCards.length === 2 && ioCards[0].flipOnly && ioCards[0].guid === ioCards[1].guid, "IO cards missing flipOnly/guid");
+    assert(ioCards[0].io.n === 1 && ioCards[1].io.n === 2 && ioCards[0].io.shapes.length === 2 && ioCards[0].io.shapes[0].oi === 1, "IO shapes invalid");
+    assert(ioCards[0].tags[0] === "anat" && ioCards[0].flag === 3, "IO tags/flag missing");
+  });
+  check("Per-deck TTS cardSpeakFor handles q, a, both, audio overrides, and legacy say", () => {
+    const home = { ttsLang: "fr-FR", ttsSide: "q" };
+    const c = freshFlash({ q: "Bonjour", a: "Hello" });
+    assert(cardSpeakFor(c, home, "q").lang === "fr-FR" && !cardSpeakFor(c, home, "a"), "ttsSide q wrong");
+    home.ttsSide = "a";
+    assert(!cardSpeakFor(c, home, "q") && cardSpeakFor(c, home, "a").text === "Hello", "ttsSide a wrong");
+    home.ttsSide = "both";
+    assert(cardSpeakFor(c, home, "q") && cardSpeakFor(c, home, "a"), "ttsSide both wrong");
+    c.snd = ["s1"];
+    assert(!cardSpeakFor(c, home, "q") && cardSpeakFor(c, home, "a"), "real front audio should suppress TTS");
+    const legacy = freshFlash({ q: "Hola", a: "Hi", say: "Hola", lang: "es-MX" });
+    assert(cardSpeakFor(legacy, home, "q").legacy === true && cardSpeakFor(legacy, home, "q").lang === "es-MX", "legacy say lost priority");
+  });
+  check("Card preview toggles front and back inside deck editor", () => {
+    const d = deck("Prev", 1);
+    d.cards[0].explain = "Details here";
+    openCards(d);
+    const btn = [...document.querySelectorAll("#c-list button")].find(b => b.textContent === "Preview");
+    btn.click();
+    const pv = document.querySelector("#c-list .card-prev");
+    assert(pv && pv.textContent.includes("Prev0") && pv.textContent.includes("correct") && pv.textContent.includes("Details here"), "preview missing content");
+    [...document.querySelectorAll("#c-list button")].find(b => b.textContent === "Hide preview").click();
+    assert(!document.querySelector("#c-list .card-prev"), "preview did not collapse");
+  });
+  check("Blitz 60s adds/subtracts time, supports Undo, and separates personal bests", () => {
+    const prevEx = EXAMPLE.blitzBest;
+    try {
+      EXAMPLE.blitzBest = 0;
+      const d = deck("Blz", 3);
+      startQuickPlay([d], "blitz", 0);
+      assert(S.blitz && S.blitzLeft > 59000 && S.blitzLeft <= 60000 && !S.noTimer, "Blitz did not initialize properly: " + S.blitzLeft);
+      const beforeRight = S.blitzLeft;
+      pick(true);
+      assert(S.blitzLeft >= beforeRight + 2000, "correct answer did not add >=2s in Blitz: " + S.blitzLeft);
+      const afterRight = S.blitzLeft;
+      $("#btn-next").click();
+      const beforeWrong = S.blitzLeft;
+      pick(false);
+      assert(S.blitzLeft === beforeWrong - 3000, "wrong answer did not subtract 3s in Blitz");
+      $("#btn-undo").click();
+      assert(Math.abs(S.blitzLeft - beforeWrong) < 50, "undo did not restore blitzLeft: " + S.blitzLeft + " vs " + beforeWrong);
+      S.blitzLeft = 1000;
+      pick(false);
+      assert(!$("#view-summary").classList.contains("hidden") && P.stats.blitzBest === 1, "hitting 0s did not finish Blitz and save best");
+      assert(EXAMPLE.blitzBest === 0, "real deck Blitz mutated EXAMPLE.blitzBest");
+    } finally { EXAMPLE.blitzBest = prevEx; }
+  });
+  check("Tag-filtered Quick Play scopes counts and launch cards including nested tags", () => {
+    const d = deck("TF", 4);
+    d.newPerDay = 0;
+    d.cards[0].tags = ["net"];
+    d.cards[1].tags = ["net::ospf"];
+    d.cards[2].tags = ["linux"];
+    d.cards[3].tags = ["linux"];
+    renderLibrary();
+    $("#tag-filter").value = "net";
+    $("#tag-filter").dispatchEvent(new Event("change"));
+    assert($("#quick-due").textContent === "2" && $("#quick-scope").textContent.includes("#net"), "tag filter did not update Quick Play counts/scope");
+    startQuickPlay([d], "survival", 0, "net");
+    assert(S.queue.length === 2 && S.queue.every(id => cardById(id).tags.some(t => t.startsWith("net"))), "tag-filtered launch included wrong cards");
+  });
+  check("Flip mode swipe gestures map left to Again, right to Good, and up to Easy", () => {
+    const d = deck("Swp", 3); d.answerMode = "flip";
+    startDrill(d, "every");
+    const qc = $("#view-drill .qcard");
+    const swipe = (dx, dy) => {
+      const ts = new Event("touchstart"); ts.touches = [{ clientX: 100, clientY: 200 }]; qc.dispatchEvent(ts);
+      const te = new Event("touchend"); te.changedTouches = [{ clientX: 100 + dx, clientY: 200 + dy }]; qc.dispatchEvent(te);
+    };
+    revealAnswer(); swipe(-80, 0);
+    assert(S.missed.has(d.cards[0].id) && S.right === 0, "left swipe did not grade Again");
+    revealAnswer(); swipe(80, 0);
+    assert(S.right === 1 && S.card === d.cards[2], "right swipe did not grade Good");
+    revealAnswer(); swipe(0, -90);
+    assert(S.right === 2, "up swipe did not grade Easy");
+  });
+  check("Stats analytics records duration/mode/speed and renders breakdown panels", () => {
+    const d = deck("St", 3);
+    const now = Date.now();
+    d.cards[1].seen = true; d.cards[1].due = now - 2 * DAY; d.cards[1].stab = 3;
+    d.cards[2].seen = true; d.cards[2].due = now - 3 * DAY; d.cards[2].stab = 3;
+    startDrill(d, "every");
+    S.start = performance.now() - 2500;
+    pick(true);
+    assert(P.days[dayKey()][2] > 0 && P.stats.modes.pick[0] === 1 && P.stats.speed.fast[0] === 1 && d.timeN === 1, "telemetry not recorded on answer");
+    renderStats();
+    assert($("#st-modes").textContent.includes("Pick"), "#st-modes missing Pick row");
+    assert($("#st-speed").textContent.includes("Fast"), "#st-speed missing Fast row");
+    assert($("#st-decks").textContent.includes("St"), "#st-decks missing deck row");
+    assert(!$("#st-catchup").classList.contains("hidden"), "#st-catchup should appear with 2 overdue cards");
+  });
+  check("Backup freshness nudge and deckExportJson behave properly", () => {
+    const oldMode = mode;
+    try {
+      mode = "local";
+      const d = deck("Bk", 1); d.ttsLang = "es-MX"; d.ttsSide = "both"; d.cards[0].tags = ["t1"]; d.cards[0].flag = 2;
+      P.lifetime = 35; P.lastBackup = 0;
+      renderBackupNudge(1);
+      assert(!$("#backup-nudge").classList.contains("hidden"), "backup nudge should show when never backed up with >=30 reps");
+      P.lastBackup = Date.now();
+      renderBackupNudge(1);
+      assert($("#backup-nudge").classList.contains("hidden"), "backup nudge should hide after fresh backup");
+      const out = deckExportJson(d);
+      assert(out.ttsLang === "es-MX" && out.ttsSide === "both" && out.cards[0].tags[0] === "t1" && out.cards[0].flag === 2, "deckExportJson dropped metadata");
+    } finally { mode = oldMode; }
+  });
+  check("Import preview counts new, updated, duplicates, and respects merge: false", () => {
+    const d = deck("Imp", 1); d.cards[0].guid = "g1"; d.cards[0].ord = 0;
+    const raw = [
+      { q: "A", a: "1", guid: "g1", ord: 0 },
+      { q: "B", a: "2" },
+      { q: "b", a: "2" },
+      { q: "C", a: "3" }
+    ];
+    const m = analyzeImportCards(raw, { name: "Demo", merge: true });
+    assert(m.newCount === 2 && m.updatedCount === 1 && m.dupCount === 1, "merge=true counts wrong: " + JSON.stringify(m));
+    const nm = analyzeImportCards(raw, { name: "Demo", merge: false });
+    assert(nm.newCount === 3 && nm.updatedCount === 0 && nm.dupCount === 1, "merge=false counts wrong: " + JSON.stringify(nm));
+    $("#pairs-in").value = "Q1 :: A1\nQ2 :: A2\nQ1 :: A1";
+    renderMap();
+    assert(!$("#imp-preview").classList.contains("hidden") && $("#imp-preview").textContent.includes("2 new") && $("#imp-preview").textContent.includes("1 duplicates skipped"), "live import preview wrong: " + $("#imp-preview").textContent);
+    $("#pairs-in").value = ""; renderMap();
+  });
+
+  check("Mark/unmark guess after answering in Pick, Typing, and after advancing", () => {
+    const d = deck("PG", 3);
+    startDrill(d, "every");
+    const c0 = d.cards[0];
+    c0.starred = true;
+    pick(true);
+    assert(!$("#d-idkbar").classList.contains("hidden") && !$("#btn-guess").classList.contains("hidden"), "guess button hidden after answering");
+    assert($("#btn-guess").textContent === "That was a guess (G)" && $("#btn-idk").classList.contains("hidden"), "wrong post-answer button state");
+    const goodStab = c0.stab;
+    key("g");
+    assert(weakLeft(c0) === 2 && S.guesses.length === 1 && c0.starred === true, "post-answer guess did not record or lost star");
+    assert($("#d-verdict").textContent === "Right, but it was a guess" && $("#btn-guess").textContent === "Marked as guess (G)", "feedback/button did not update");
+    assert(c0.stab < goodStab, `expected Hard stab (${c0.stab}) < Good stab (${goodStab})`);
+    key("g");
+    assert(S.guesses.length === 0 && !weakLeft(c0) && c0.stab === goodStab, "unmarking guess did not restore Good schedule");
+    assert($("#d-verdict").textContent === "Correct", "verdict did not revert on unmark");
+
+    // Typing mode allows marking guess after submitting
+    const td = deck("TPG", 2); td.answerMode = "type";
+    startDrill(td, "every");
+    $("#d-type").value = td.cards[0].choices[td.cards[0].answer];
+    $("#d-typeform").dispatchEvent(new Event("submit", { cancelable: true }));
+    assert(!$("#btn-guess").classList.contains("hidden"), "guess button hidden after typing answer");
+    key("g");
+    assert(weakLeft(td.cards[0]) === 2 && S.guesses.length === 1, "post-answer guess failed in Typing mode");
+
+    // Advancing shows "Last was a guess" for the previous card, and Undo rolls back both
+    const ad = deck("LG", 3);
+    startDrill(ad, "every");
+    pick(true);
+    $("#btn-next").click();
+    assert(!$("#btn-last-guess").classList.contains("hidden"), "Last was a guess button missing on next card");
+    $("#btn-last-guess").click();
+    assert(weakLeft(ad.cards[0]) === 2 && S.guesses.length === 1 && $("#btn-last-guess").classList.contains("hidden"), "Last was a guess did not mark previous card");
+    $("#btn-undo").click();
+    assert(!ad.cards[0].seen && !weakLeft(ad.cards[0]) && S.guesses.length === 0 && S.card === ad.cards[0], "Undo did not roll back retroactive guess");
+  });
+
+  check("Custom New cards a day and Timer values work in deck tiles, stacks, and forms", () => {
+    const d = deck("Cust", 2);
+    renderLibrary();
+    const nSel = $("#new-" + d.id);
+    nSel.value = "custom"; nSel.dispatchEvent(new Event("change"));
+    const nField = nSel.closest(".opt-field");
+    assert(!nField.querySelector(".opt-custom").classList.contains("hidden"), "custom new-card input did not open");
+    nField.querySelector("input").value = "7";
+    nField.querySelector(".opt-custom button").click();
+    assert(d.newPerDay === 7 && $("#new-" + d.id).value === "7", "custom newPerDay 7 failed: " + d.newPerDay);
+    const nSel2 = $("#new-" + d.id);
+    nSel2.value = "custom"; nSel2.dispatchEvent(new Event("change"));
+    const nField2 = nSel2.closest(".opt-field");
+    nField2.querySelector("input").value = "0";
+    nField2.querySelector(".opt-custom button").click();
+    assert(d.newPerDay === NO_NEW && $("#new-" + d.id).value === String(NO_NEW), "custom newPerDay 0 did not map to NO_NEW");
+
+    const sSel = $("#secs-" + d.id);
+    sSel.value = "custom"; sSel.dispatchEvent(new Event("change"));
+    const sField = sSel.closest(".opt-field");
+    sField.querySelector("input").value = "15";
+    sField.querySelector(".opt-custom button").click();
+    assert(d.seconds === 15 && $("#secs-" + d.id).value === "15", "custom seconds 15 failed: " + d.seconds);
+    const sSel2 = $("#secs-" + d.id);
+    sSel2.value = "custom"; sSel2.dispatchEvent(new Event("change"));
+    const sField2 = sSel2.closest(".opt-field");
+    sField2.querySelector("input").value = "0";
+    sField2.querySelector(".opt-custom button").click();
+    assert(d.seconds === 0 && $("#secs-" + d.id).value === "0", "custom seconds 0 failed");
+
+    // Parent stack applies custom values to all subdecks
+    const b = deck("CustB", 2);
+    renderLibrary();
+    const stEl = stackEl(parent());
+    const findOpt = (root, txt) => [...root.querySelectorAll(":scope > details.more .opt-field")].find(f => f.querySelector("label").textContent.includes(txt));
+    const stNew = findOpt(stEl, "New cards a day (each)");
+    stNew.querySelector("select").value = "custom";
+    stNew.querySelector("select").dispatchEvent(new Event("change"));
+    stNew.querySelector("input").value = "14";
+    stNew.querySelector(".opt-custom button").click();
+    assert(d.newPerDay === 14 && b.newPerDay === 14, "stack custom newPerDay did not update all subdecks");
+
+    const stEl2 = stackEl(parent());
+    const stSec = findOpt(stEl2, "Timer");
+    stSec.querySelector("select").value = "custom";
+    stSec.querySelector("select").dispatchEvent(new Event("change"));
+    stSec.querySelector("input").value = "25";
+    stSec.querySelector(".opt-custom button").click();
+    assert(d.seconds === 25 && b.seconds === 25, "stack custom seconds did not update all subdecks");
+
+    // New Deck & Import custom inputs (plus makeDeck preserving seconds: 0)
+    $("#gen-secs-custom").value = "17";
+    $("#gen-secs-custom").dispatchEvent(new Event("input"));
+    assert(form.secs === 17, "gen-secs-custom did not set form.secs");
+    $("#gen-secs-custom").value = "0";
+    $("#gen-secs-custom").dispatchEvent(new Event("input"));
+    assert(form.secs === 0 && makeDeck({ title: "Z", seconds: 0, cards: [] }).seconds === 0, "seconds: 0 not preserved");
+    $("#imp-newday-custom").value = "13";
+    $("#imp-newday-custom").dispatchEvent(new Event("input"));
+    assert(form.newDay === 13, "imp-newday-custom did not set form.newDay");
+    $("#imp-newday-custom").value = "0";
+    $("#imp-newday-custom").dispatchEvent(new Event("input"));
+    assert(form.newDay === -2, "imp-newday-custom 0 did not map to -2");
+  });
+
+  check("Bulk deck add and bulk re-add work via JSON bundles, paste, and batch preview", () => {
+    // 1. Existing MC deck "Deck A" with progress
+    const existing = makeDeck({
+      title: "Deck A",
+      cards: [
+        { q: "Q1", choices: ["Right", "Wrong"], answer: 0, explain: "old", t: null },
+        { q: "Q2", choices: ["Yes", "No"], answer: 0, explain: "", t: null }
+      ]
+    });
+    Object.assign(existing.cards[0], { seen: true, stab: 10, starred: true });
+    decks.set(existing.id, existing);
+
+    // 2. Bulk add ("Deck B") + re-add ("Deck A") with merge: true
+    const bundle = [
+      {
+        title: "Deck A",
+        cards: [
+          { q: "Q1", choices: ["Right", "Wrong"], answer: 0, explain: "updated", tags: ["core"] },
+          { q: "Q3", choices: ["New", "Old"], answer: 0, explain: "added" }
+        ]
+      },
+      {
+        title: "Deck B",
+        cards: [
+          { q: "B1", choices: ["A", "B"], answer: 1 },
+          { q: "B2", choices: ["C", "D"], answer: 0 }
+        ]
+      }
+    ];
+    const r1 = importJsonDecks(bundle, { folder: "mine", merge: true });
+    assert(r1.decksUpdated === 1 && r1.decksCreated === 1 && r1.updated === 1 && r1.added === 3, "unexpected merge result: " + JSON.stringify(r1));
+    assert(existing.cards.length === 3 && existing.cards[0].explain === "updated", "Deck A did not merge in place");
+    assert(existing.cards[0].seen && existing.cards[0].stab === 10 && existing.cards[0].starred && existing.cards[0].tags[0] === "core", "merge lost progress or dropped tags");
+
+    // 3. Re-add same bundle with merge: false -> creates 2 new decks without touching originals
+    const beforeSize = decks.size;
+    const r2 = importJsonDecks(bundle, { folder: "mine", merge: false });
+    assert(r2.decksCreated === 2 && r2.decksUpdated === 0 && decks.size === beforeSize + 2, "merge=false did not create fresh copies");
+    assert(existing.cards.length === 3, "merge=false modified existing Deck A");
+
+    // 4. Bulk Q&A JSON paste via #json-in + #btn-import
+    const qaDeck = makeDeck({ title: "QA One", cards: [] });
+    qaDeck.cards.push(freshFlash({ q: "Port 22", a: "SSH", explain: "old", seen: true, stab: 7 }));
+    decks.set(qaDeck.id, qaDeck);
+    $("#json-merge").checked = true;
+    $("#json-in").value = JSON.stringify([
+      { title: "QA One", cards: [{ q: "Port 22", a: "SSH", explain: "secure shell" }, { q: "Port 443", a: "HTTPS" }] },
+      { title: "QA Two", cards: [{ q: "DNS", a: "53" }, { q: "HTTP", a: "80" }] }
+    ]);
+    const prePaste = decks.size;
+    $("#btn-import").click();
+    assert(decks.size === prePaste + 1, "expected 1 updated + 1 new Q&A deck");
+    assert(qaDeck.cards.length === 2 && qaDeck.cards[0].explain === "secure shell" && qaDeck.cards[0].stab === 7, "Q&A paste merge lost progress or failed to update");
+    assert(!!findDeckByTitle("QA Two"), "QA Two was not created");
+
+    // 5. Title-matched preview counts & batch preview rendering
+    const m = analyzeImportCards([{ q: "Port 22", a: "SSH" }, { q: "Port 25", a: "SMTP" }], { name: "QA One", merge: true });
+    assert(m.updatedCount === 1 && m.newCount === 1, "title-matched preview counts wrong: " + JSON.stringify(m));
+    const nm = analyzeImportCards([{ q: "Port 22", a: "SSH" }, { q: "Port 25", a: "SMTP" }], { name: "QA One", merge: false });
+    assert(nm.updatedCount === 0 && nm.newCount === 2, "merge=false title-matched counts wrong: " + JSON.stringify(nm));
+    renderImportPreview({
+      items: [
+        { name: "QA One", deckNames: ["QA One"], newCount: 1, updatedCount: 1, dupCount: 0, merge: true, isAnki: false },
+        { name: "QA Three", deckNames: ["QA Three"], newCount: 2, updatedCount: 0, dupCount: 1, merge: true, isAnki: false }
+      ],
+      errors: []
+    });
+    const pvTxt = $("#imp-preview").textContent;
+    assert(!$("#imp-preview").classList.contains("hidden") && pvTxt.includes("2 decks") && pvTxt.includes("3 new") && pvTxt.includes("1 updated") && pvTxt.includes("updates existing"), "batch preview wrong: " + pvTxt);
   });
 
   const report = document.createElement("pre");
