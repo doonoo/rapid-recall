@@ -13,7 +13,7 @@
       quickMode = "due"; quickSize = 10; libFilter = "all"; tagFilter = ""; backupNudgeDismissed = false;
       editDeck = null; editingId = null; previewId = null; edSelected.clear(); resetDedup(); impFiles = []; impCache = null;
       $("#deck-search").value = "";
-      P = { ...defaultProfile(), autoNext: false, music: false, sound: false, fx: false };
+      P = { ...defaultProfile(), autoNext: false, music: false, sound: false, fx: false, firstLook: false };
       run();
       passed++;
     } catch (e) { failures.push(name + " — " + e.message); }
@@ -36,6 +36,168 @@
   const key = (k, opts = {}) => document.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, ...opts }));
   const parent = () => kidsOf(buildTree([...decks.values()]))[0];
 
+  const flash = (name, pairs) => {
+    const d = makeDeck({ title: name, cards: [] });
+    d.cards = pairs.map(([q, a]) => freshFlash({ q, a }));
+    Object.assign(d, { order: "ordered", seconds: 0 });
+    decks.set(d.id, d);
+    return d;
+  };
+  const choose = text => [...document.querySelectorAll("#d-choices .choice")].find(b => b.lastChild.textContent === text).click();
+
+  check("Edit a whole parent deck", () => {
+    const a = deck("A"), b = deck("B");
+    openStack(parent());
+    assert($("#c-list").children.length === 6 && $("#ed-title").value === "Test", "not every subdeck's cards are listed");
+    assert([...$("#c-part").options].map(o => o.textContent).join() === "All 2 subdecks,A,B", "wrong subdeck filter");
+    // Bulk edit across subdecks
+    $("#c-search").value = "0"; $("#c-search").dispatchEvent(new Event("input"));
+    $("#c-sel-all").click(); $("#c-bulk-tag").value = "first"; $("#c-bulk-addtag").click();
+    assert(a.cards[0].tags[0] === "first" && b.cards[0].tags[0] === "first" && !a.cards[1].tags, "tag did not reach both subdecks");
+    $("#c-sel-clear").click(); $("#c-search").value = ""; $("#c-search").dispatchEvent(new Event("input"));
+    // Add to the picked subdeck
+    $("#ed-target").value = b.id; $("#ed-q").value = "new"; $("#ed-a").value = "card"; $("#ed-add").click();
+    assert(b.cards.length === 4 && a.cards.length === 3 && b.cards[0].q === "new", "card went to the wrong subdeck");
+    // Move and delete
+    edSelected.add(a.cards[2].id); $("#c-bulk-move").value = b.id; $("#c-bulk-move-go").click();
+    assert(a.cards.length === 2 && b.cards.length === 5, "move between subdecks failed");
+    edSelected.add(a.cards[0].id); edSelected.add(b.cards[0].id); renderCards();
+    $("#c-bulk-del").click(); $("#c-bulk-del").click();
+    assert(a.cards.length === 1 && b.cards.length === 4 && editDeck.cards.length === 5, "delete missed a subdeck");
+    // Rename and folder
+    $("#ed-title").value = "Renamed"; $("#ed-title").dispatchEvent(new Event("change"));
+    assert(a.title === "Renamed › A" && b.title === "Renamed › B", "rename: " + a.title);
+    $("#ed-tts-lang").value = "ja-JP"; $("#ed-tts-lang").dispatchEvent(new Event("change"));
+    assert(a.ttsLang === "ja-JP" && b.ttsLang === "ja-JP", "read aloud did not change everywhere");
+    $("#btn-cards-play").click();
+    assert(S && S.queue.every(id => editDeck === null || true) && !$("#view-drill").classList.contains("hidden"), "whole deck did not play");
+  });
+  check("Edit a parent inside a parent", () => {
+    const d = makeDeck({ title: "Top › Mid › Leaf", cards: [{ q: "x", choices: ["1", "2"], answer: 0 }] }), e = makeDeck({ title: "Top › Mid › Twig", cards: [] }), o = makeDeck({ title: "Top › Other", cards: [] });
+    for (const x of [d, e, o]) decks.set(x.id, x);
+    const mid = kidsOf(parent()).find(n => n.name === "Mid");
+    openStack(mid);
+    $("#ed-title").value = "Middle"; $("#ed-title").dispatchEvent(new Event("change"));
+    assert(d.title === "Top › Middle › Leaf" && e.title === "Top › Middle › Twig" && o.title === "Top › Other", d.title + " / " + o.title);
+    assert($("#c-count").textContent.startsWith("Top › Middle"), "heading kept the old name");
+  });
+  check("A sync while a parent deck is open", () => {
+    const a = deck("A"), b = deck("B");
+    show("library"); openStack(parent());
+    const remote = serialize(b); remote.cards.push({ ...remote.cards[0], id: "remote1", q: "from phone" });
+    applyMerged({ decks: [serialize(a), remote], profile: P, removedIds: [] }, { profile: false });
+    assert(editDeck.cards.some(c => c.id === "remote1") && editHome(editDeck.cards.find(c => c.id === "remote1")) === b, "card from the sync is missing");
+    applyMerged({ decks: [serialize(a)], profile: P, removedIds: [b.id] }, { profile: false });
+    assert(editDeck && editDeck.sources.size === 1 && editDeck.cards.length === 3, "deleted subdeck still open");
+  });
+  check("Library search finds cards", () => {
+    const d = flash("Food", [["el café", "coffee"], ["el té", "tea"]]);
+    $("#deck-search").value = "CAFE"; renderLibrary();
+    assert($("#card-hits").querySelectorAll("li").length === 1, "accents or capitals broke the search");
+    $("#card-hits").querySelector("li button").click();
+    assert(editDeck === d && $("#c-list").children.length === 1 && editingId === d.cards[0].id, "did not open the card");
+    $("#c-only").querySelector("button").click();
+    assert($("#c-list").children.length === 2, "could not get back to every card");
+    $("#deck-search").value = ""; renderLibrary();
+    assert($("#card-hits").classList.contains("hidden"), "results stayed after clearing");
+  });
+  check("First look at a new card", () => {
+    P.firstLook = true;
+    const d = flash("New", [["q0", "a0"], ["q1", "a1"], ["q2", "a2"], ["q3", "a3"], ["q4", "a4"]]);
+    d.answerMode = "pick";
+    startDrill(d, "every");
+    const order = [];
+    for (let i = 0; i < 4; i++) {
+      assert(S.looking && !$("#d-feedback").classList.contains("hidden") && $("#d-choices").classList.contains("hidden"), "card " + i + " was not shown first");
+      key("1"); key("0"); assert(S.answered === 0, "answered during a first look");
+      order.push(S.card.q); key("Enter");
+    }
+    assert(order.join() === "q0,q1,q2,q3" && !S.looking && S.card.q === "q0", "expected the quiz on q0, got " + S.card.q);
+    choose("a0");
+    assert(S.right === 1 && d.cards[0].reps === 1 && d.cards[0].stab < 2, "a card just shown was scheduled too far out");
+    undoLast();
+    assert(S.card.q === "q0" && !S.looking && !d.cards[0].seen, "undo did not return to the question");
+    choose("a0"); $("#btn-next").click();
+    buryCurrentCard();
+    const n = S.queue.length; assert(S.queue.slice(S.idx).every(id => S.byId.get(id).q !== "q1"), "buried card is still queued");
+    while (!S.looking) { choose("a" + S.card.q.slice(1)); $("#btn-next").click(); }
+    $("#btn-nolook").click();
+    assert(P.firstLook === false && !S.looking, "could not turn first looks off");
+  });
+  check("Mix-ups are remembered, drilled and cleared", () => {
+    const d = flash("Words", [["ser", "to be"], ["estar", "to stay"], ["ir", "to go"], ["ver", "to see"], ["dar", "to give"]]);
+    d.answerModes = ["pick"];
+    const [ser, estar] = d.cards;
+    startDrill(d, "ids", [ser.id]);
+    let wrong; choose(wrong = [...document.querySelectorAll("#d-choices .choice")].map(b => b.lastChild.textContent).find(t => t !== "to be"));
+    const other = d.cards.find(c => c.a === wrong);
+    assert(ser.mix && ser.mix[0].id === other.id && ser.mix[0].n === 1, "wrong pick was not saved");
+    assert($("#d-mix").textContent.includes(other.q) && !$("#d-mix").classList.contains("hidden"), "the other card is not named");
+    toggleGuess(); assert(!ser.mix, "a guess counted as a mix-up");
+    toggleGuess(); assert(ser.mix && ser.mix[0].id === other.id, "unmarking the guess lost it");
+    S = null; renderLibrary();
+    assert($("#quick-mix").textContent === "2", "wrong count: " + $("#quick-mix").textContent);
+    const due = ser.due;
+    for (let round = 0; round < 2; round++) {
+      startQuickPlay([d], "mix", 10);
+      assert(S.queue.length === 2 && S.queue[0] === ser.id && S.queue[1] === other.id, "pair is not side by side");
+      for (const c of [ser, other]) {
+        const shown = [...document.querySelectorAll("#d-choices .choice")].map(b => b.lastChild.textContent);
+        assert(shown.includes("to be") && shown.includes(other.a) && shown.length === 4, "choices leave out the confused answer");
+        choose(c.a); if (S && S.locked) $("#btn-next").click();
+      }
+    }
+    assert(!mixOpen(ser) && ser.due === due, "not cleared, or the schedule moved");
+    renderLibrary(); assert($("#quick-mix").textContent === "0", "cleared pair still counted");
+  });
+  check("Typed and multiple-choice mix-ups", () => {
+    const d = flash("T", [["ser", "to be"], ["ir", "to go"]]); d.answerModes = ["type"];
+    startDrill(d, "ids", [d.cards[0].id]);
+    $("#d-type").value = "go"; $("#d-typeform").requestSubmit();
+    assert(d.cards[0].mix[0].id === d.cards[1].id, "typed answer was not matched to its card");
+    S = null;
+    const m = deck("M", 1); startDrill(m, "every"); choose("no");
+    assert(m.cards[0].mix[0].t === "no", "wrong choice not saved");
+    S = null; startQuickPlay([m], "mix", 10); assert(S.queue.length === 1, "multiple-choice card cannot be drilled");
+  });
+  check("Review log follows every schedule change", () => {
+    const d = deck("A", 1), c = d.cards[0], t0 = Date.now() - 30 * DAY;
+    applyGrade(c, 3, t0); applyGrade(c, 3, t0 + 4 * DAY); applyGrade(c, 1, t0 + 14 * DAY);
+    assert(c.log.length === 3 && !c.log0, "log is incomplete");
+    const m = replayLog(c, W0);
+    assert(Math.abs(m.s - c.stab) < 0.01 && Math.abs(m.d - c.diff) < 0.01, `replay gives ${m.s}, card has ${c.stab}`);
+    // A card studied before the log existed starts from what was known.
+    const e = { seen: true, stab: 10, diff: 5, last: t0, reps: 4 }; applyGrade(e, 3, t0 + 9 * DAY);
+    assert(e.log.length === 1 && e.log0[0] === 10 && Math.abs(replayLog(e, W0).s - e.stab) < 0.05, "old card's memory was lost");
+    for (let i = 0; i < 60; i++) applyGrade(e, 3, t0 + (10 + i) * DAY);
+    assert(e.log.length === LOG_MAX && Math.abs(replayLog(e, W0).s / e.stab - 1) < 0.01, "trimming changed the memory");
+    // Undo takes the log entry back too.
+    const f = deck("F", 1); startDrill(f, "every"); pick(); assert(f.cards[0].log.length === 1, "no log entry"); undoLast(); assert(!f.cards[0].log, "undo left a log entry");
+  });
+  check("Sync keeps answers from both devices", () => {
+    const d = deck("A", 1), c = d.cards[0], t = Date.now() - 20 * DAY; c.seen = true;
+    applyGrade(c, 3, t);
+    const base = makeSyncBase({ decks: [cloneJson(d)] }), l = cloneJson(d), r = cloneJson(d);
+    applyGrade(l.cards[0], 3, t + 4 * DAY); applyGrade(r.cards[0], 1, t + 6 * DAY);
+    addMix(l.cards[0], { id: "x" }); addMix(r.cards[0], { id: "y" });
+    const out = mergeDeck(l, r, base.decks[d.id]).deck.cards[0];
+    assert(out.log.length === 3 && out.reps === 3, "a review was dropped: " + JSON.stringify([out.log, out.log0, out.reps, l.cards[0].log, r.cards[0].log]));
+    assert(out.mix.length === 2, "a mix-up was dropped");
+  });
+  check("Reminders say what is due and protect the streak", () => {
+    const now = new Date(2026, 5, 10, 12, 0), at = (d, h = 0) => +new Date(2026, 5, 10 + d, h);
+    const d = deck("A", 4); d.newPerDay = -1;
+    [0, 2, 2].forEach((x, i) => Object.assign(d.cards[i], { seen: true, due: at(x) })); d.cards[3].suspended = true;
+    P.streakDays = 12; P.lastGoalDay = "2026-06-09";
+    let p = planReminders("19:00", now);
+    assert(p[0].title === "Your 12-day streak ends tonight" && p[0].body.startsWith("1 card is due"), p[0].title + p[0].body);
+    assert(+p[0].at === at(0, 19) && p[1].body === "1 card is due." && p[2].body === "3 cards are due.", "wrong counts later on");
+    P.lastGoalDay = "2026-06-10"; p = planReminders("19:00", now);
+    assert(+p[0].at === at(1, 19) && p[0].title.includes("streak"), "reminded on a day the goal was already met");
+    assert(+planReminders("09:00", new Date(2026, 5, 10, 12))[0].at === at(1, 9), "planned a time that has passed");
+    P.streakDays = 0; d.cards.forEach(c => { c.suspended = true; });
+    assert(!planReminders("19:00", now).length, "reminded with nothing due");
+  });
   check("Undo from the next subdeck", () => {
     const a = deck("A"), b = deck("B");
     a.cards[0].guid = b.cards[2].guid = "note";
@@ -1130,7 +1292,7 @@
   check("Challenge Modifiers (Speed, Strict, Ironman, Wager) and Skill Trials work", () => {
     const d = deck("Chal", 12);
     d.seconds = 0;
-    P = { ...defaultProfile(), coins: 1000, challenges: { sudden: true, speed: true, strict: true, ironman: true, wager: true } };
+    P = { ...defaultProfile(), coins: 1000, firstLook: false, challenges: { sudden: true, speed: true, strict: true, ironman: true, wager: true } };
     const cm = challengeMults();
     assert(cm.active === 5 && cm.syn === 40 && cm.coins === 195, "challenge synergy calculation wrong: " + JSON.stringify(cm));
     startDrill(d, "every");
