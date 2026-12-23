@@ -121,7 +121,7 @@ button, select, input, textarea { font: inherit; color: inherit; }
 .field { display: grid; gap: 6px; }
 .field > label, .field > .label { font-weight: 600; font-size: 15px; }
 .field .hint { font-size: 14px; color: var(--muted); }
-input[type="text"], input[type="url"], textarea {
+input[type="text"], input[type="url"], input[type="password"], textarea {
   width: 100%; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); padding: 10px 12px; font-size: 15px;
 }
 textarea { min-height: 180px; resize: vertical; font-family: var(--font-mono); font-size: 13px; line-height: 1.45; }
@@ -699,6 +699,17 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
 .seg-custom { width: 108px; min-height: 38px; padding: 6px 10px; font: 14px var(--font-mono); }
 .imp-files { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; font-size: 13px; color: var(--muted); }
 .imp-files .badge { max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Cross-device sync panel */
+.pill.sync-btn { cursor: pointer; }
+.pill.sync-btn:hover { border-color: var(--ink); color: var(--ink); }
+.sync-box { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
+.sync-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; justify-content: space-between; font-size: 14px; }
+.sync-copy-row { display: flex; gap: 8px; align-items: center; }
+.sync-copy-row input { flex: 1; min-width: 0; font: 13px var(--font-mono); padding: 8px 10px; }
+.sync-steps { display: grid; gap: 8px; font-size: 14px; color: var(--muted); }
+.sync-steps ol { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 6px; line-height: 1.45; }
+.sync-steps code { font: 13px var(--font-mono); background: var(--surface); padding: 1px 5px; border-radius: 4px; color: var(--ink); }
 </style>
 </head>
 <body>
@@ -943,10 +954,102 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
           <button type="button" data-v="0.95" aria-pressed="false">95%</button>
         </div>
       </div>
+      <div class="panel" style="gap:12px" id="sync-panel">
+        <h3>Sync across devices</h3>
+        <p class="muted" style="font-size:14px">Optional. Keep decks, review schedules, coins, unlocks, pictures and audio in sync using storage you control. Leave it off to stay device-only.</p>
+        <div class="seg" role="group" aria-label="Sync method" id="sync-kind">
+          <button type="button" data-kind="off" aria-pressed="true">Off</button>
+          <button type="button" data-kind="gdrive" aria-pressed="false">Google Drive</button>
+          <button type="button" data-kind="folder" aria-pressed="false">Folder / file</button>
+          <button type="button" data-kind="webdav" aria-pressed="false">WebDAV</button>
+        </div>
+
+        <div id="sync-gdrive" class="sync-box hidden">
+          <p class="muted" style="font-size:14px">Stores one sync file plus your pictures and audio in your own Google Drive's hidden app data folder (<code>drive.appdata</code>). Rapid Recall can't see any other files in your Drive.</p>
+          <div class="field">
+            <label for="sync-gdrive-cid">Google OAuth Client ID</label>
+            <input id="sync-gdrive-cid" type="text" autocomplete="off" spellcheck="false" placeholder="1234567890-abc.apps.googleusercontent.com">
+            <span class="hint">Stored only on this device. Leave blank only if this build already has a built-in Client ID.</span>
+          </div>
+          <div class="field">
+            <label for="sync-gdrive-redirect">Authorized redirect URI</label>
+            <div class="sync-copy-row">
+              <input id="sync-gdrive-redirect" type="text" readonly>
+              <button id="sync-gdrive-copy" class="btn small" type="button">Copy</button>
+            </div>
+            <span class="hint" id="sync-gdrive-redirect-hint">Add this exact URL under Authorized redirect URIs in your Google Cloud OAuth client.</span>
+          </div>
+          <details class="howto sync-steps">
+            <summary>One-time Google Client ID setup (free, ~2 min)</summary>
+            <ol>
+              <li>Open Google Cloud Console, create or pick a project, and enable the <strong>Google Drive API</strong>.</li>
+              <li>Open <strong>Google Auth Platform</strong> (or OAuth consent screen), pick <strong>External</strong>, fill in app name/email, and add your Google account under <strong>Test users</strong> (or publish the app).</li>
+              <li>Under <strong>Clients</strong>, create an OAuth client ID of type <strong>Web application</strong>.</li>
+              <li>Add the <strong>Authorized redirect URI</strong> shown above (and for Android, add <code>https://doonoo.github.io/rapid-recall/oauth.html</code> too), then paste the Client ID here.</li>
+            </ol>
+          </details>
+          <div class="sync-row">
+            <span id="sync-gdrive-acct" class="muted">Not connected.</span>
+            <div class="form-actions">
+              <button id="sync-gdrive-connect" class="btn primary small" type="button">Connect Google Drive</button>
+              <button id="sync-gdrive-disconnect" class="btn small hidden" type="button">Disconnect</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="sync-folder" class="sync-box hidden">
+          <p class="muted" style="font-size:14px">Sync through a folder or file managed by Google Drive Desktop, Dropbox, OneDrive, iCloud, Syncthing, or a USB drive.</p>
+          <p id="sync-fs-info" class="muted" style="font-size:13px"></p>
+          <div class="form-actions" id="sync-fs-actions">
+            <button id="sync-pick-dir" class="btn primary small" type="button">Choose sync folder</button>
+            <button id="sync-pick-file" class="btn small" type="button">Choose sync file</button>
+            <button id="sync-fs-forget" class="btn small hidden" type="button">Disconnect</button>
+          </div>
+          <div style="border-top:1px solid var(--line);padding-top:10px;display:grid;gap:8px">
+            <p class="muted" style="font-size:13px">Manual sync (works in every browser, Firefox, Safari, Android APK and offline HTML):</p>
+            <label class="check" style="font-size:14px"><input id="sync-manual-media" type="checkbox" checked> Include pictures and audio (.zip)</label>
+            <div class="form-actions">
+              <button id="sync-manual-load" class="btn small" type="button">Merge from sync file</button>
+              <button id="sync-manual-save" class="btn small" type="button">Save sync file</button>
+              <input id="sync-manual-in" type="file" accept=".zip,.json" class="hidden">
+            </div>
+          </div>
+        </div>
+
+        <div id="sync-webdav" class="sync-box hidden">
+          <p class="muted" style="font-size:14px">Connect to any WebDAV folder (Nextcloud, ownCloud, Koofr, Synology, Caddy, etc.). Credentials stay only on this device and are never included in backups or synced files.</p>
+          <div class="field">
+            <label for="sync-wd-url">WebDAV folder URL</label>
+            <input id="sync-wd-url" type="url" autocomplete="off" spellcheck="false" placeholder="https://cloud.example.com/remote.php/dav/files/you/rapid-recall/">
+          </div>
+          <div class="row2">
+            <div class="field">
+              <label for="sync-wd-user">Username</label>
+              <input id="sync-wd-user" type="text" autocomplete="username">
+            </div>
+            <div class="field">
+              <label for="sync-wd-pass">Password or app password</label>
+              <input id="sync-wd-pass" type="password" autocomplete="current-password">
+            </div>
+          </div>
+          <span class="hint">On the web, your server must allow CORS for this site. The Android app connects directly with no CORS restriction.</span>
+          <div class="form-actions">
+            <button id="sync-wd-save" class="btn primary small" type="button">Save &amp; test connection</button>
+          </div>
+        </div>
+
+        <label class="check" style="font-size:14px"><input id="sync-auto" type="checkbox" checked> Auto-sync on open, after each drill, and when changes save</label>
+        <div class="sync-row">
+          <span id="sync-last" class="muted">Last sync: never.</span>
+          <button id="sync-now" class="btn primary small" type="button" disabled>Sync now</button>
+        </div>
+        <span id="sync-status" class="status" role="status" aria-live="polite"></span>
+      </div>
       <div class="panel" style="gap:10px">
         <h3>Backup</h3>
-        <p class="muted" style="font-size:14px">Save everything (decks, progress, coins, unlocks, pictures and audio) as one file. Load that file in the other copy of Rapid Recall, online or offline, to carry on where you left off.</p>
+        <p class="muted" style="font-size:14px">Save everything (decks, progress, coins, unlocks, pictures and audio) as one file. Loading a backup merges by default, keeping each card's most recent review.</p>
         <p id="bk-last" class="muted" style="font-size:13px"></p>
+        <label class="check" style="font-size:14px"><input id="bk-merge" type="checkbox" checked> Merge with this device (keeps each card's most recent review; uncheck to replace matching decks)</label>
         <div class="form-actions">
           <button id="bk-save" class="btn primary" type="button">Save backup file</button>
           <button id="bk-load" class="btn" type="button">Load backup file</button>
@@ -1638,11 +1741,13 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     catch (e) { if (!/cancel/i.test(String(e && (e.message || e)))) throw new Error("Couldn't open the share menu."); throw new Error("Save cancelled."); }
   }
   // Offline storage on this device: decks, progress, pictures and audio live in IndexedDB (no 5 MB limit).
-  const IDB = (() => {
+  // Sync keeps its own bookkeeping (the copy from the last sync, picture fingerprints) in a separate database,
+  // so it isn't read back every time the app starts.
+  const idbStore = (name, stores) => {
     let dbp = null;
     const open = () => dbp || (dbp = new Promise((res, rej) => {
-      let r; try { r = indexedDB.open("rapid-recall", 1); } catch (e) { rej(e); return; }
-      r.onupgradeneeded = () => { const d = r.result; if (!d.objectStoreNames.contains("kv")) d.createObjectStore("kv"); if (!d.objectStoreNames.contains("media")) d.createObjectStore("media"); };
+      let r; try { r = indexedDB.open(name, 1); } catch (e) { rej(e); return; }
+      r.onupgradeneeded = () => { const d = r.result; for (const s of stores) if (!d.objectStoreNames.contains(s)) d.createObjectStore(s); };
       r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
     }));
     const tx = async (store, m, fn) => { const d = await open(); return new Promise((res, rej) => { const t = d.transaction(store, m), out = fn(t.objectStore(store)); t.oncomplete = () => res(out && typeof out === "object" && "result" in out ? out.result : undefined); t.onerror = t.onabort = () => rej(t.error); }); };
@@ -1653,16 +1758,22 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
       all: st => tx(st, "readonly", o => { const ks = o.getAllKeys(), vs = o.getAll(); return { get result() { return ks.result.map((k, i) => [k, vs.result[i]]); } }; }),
       ok: async () => { try { await open(); return true; } catch { return false; } }
     };
-  })();
+  };
+  const IDB = idbStore("rapid-recall", ["kv", "media"]);
+  const SyncDB = idbStore("rapid-recall-sync", ["kv"]);
   let localKind = "ls"; // "idb" | "ls"
   const localMedia = new Map(); // id -> { url, type, size, createdAt }
   const AUDIO_MIME = { mp3: "audio/mpeg", ogg: "audio/ogg", oga: "audio/ogg", opus: "audio/ogg", wav: "audio/wav", flac: "audio/flac", m4a: "audio/mp4", mp4: "audio/mp4", aac: "audio/aac", webm: "audio/webm", spx: "audio/ogg" };
   const localAssets = {
     local: true,
     async upload(blob) {
-      const id = uid("L"), rec = { blob, type: blob.type || "application/octet-stream", size: blob.size, createdAt: new Date().toISOString() };
+      return this.put(uid("L"), blob);
+    },
+    async put(id, blob) {
+      const rec = { blob, type: blob.type || "application/octet-stream", size: blob.size, createdAt: new Date().toISOString() };
       // Only a real "storage full" error counts as full; anything else is a hiccup that gets tried again.
       try { await IDB.set("media", id, rec); } catch (err) { const full = err && err.name === "QuotaExceededError", e = new Error(full ? "full" : "save failed"); e.code = full ? "quota_exceeded" : "save_failed"; throw e; }
+      const prev = localMedia.get(id); if (prev) URL.revokeObjectURL(prev.url);
       localMedia.set(id, { url: URL.createObjectURL(blob), type: rec.type, size: rec.size, createdAt: rec.createdAt });
       return { id };
     },
@@ -1801,13 +1912,24 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
       }
     }
     renderLibrary();
+    initSync();
   }
 
   const dirty = new Set();
   let flushTimer = null, flushing = false;
+  // Sync: each change stamps when it happened (deck.mod, P.mod) and counts as news for the next sync.
+  // Changes that sync itself writes in (syncQuiet) keep the stamps they came with.
+  let syncQuiet = false, syncEdits = 0;
+  function syncTouch() {
+    if (syncQuiet) return;
+    syncEdits++;
+    try { if (localStorage.getItem("rapidrecall.syncDirty") !== "1") localStorage.setItem("rapidrecall.syncDirty", "1"); } catch {}
+    syncSoon(30000);
+  }
   function persist(deck) {
     if (deck && deck.custom) { deck.sources.forEach(id => persist(decks.get(id))); return; }
     if (!deck || deck.example) return;
+    if (!syncQuiet) { deck.mod = Date.now(); syncTouch(); }
     dirty.add(deck.id);
     clearTimeout(flushTimer);
     flushTimer = setTimeout(flush, 900);
@@ -1848,7 +1970,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     }
   }
   async function removeDeck(id) {
-    decks.delete(id); dirty.delete(id);
+    decks.delete(id); dirty.delete(id); syncTouch();
     if (mode === "db") {
       try { await col.doc(id).delete(); } catch { setPill("Couldn't delete from your account", "warn"); }
       for (let i = 0; i < (chunkCount.get(id) || 0); i++) { try { await col.doc(`${id}__p${i}`).delete(); } catch {} }
@@ -2448,7 +2570,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     const h = Math.floor(mins / 60), m = mins % 60;
     return m ? `${h}h ${m}m` : `${h}h`;
   }
-  function saveProfile() { refreshCoins(); clearTimeout(profTimer); profTimer = setTimeout(writeProfile, 700); }
+  function saveProfile() { if (!syncQuiet) { P.mod = Date.now(); syncTouch(); } refreshCoins(); clearTimeout(profTimer); profTimer = setTimeout(writeProfile, 700); }
   async function writeProfile() {
     clearTimeout(profTimer); profTimer = null;
     const data = JSON.parse(JSON.stringify(P));
@@ -3327,7 +3449,8 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
   const quickAvailable = (c, now) => !c.suspended && !(c.buriedUntil > now) && quietOk(c);
   function renderBackupNudge(realCount) {
     const box = $("#backup-nudge"); if (!box) return;
-    const due = mode === "local" && realCount > 0 && !backupNudgeDismissed && (
+    const recentSync = syncCfg && syncCfg.kind !== "off" && syncCfg.lastSync && Date.now() - syncCfg.lastSync < 14 * DAY;
+    const due = mode === "local" && realCount > 0 && !backupNudgeDismissed && !recentSync && (
       (!P.lastBackup && (P.lifetime || 0) >= 30) ||
       (P.lastBackup && Date.now() - P.lastBackup > 14 * DAY)
     );
@@ -6309,6 +6432,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
   }
   function toggleStar(deck, c, button) {
     c.starred = !c.starred;
+    c.mod = Date.now();
     persist(homeDeck(deck, c));
     showStar(button, c);
   }
@@ -6442,7 +6566,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
         el("button", { class: "btn small", type: "button", onclick: () => toggleRecordCard(d, c) }, isRec ? "⏹ Stop" : "Record audio"),
         hasAudio ? el("button", { class: "btn small", type: "button", onclick: () => playSnd((c.snd && c.snd.length) ? c.snd : c.asnd) }, "▶ Audio") : null,
         hasAudio ? el("button", { class: "btn small", type: "button", onclick: () => { delete c.snd; delete c.asnd; soundMemo.delete(c); persist(d); renderCards(); } }, "Remove audio") : null,
-        el("button", { class: "btn small", type: "button", onclick: () => { c.suspended = !c.suspended; persist(d); renderCards(); } }, c.suspended ? "Unsuspend" : "Suspend"),
+        el("button", { class: "btn small", type: "button", onclick: () => { c.suspended = !c.suspended; c.mod = Date.now(); persist(d); renderCards(); } }, c.suspended ? "Unsuspend" : "Suspend"),
         el("span", { class: "spacer" }),
         confirmButton("Delete", "Tap again", () => { d.cards = d.cards.filter(x => x !== c); edSelected.delete(c.id); persist(d); renderCards(); })
       ]),
@@ -6496,6 +6620,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
       const fv = Number(fl.value) || 0;
       if (fv) c.flag = fv; else delete c.flag;
       if (c.leech) { c.leech = false; c.lapses = 0; } // a rewritten leech gets a fresh start
+      c.mod = Date.now();
       editingId = null; persist(d); renderCards();
     };
     return el("li", { class: "crow editing" }, [
@@ -6532,29 +6657,33 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
   $("#c-sel-clear").addEventListener("click", () => { edSelected.clear(); resetDedup(); renderCards(); });
   $("#c-bulk-addtag").addEventListener("click", () => {
     const add = parseTags($("#c-bulk-tag").value); if (!editDeck || !add.length || !edSelected.size) return;
-    for (const c of selectedCards()) c.tags = [...new Set([...(c.tags || []), ...add])];
+    const now = Date.now();
+    for (const c of selectedCards()) { c.tags = [...new Set([...(c.tags || []), ...add])]; c.mod = now; }
     persist(editDeck); savedNote(`Tagged ${edSelected.size}`); renderCards();
   });
   $("#c-bulk-rmtag").addEventListener("click", () => {
     const rm = new Set(parseTags($("#c-bulk-tag").value).map(x => x.toLowerCase())); if (!editDeck || !rm.size || !edSelected.size) return;
-    for (const c of selectedCards()) { const next = (c.tags || []).filter(t => !rm.has(t.toLowerCase())); if (next.length) c.tags = next; else delete c.tags; }
+    const now = Date.now();
+    for (const c of selectedCards()) { const next = (c.tags || []).filter(t => !rm.has(t.toLowerCase())); if (next.length) c.tags = next; else delete c.tags; c.mod = now; }
     persist(editDeck); savedNote(`Untagged ${edSelected.size}`); renderCards();
   });
   $("#c-bulk-flag").addEventListener("change", e => {
     const v = e.target.value; e.target.value = "";
     if (!editDeck || v === "" || !edSelected.size) return;
-    const fv = Number(v) || 0;
-    for (const c of selectedCards()) { if (fv) c.flag = fv; else delete c.flag; }
+    const fv = Number(v) || 0, now = Date.now();
+    for (const c of selectedCards()) { if (fv) c.flag = fv; else delete c.flag; c.mod = now; }
     persist(editDeck); savedNote(`Flagged ${edSelected.size}`); renderCards();
   });
   $("#c-bulk-susp").addEventListener("click", () => {
     if (!editDeck || !edSelected.size) return;
-    for (const c of selectedCards()) c.suspended = true;
+    const now = Date.now();
+    for (const c of selectedCards()) { c.suspended = true; c.mod = now; }
     persist(editDeck); savedNote(`Suspended ${edSelected.size}`); renderCards();
   });
   $("#c-bulk-unsusp").addEventListener("click", () => {
     if (!editDeck || !edSelected.size) return;
-    for (const c of selectedCards()) delete c.suspended;
+    const now = Date.now();
+    for (const c of selectedCards()) { delete c.suspended; c.mod = now; }
     persist(editDeck); savedNote(`Unsuspended ${edSelected.size}`); renderCards();
   });
   $("#c-bulk-move-go").addEventListener("click", () => {
@@ -6815,7 +6944,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     if (cleanBtn) box.append(el("div", {}, [cleanBtn]));
   }
   function renderStats() {
-    renderStorage(); renderReset();
+    renderStorage(); renderReset(); renderSyncPanel();
     const all = [...decks.values()].flatMap(d => d.cards), days = P.days || {}, now = Date.now();
     let rev30 = 0, ok30 = 0, ms7 = 0;
     for (let i = 0; i < 30; i++) {
@@ -7036,13 +7165,14 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
       for (const d of realDecks()) await removeDeck(d.id);
       libFilter = "all"; done.push("all decks deleted");
     } else {
+      const now = Date.now();
       for (const d of realDecks()) {
         let changed = false;
         if (what.has("progress")) {
-          for (const c of d.cards) { c.box = 0; c.due = 0; c.seen = false; c.right = 0; c.wrong = 0; for (const k of PROGRESS_FIELDS) delete c[k]; }
+          for (const c of d.cards) { c.box = 0; c.due = 0; c.seen = false; c.right = 0; c.wrong = 0; for (const k of PROGRESS_FIELDS) delete c[k]; c.mod = now; }
           d.lastStudied = 0; d.sessions = 0; delete d.newToday; delete d.focusLeft; changed = true;
         }
-        if (what.has("marks")) { for (const c of d.cards) { delete c.flag; delete c.starred; delete c.suspended; } changed = true; }
+        if (what.has("marks")) { for (const c of d.cards) { delete c.flag; delete c.starred; delete c.suspended; c.mod = now; } changed = true; }
         if (changed) persist(d);
       }
       if (what.has("progress")) done.push(name("progress"));
@@ -7080,7 +7210,642 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     if (dirty.size) await flush();
     return done;
   }
-  function backupText() { return JSON.stringify({ app: "rapid-recall", version: 2, made: new Date().toISOString(), decks: [...decks.values()].map(serialize), profile: P }); }
+  // ---------- Sync & 3-way merge engine ----------
+  // Pure-JS SHA-256 (FIPS 180-4) so content hashing works identically on HTTPS, http://, file://, Android and tests.
+  const SHA256_K = [
+    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+    0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+    0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+    0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+    0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+    0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+    0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
+  ];
+  function sha256Hex(input) {
+    const bytes = typeof input === "string" ? new TextEncoder().encode(input) : input instanceof ArrayBuffer ? new Uint8Array(input) : input;
+    const len = bytes.length, bitLen = len * 8;
+    const paddedLen = Math.ceil((len + 9) / 64) * 64;
+    const buf = new Uint8Array(paddedLen);
+    buf.set(bytes); buf[len] = 0x80;
+    const dv = new DataView(buf.buffer);
+    dv.setUint32(paddedLen - 8, Math.floor(bitLen / 0x100000000), false);
+    dv.setUint32(paddedLen - 4, bitLen >>> 0, false);
+    let h0 = 0x6a09e667, h1 = 0xbb67ae85, h2 = 0x3c6ef372, h3 = 0xa54ff53a;
+    let h4 = 0x510e527f, h5 = 0x9b05688c, h6 = 0x1f83d9ab, h7 = 0x5be0cd19;
+    const w = new Uint32Array(64);
+    const rr = (x, n) => (x >>> n) | (x << (32 - n));
+    for (let i = 0; i < paddedLen; i += 64) {
+      for (let j = 0; j < 16; j++) w[j] = dv.getUint32(i + j * 4, false);
+      for (let j = 16; j < 64; j++) {
+        const s0 = rr(w[j - 15], 7) ^ rr(w[j - 15], 18) ^ (w[j - 15] >>> 3);
+        const s1 = rr(w[j - 2], 17) ^ rr(w[j - 2], 19) ^ (w[j - 2] >>> 10);
+        w[j] = (w[j - 16] + s0 + w[j - 7] + s1) >>> 0;
+      }
+      let a = h0, b = h1, c = h2, d = h3, e = h4, f = h5, g = h6, h = h7;
+      for (let j = 0; j < 64; j++) {
+        const S1 = rr(e, 6) ^ rr(e, 11) ^ rr(e, 25);
+        const ch = (e & f) ^ (~e & g);
+        const t1 = (h + S1 + ch + SHA256_K[j] + w[j]) >>> 0;
+        const S0 = rr(a, 2) ^ rr(a, 13) ^ rr(a, 22);
+        const maj = (a & b) ^ (a & c) ^ (b & c);
+        const t2 = (S0 + maj) >>> 0;
+        h = g; g = f; f = e; e = (d + t1) >>> 0;
+        d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+      }
+      h0 = (h0 + a) >>> 0; h1 = (h1 + b) >>> 0; h2 = (h2 + c) >>> 0; h3 = (h3 + d) >>> 0;
+      h4 = (h4 + e) >>> 0; h5 = (h5 + f) >>> 0; h6 = (h6 + g) >>> 0; h7 = (h7 + h) >>> 0;
+    }
+    return [h0, h1, h2, h3, h4, h5, h6, h7].map(x => x.toString(16).padStart(8, "0")).join("");
+  }
+  async function blobHashId(blob) {
+    const buf = new Uint8Array(await blob.arrayBuffer());
+    return "m_" + sha256Hex(buf).slice(0, 32);
+  }
+  const mediaHashCache = new Map(), hashLocalCache = new Map();
+  async function getLocalMediaHash(localId) {
+    if (mediaHashCache.has(localId)) return mediaHashCache.get(localId);
+    try {
+      const cached = await SyncDB.get("kv", "mediaHash:" + localId);
+      if (cached && cached.hashId) {
+        mediaHashCache.set(localId, cached);
+        hashLocalCache.set(cached.hashId, localId);
+        return cached;
+      }
+    } catch {}
+    const b = await mediaBlob(localId);
+    if (!b) return null;
+    const rec = { hashId: await blobHashId(b), type: b.type || "application/octet-stream", size: b.size };
+    mediaHashCache.set(localId, rec);
+    hashLocalCache.set(rec.hashId, localId);
+    try { await SyncDB.set("kv", "mediaHash:" + localId, rec); await SyncDB.set("kv", "hashLocal:" + rec.hashId, localId); } catch {}
+    return rec;
+  }
+  async function rememberMediaHash(localId, hashId, type, size) {
+    const rec = { hashId, type: type || "application/octet-stream", size: size || 0 };
+    mediaHashCache.set(localId, rec);
+    hashLocalCache.set(hashId, localId);
+    try { await SyncDB.set("kv", "mediaHash:" + localId, rec); await SyncDB.set("kv", "hashLocal:" + hashId, localId); } catch {}
+  }
+  async function findLocalByHash(hashId) {
+    if (localMedia.has(hashId)) return hashId;
+    if (hashLocalCache.has(hashId)) {
+      const id = hashLocalCache.get(hashId);
+      if (localMedia.has(id)) return id;
+      hashLocalCache.delete(hashId);
+    }
+    try {
+      const id = await SyncDB.get("kv", "hashLocal:" + hashId);
+      if (id && localMedia.has(id)) { hashLocalCache.set(hashId, id); return id; }
+    } catch {}
+    return null;
+  }
+  function collectDeckAssetIds(deckList) {
+    const ids = new Set();
+    for (const d of deckList || []) {
+      for (const c of (d && d.cards) || []) {
+        for (const v of [c.img, c.aimg]) if (v && !/^data:/.test(v)) ids.add(v);
+        for (const v of [...(c.snd || []), ...(c.asnd || []), ...(c.vid || []), ...(c.avid || [])]) if (v) ids.add(v);
+        for (const h of [c.html, c.ahtml, c.raw && c.raw.q, c.raw && c.raw.a]) {
+          for (const m of String(h || "").matchAll(/asset:([\w-]+)/g)) ids.add(m[1]);
+        }
+      }
+      for (const v of Object.values((d && d.ankiCss) || {})) for (const m of String(v).matchAll(/asset:([\w-]+)/g)) ids.add(m[1]);
+      for (const v of Object.values((d && d.ankiMedia) || {})) if (v && !/^data:/.test(v)) ids.add(v);
+    }
+    return ids;
+  }
+  function remapDeckAssets(deck, mapFn, { strict = false } = {}) {
+    const d = JSON.parse(JSON.stringify(deck));
+    const fix = v => {
+      if (!v || /^data:/.test(v)) return v;
+      const m = mapFn(v);
+      return m ? m : (strict ? null : v);
+    };
+    const fixL = l => {
+      if (!Array.isArray(l)) return l;
+      const o = l.map(v => { const m = mapFn(v); return m ? m : (strict ? null : v); }).filter(Boolean);
+      return o.length ? o : null;
+    };
+    const fixS = h => h ? String(h).replace(/asset:([\w-]+)/g, (m, id) => { const r = mapFn(id); return r ? "asset:" + r : m; }) : h;
+    for (const c of d.cards || []) {
+      if (c.img) c.img = fix(c.img);
+      if (c.aimg) c.aimg = fix(c.aimg);
+      if (c.snd) c.snd = fixL(c.snd);
+      if (c.asnd) c.asnd = fixL(c.asnd);
+      if (c.vid) c.vid = fixL(c.vid);
+      if (c.avid) c.avid = fixL(c.avid);
+      if (c.html) c.html = fixS(c.html);
+      if (c.ahtml) c.ahtml = fixS(c.ahtml);
+      if (c.raw) c.raw = { q: fixS(c.raw.q), a: fixS(c.raw.a) };
+    }
+    for (const k of Object.keys(d.ankiCss || {})) d.ankiCss[k] = fixS(d.ankiCss[k]);
+    if (d.ankiMedia) {
+      for (const [k, v] of Object.entries(d.ankiMedia)) {
+        const m = mapFn(v);
+        if (m) d.ankiMedia[k] = m;
+        else if (strict) delete d.ankiMedia[k];
+      }
+    }
+    return d;
+  }
+
+  const cloneJson = v => v === undefined ? undefined : JSON.parse(JSON.stringify(v));
+  function sameVal(a, b) {
+    if (a === b) return true;
+    if (a == null || b == null) return a === b;
+    if (typeof a !== typeof b) return false;
+    if (Array.isArray(a)) {
+      if (!Array.isArray(b) || a.length !== b.length) return false;
+      for (let i = 0; i < a.length; i++) if (!sameVal(a[i], b[i])) return false;
+      return true;
+    }
+    if (typeof a === "object") {
+      if (Array.isArray(b)) return false;
+      const ks = new Set([...Object.keys(a), ...Object.keys(b)]);
+      for (const k of ks) {
+        if (a[k] === undefined && b[k] === undefined) continue;
+        if (!sameVal(a[k], b[k])) return false;
+      }
+      return true;
+    }
+    return Number.isNaN(a) && Number.isNaN(b);
+  }
+  const CARD_CONTENT_FIELDS = ["q", "a", "choices", "answer", "explain", "t", "tags", "img", "aimg", "snd", "asnd", "vid", "avid", "html", "ahtml", "raw", "io", "nt", "guid", "ord", "nid", "revOf", "listen", "say"];
+  const CARD_SRS_STATE = ["seen", "box", "due", "stab", "diff", "last", "lastFail", "leech", "focusLeft"];
+  const CARD_SRS_COUNTS = ["reps", "lapses", "right", "wrong"];
+  const CARD_PROG_SIG = ["seen", "box", "due", "stab", "diff", "last", "reps", "lapses", "right", "wrong"];
+  const CARD_MARKS = ["starred", "flag", "suspended", "buriedUntil"];
+  const DECK_META_FIELDS = ["title", "url", "seconds", "transcript", "folder", "source", "newPerDay", "order", "mode"];
+
+  function cardContentSig(c) {
+    const o = {};
+    for (const k of CARD_CONTENT_FIELDS) if (c && c[k] !== undefined) o[k] = c[k];
+    return sha256Hex(JSON.stringify(o)).slice(0, 16);
+  }
+  function cardProgSame(a, b) {
+    for (const k of CARD_PROG_SIG) {
+      const av = k === "seen" ? Boolean(a && a[k]) : ((a && a[k]) || 0);
+      const bv = k === "seen" ? Boolean(b && b[k]) : ((b && b[k]) || 0);
+      if (av !== bv) return false;
+    }
+    return true;
+  }
+  function makeSyncBase(snap) {
+    const ds = {};
+    for (const d of (snap && snap.decks) || []) {
+      if (!d || !d.id || d.example) continue;
+      const cards = {};
+      for (const c of d.cards || []) {
+        if (!c || !c.id) continue;
+        cards[c.id] = {
+          mod: c.mod || 0, cSig: cardContentSig(c),
+          last: c.last || 0, reps: c.reps || 0, right: c.right || 0, wrong: c.wrong || 0,
+          lapses: c.lapses || 0, seen: !!c.seen, due: c.due || 0, box: c.box || 0,
+          stab: c.stab || 0, diff: c.diff || 0,
+          starred: !!c.starred, flag: c.flag || 0, suspended: !!c.suspended, buriedUntil: c.buriedUntil || 0
+        };
+      }
+      ds[d.id] = {
+        mod: d.mod || 0, lastStudied: d.lastStudied || 0, sessions: d.sessions || 0,
+        timeMs: d.timeMs || 0, timeN: d.timeN || 0,
+        newToday: d.newToday ? cloneJson(d.newToday) : null,
+        cards
+      };
+    }
+    return { madeAt: (snap && snap.madeAt) || Date.now(), decks: ds, profile: cloneJson((snap && snap.profile) || {}) };
+  }
+  function mergeCard(local, remote, baseCard, localDeckMod = 0, remoteDeckMod = 0) {
+    const l = cloneJson(local), r = cloneJson(remote);
+    let contentSrc = l;
+    if (baseCard && baseCard.cSig !== undefined) {
+      const lCh = cardContentSig(l) !== baseCard.cSig, rCh = cardContentSig(r) !== baseCard.cSig;
+      if (!lCh && rCh) contentSrc = r;
+      else if (lCh && !rCh) contentSrc = l;
+      else if (lCh && rCh) {
+        const lt = l.mod || localDeckMod || 0, rt = r.mod || remoteDeckMod || 0;
+        contentSrc = rt > lt ? r : l;
+      }
+    } else {
+      const lt = l.mod || localDeckMod || 0, rt = r.mod || remoteDeckMod || 0;
+      contentSrc = rt > lt ? r : l;
+    }
+    const out = {};
+    for (const k of new Set([...Object.keys(l), ...Object.keys(r)])) {
+      if (CARD_SRS_STATE.includes(k) || CARD_SRS_COUNTS.includes(k) || CARD_MARKS.includes(k) || k === "mod" || k === "id") continue;
+      if (contentSrc[k] !== undefined) out[k] = contentSrc[k];
+    }
+    out.id = l.id;
+
+    // SRS scheduling & progress.
+    let progSrc = l, combineCounts = false;
+    if (baseCard) {
+      const lCh = !cardProgSame(l, baseCard), rCh = !cardProgSame(r, baseCard);
+      if (lCh && !rCh) progSrc = l;
+      else if (!lCh && rCh) progSrc = r;
+      else if (lCh && rCh) {
+        progSrc = pickNewerCardProg(l, r);
+        combineCounts = (l.reps || 0) > (baseCard.reps || 0) && (r.reps || 0) > (baseCard.reps || 0);
+      }
+    } else {
+      progSrc = pickNewerCardProg(l, r);
+    }
+    for (const k of CARD_SRS_STATE) if (progSrc[k] !== undefined) out[k] = progSrc[k];
+    for (const k of CARD_SRS_COUNTS) {
+      if (combineCounts) {
+        const bv = baseCard[k] || 0, lv = l[k] || 0, rv = r[k] || 0, wv = progSrc[k] || 0;
+        out[k] = Math.max(wv, bv + Math.max(0, lv - bv) + Math.max(0, rv - bv));
+      } else if (progSrc[k] !== undefined) out[k] = progSrc[k];
+    }
+
+    // Marks (starred, flag, suspended, buriedUntil).
+    const lTs = l.mod || l.last || localDeckMod || 0, rTs = r.mod || r.last || remoteDeckMod || 0;
+    const starL = !!l.starred, starR = !!r.starred;
+    let star = starL;
+    if (baseCard) {
+      const sb = !!baseCard.starred, lCh = starL !== sb, rCh = starR !== sb;
+      if (lCh && !rCh) star = starL;
+      else if (!lCh && rCh) star = starR;
+      else star = rTs > lTs ? starR : starL;
+    } else star = starL || starR;
+    if (star) out.starred = true;
+
+    const flagL = l.flag || 0, flagR = r.flag || 0;
+    let flag = flagL;
+    if (baseCard) {
+      const fb = baseCard.flag || 0, lCh = flagL !== fb, rCh = flagR !== fb;
+      if (lCh && !rCh) flag = flagL;
+      else if (!lCh && rCh) flag = flagR;
+      else flag = rTs > lTs ? flagR : flagL;
+    } else flag = rTs > lTs ? flagR : flagL;
+    if (flag) out.flag = flag;
+
+    const suspL = !!l.suspended, suspR = !!r.suspended;
+    let susp = suspL;
+    if (baseCard) {
+      const sb = !!baseCard.suspended, lCh = suspL !== sb, rCh = suspR !== sb;
+      if (lCh && !rCh) susp = suspL;
+      else if (!lCh && rCh) susp = suspR;
+      else susp = rTs > lTs ? suspR : suspL;
+    } else susp = rTs > lTs ? suspR : suspL;
+    if (susp) out.suspended = true;
+
+    const burL = l.buriedUntil || 0, burR = r.buriedUntil || 0;
+    let bur = Math.max(burL, burR);
+    if (baseCard) {
+      const bb = baseCard.buriedUntil || 0, lCh = burL !== bb, rCh = burR !== bb;
+      if (lCh && !rCh) bur = burL;
+      else if (!lCh && rCh) bur = burR;
+    }
+    if (bur) out.buriedUntil = bur;
+
+    const m = Math.max(l.mod || 0, r.mod || 0);
+    if (m) out.mod = m;
+    return out;
+  }
+  function pickNewerCardProg(l, r) {
+    const ll = l.last || 0, rl = r.last || 0;
+    if (rl !== ll) return rl > ll ? r : l;
+    const lr = l.reps || 0, rr = r.reps || 0;
+    if (rr !== lr) return rr > lr ? r : l;
+    const ls = l.seen ? 1 : 0, rs = r.seen ? 1 : 0;
+    if (rs !== ls) return rs > ls ? r : l;
+    const la = (l.right || 0) + (l.wrong || 0), ra = (r.right || 0) + (r.wrong || 0);
+    if (ra !== la) return ra > la ? r : l;
+    return l;
+  }
+  function mergeDeck(local, remote, baseDeck, baseMadeAt = 0) {
+    const l = cloneJson(local), r = cloneJson(remote);
+    const lMod = l.mod || l.lastStudied || l.created || 0;
+    const rMod = r.mod || r.lastStudied || r.created || 0;
+    const newer = rMod > lMod ? r : l, older = rMod > lMod ? l : r;
+    const out = { ...older, ...newer, id: l.id };
+    for (const k of DECK_META_FIELDS) {
+      if (newer[k] !== undefined) out[k] = newer[k];
+      else delete out[k];
+    }
+    const cMin = Math.min(l.created || Infinity, r.created || Infinity);
+    out.created = isFinite(cMin) ? cMin : Date.now();
+    out.lastStudied = Math.max(l.lastStudied || 0, r.lastStudied || 0);
+    const deltaDeck = k => {
+      const lv = l[k] || 0, rv = r[k] || 0;
+      if (baseDeck) { const bv = baseDeck[k] || 0; return Math.max(0, bv + (lv - bv) + (rv - bv)); }
+      return Math.max(lv, rv);
+    };
+    out.sessions = deltaDeck("sessions");
+    if (l.timeMs || r.timeMs || (baseDeck && baseDeck.timeMs)) out.timeMs = deltaDeck("timeMs");
+    if (l.timeN || r.timeN || (baseDeck && baseDeck.timeN)) out.timeN = deltaDeck("timeN");
+
+    // newToday: latest day wins; same day combines deltas against baseDeck.
+    const ln = l.newToday, rn = r.newToday;
+    if (ln && rn) {
+      if (ln.day === rn.day) {
+        if (baseDeck && baseDeck.newToday && baseDeck.newToday.day === ln.day) {
+          const bc = baseDeck.newToday.count || 0;
+          out.newToday = { day: ln.day, count: bc + ((ln.count || 0) - bc) + ((rn.count || 0) - bc) };
+        } else {
+          out.newToday = { day: ln.day, count: (r.lastStudied || 0) !== (l.lastStudied || 0) ? ((r.lastStudied || 0) > (l.lastStudied || 0) ? rn.count : ln.count) : Math.max(ln.count || 0, rn.count || 0) };
+        }
+      } else out.newToday = rn.day > ln.day ? rn : ln;
+    } else if (baseDeck && baseDeck.newToday && ((!ln && rn && rn.day === baseDeck.newToday.day) || (ln && !rn && ln.day === baseDeck.newToday.day))) {
+      delete out.newToday; // reset progress cleared newToday on one side
+    } else if (ln || rn) out.newToday = ln || rn;
+    else delete out.newToday;
+
+    if (l.ankiCss || r.ankiCss) out.ankiCss = { ...(older.ankiCss || {}), ...(newer.ankiCss || {}) };
+    if (l.ankiMedia || r.ankiMedia) out.ankiMedia = { ...(older.ankiMedia || {}), ...(newer.ankiMedia || {}) };
+
+    // Match cards by id first, then unmatched cards by guid:ord.
+    const rById = new Map(), rByGuid = new Map();
+    for (const rc of r.cards || []) {
+      if (!rc || !rc.id) continue;
+      rById.set(rc.id, rc);
+      if (rc.guid) {
+        const gk = rc.guid + ":" + (rc.ord ?? 0);
+        if (!rByGuid.has(gk)) rByGuid.set(gk, rc);
+      }
+    }
+    const usedR = new Set(), cards = [];
+    const baseCards = (baseDeck && baseDeck.cards) || null;
+    let cardsUpdated = 0, localChanged = false, remoteChanged = false;
+    for (const lc of l.cards || []) {
+      if (!lc || !lc.id) continue;
+      let rc = rById.get(lc.id);
+      if (!rc && lc.guid) {
+        const cand = rByGuid.get(lc.guid + ":" + (lc.ord ?? 0));
+        if (cand && !usedR.has(cand.id)) rc = cand;
+      }
+      if (rc) {
+        usedR.add(rc.id);
+        const bCard = (baseCards && (baseCards[lc.id] || baseCards[rc.id])) || null;
+        const mc = mergeCard(lc, rc, bCard, lMod, rMod);
+        cards.push(mc);
+        if (!sameVal(mc, lc)) { cardsUpdated++; localChanged = true; }
+        if (!sameVal(mc, rc)) remoteChanged = true;
+      } else {
+        const existedInBase = baseCards && !!baseCards[lc.id];
+        const editedAfter = (lc.last || 0) > baseMadeAt || (lc.mod || 0) > baseMadeAt;
+        if (existedInBase && !editedAfter) { localChanged = true; continue; } // honor remote delete
+        cards.push(lc);
+        remoteChanged = true;
+      }
+    }
+    for (const rc of r.cards || []) {
+      if (!rc || !rc.id || usedR.has(rc.id)) continue;
+      const existedInBase = baseCards && !!baseCards[rc.id];
+      const editedAfter = (rc.last || 0) > baseMadeAt || (rc.mod || 0) > baseMadeAt;
+      if (existedInBase && !editedAfter) { remoteChanged = true; continue; } // honor local delete
+      cards.push(rc);
+      cardsUpdated++; localChanged = true;
+    }
+    out.cards = cards;
+    const mod = Math.max(l.mod || 0, r.mod || 0);
+    if (mod) out.mod = mod;
+    if (!sameVal(out, l)) localChanged = true;
+    if (!sameVal(out, r)) remoteChanged = true;
+    return { deck: out, cardsUpdated, localChanged, remoteChanged };
+  }
+  function mergeProfile(localP, remoteP, baseP) {
+    const d0 = defaultProfile();
+    const l = { ...d0, ...cloneJson(localP || {}), upgrades: { ...d0.upgrades, ...cloneJson((localP && localP.upgrades) || {}) }, items: { ...d0.items, ...cloneJson((localP && localP.items) || {}) }, petXp: cloneJson((localP && localP.petXp) || {}), stats: { ...d0.stats, ...cloneJson((localP && localP.stats) || {}) } };
+    const r = { ...d0, ...cloneJson(remoteP || {}), upgrades: { ...d0.upgrades, ...cloneJson((remoteP && remoteP.upgrades) || {}) }, items: { ...d0.items, ...cloneJson((remoteP && remoteP.items) || {}) }, petXp: cloneJson((remoteP && remoteP.petXp) || {}), stats: { ...d0.stats, ...cloneJson((remoteP && remoteP.stats) || {}) } };
+    const hasBase = !!(baseP && typeof baseP === "object");
+    const b = hasBase ? { ...d0, ...cloneJson(baseP), upgrades: { ...d0.upgrades, ...cloneJson(baseP.upgrades || {}) }, items: { ...d0.items, ...cloneJson(baseP.items || {}) }, petXp: cloneJson(baseP.petXp || {}), stats: { ...d0.stats, ...cloneJson(baseP.stats || {}) } } : null;
+    const out = cloneJson(l);
+    const lMod = l.mod || 0, rMod = r.mod || 0, rNewer = rMod > lMod;
+    const pick3 = (lv, rv, bv, resolve) => {
+      if (hasBase) {
+        const lc = !sameVal(lv, bv), rc = !sameVal(rv, bv);
+        if (lc && !rc) return cloneJson(lv);
+        if (!lc && rc) return cloneJson(rv);
+        if (!lc && !rc) return cloneJson(lv);
+      }
+      return cloneJson(resolve(lv, rv, bv));
+    };
+    const delta3 = (lv, rv, bv, minZero = true) => {
+      const a = Number(lv) || 0, c = Number(rv) || 0;
+      if (hasBase) { const v = (Number(bv) || 0) + (a - (Number(bv) || 0)) + (c - (Number(bv) || 0)); return minZero ? Math.max(0, v) : v; }
+      return Math.max(a, c);
+    };
+    const pickDelta = (lv, rv, bv) => pick3(lv, rv, bv, (a, c, x) => delta3(a, c, x));
+    const pickMax = (lv, rv, bv) => pick3(lv, rv, bv, (a, c) => Math.max(Number(a) || 0, Number(c) || 0));
+    const pickUnion = (lv, rv, bv) => pick3(Array.isArray(lv) ? lv : [], Array.isArray(rv) ? rv : [], hasBase && Array.isArray(bv) ? bv : [], (a, c) => [...new Set([...a, ...c])]);
+    const pickNewer = (lv, rv, bv) => pick3(lv, rv, bv, (a, c) => rNewer ? c : a);
+
+    // Currencies, consumables, lifetime monotonic.
+    for (const k of ["coins", "dust", "tokens", "luckyLeft", "xpPotionLeft", "xp", "lifetime", "legendXp"]) {
+      out[k] = pickDelta(l[k] || 0, r[k] || 0, b ? (b[k] || 0) : 0);
+    }
+    out.items = { ...d0.items };
+    for (const k of new Set([...Object.keys(l.items || {}), ...Object.keys(r.items || {}), ...Object.keys((b && b.items) || {})])) {
+      out.items[k] = pickDelta(l.items[k] || 0, r.items[k] || 0, b ? (b.items[k] || 0) : 0);
+    }
+    // Prestige & upgrades move together when prestige changes.
+    const lp = l.prestige || 0, rp = r.prestige || 0, bp = b ? (b.prestige || 0) : 0;
+    if (hasBase && lp !== bp && rp === bp) { out.prestige = lp; out.upgrades = cloneJson(l.upgrades); }
+    else if (hasBase && rp !== bp && lp === bp) { out.prestige = rp; out.upgrades = cloneJson(r.upgrades); }
+    else if (lp !== rp) { const src = rp > lp ? r : l; out.prestige = src.prestige; out.upgrades = cloneJson(src.upgrades); }
+    else {
+      out.prestige = lp;
+      out.upgrades = { ...d0.upgrades };
+      for (const k of new Set([...Object.keys(l.upgrades || {}), ...Object.keys(r.upgrades || {})])) {
+        out.upgrades[k] = pickMax(l.upgrades[k] || 0, r.upgrades[k] || 0, b ? (b.upgrades[k] || 0) : 0);
+      }
+    }
+    // High-water marks & stats.
+    out.bestCombo = pickMax(l.bestCombo || 0, r.bestCombo || 0, b ? (b.bestCombo || 0) : 0);
+    out.streakDays = pickMax(l.streakDays || 0, r.streakDays || 0, b ? (b.streakDays || 0) : 0);
+    out.stats = { ...d0.stats };
+    for (const k of ["crates", "boxes", "treats", "perfect", "contracts", "relicsFound", "timeMs", "timeN"]) {
+      out.stats[k] = pickDelta(l.stats[k] || 0, r.stats[k] || 0, b ? (b.stats[k] || 0) : 0);
+    }
+    for (const k of ["blitzBest", "survivalBest"]) {
+      out.stats[k] = pickMax(l.stats[k] || 0, r.stats[k] || 0, b ? (b.stats[k] || 0) : 0);
+    }
+    for (const tk of ["modes", "speed"]) {
+      const lm = l.stats[tk] || {}, rm = r.stats[tk] || {}, bm = (b && b.stats[tk]) || {};
+      const res = {};
+      for (const k of new Set([...Object.keys(lm), ...Object.keys(rm)])) {
+        const la = lm[k], ra = rm[k], ba = bm[k];
+        if (!la || !ra) {
+          if (hasBase && ba && (!la || !ra)) continue;
+          res[k] = cloneJson(la || ra);
+        } else {
+          const n = Math.max(la.length, ra.length, ba ? ba.length : 0);
+          res[k] = Array.from({ length: n }, (_, i) => pickDelta(la[i] || 0, ra[i] || 0, ba ? (ba[i] || 0) : 0));
+        }
+      }
+      out.stats[tk] = res;
+    }
+    // Days heatmap.
+    const lDays = l.days || {}, rDays = r.days || {}, bDays = (b && b.days) || {};
+    const days = {};
+    for (const k of new Set([...Object.keys(lDays), ...Object.keys(rDays)])) {
+      const lv = lDays[k], rv = rDays[k], bv = bDays[k];
+      if (lv && rv) {
+        const n = Math.max(lv.length, rv.length, bv ? bv.length : 0);
+        if (hasBase && bv) days[k] = Array.from({ length: n }, (_, i) => delta3(lv[i] || 0, rv[i] || 0, bv[i] || 0));
+        else if (hasBase) days[k] = Array.from({ length: n }, (_, i) => (lv[i] || 0) + (rv[i] || 0));
+        else days[k] = Array.from({ length: n }, (_, i) => Math.max(lv[i] || 0, rv[i] || 0));
+      } else if (hasBase && bv) {
+        const survived = lv || rv;
+        if (!sameVal(survived, bv)) days[k] = cloneJson(survived); // honor history clear unless edited after
+      } else {
+        days[k] = cloneJson(lv || rv);
+      }
+    }
+    if (Object.keys(days).length || l.days || r.days) out.days = days;
+    out.stats.studyDays = Math.max(pickMax(l.stats.studyDays || 0, r.stats.studyDays || 0, b ? (b.stats.studyDays || 0) : 0), Object.keys(days).length);
+
+    // today.
+    const lt = l.today || { day: "", count: 0 }, rt = r.today || { day: "", count: 0 }, bt = (b && b.today) || null;
+    if (lt.day && rt.day && lt.day === rt.day) {
+      if (hasBase && bt && bt.day === lt.day) out.today = { day: lt.day, count: delta3(lt.count || 0, rt.count || 0, bt.count || 0) };
+      else if (hasBase) out.today = { day: lt.day, count: (lt.count || 0) + (rt.count || 0) };
+      else out.today = { day: lt.day, count: Math.max(lt.count || 0, rt.count || 0) };
+    } else if ((rt.day || "") !== (lt.day || "")) out.today = cloneJson((rt.day || "") > (lt.day || "") ? rt : lt);
+    else out.today = cloneJson(lt);
+
+    out.lastGoalDay = (r.lastGoalDay || "") > (l.lastGoalDay || "") ? r.lastGoalDay : (l.lastGoalDay || "");
+    out.lastChest = (r.lastChest || "") > (l.lastChest || "") ? r.lastChest : (l.lastChest || "");
+
+    // Unlock arrays & petXp / relics.
+    for (const k of ["skins", "tracks", "titles", "pets", "fxs", "sounds", "claimed", "ksOwned", "bm"]) {
+      out[k] = pickUnion(l[k], r[k], b ? b[k] : undefined);
+    }
+    out.petXp = {};
+    for (const k of new Set([...Object.keys(l.petXp || {}), ...Object.keys(r.petXp || {})])) {
+      out.petXp[k] = pickDelta(l.petXp[k] || 0, r.petXp[k] || 0, b ? (b.petXp[k] || 0) : 0);
+    }
+    out.relics = {};
+    for (const k of new Set([...Object.keys(l.relics || {}), ...Object.keys(r.relics || {})])) {
+      out.relics[k] = pickDelta((l.relics || {})[k] || 0, (r.relics || {})[k] || 0, b ? ((b.relics || {})[k] || 0) : 0);
+    }
+    // Daily & weekly contracts.
+    if (l.ct && r.ct) {
+      if (l.ct.day === r.ct.day) {
+        const n = {}, bct = b && b.ct && b.ct.day === l.ct.day ? b.ct : null;
+        for (const k of new Set([...Object.keys(l.ct.n || {}), ...Object.keys(r.ct.n || {})])) {
+          n[k] = bct ? delta3((l.ct.n || {})[k] || 0, (r.ct.n || {})[k] || 0, (bct.n || {})[k] || 0) : Math.max((l.ct.n || {})[k] || 0, (r.ct.n || {})[k] || 0);
+        }
+        out.ct = { day: l.ct.day, n, done: [...new Set([...(l.ct.done || []), ...(r.ct.done || [])])] };
+      } else out.ct = cloneJson((r.ct.day || "") > (l.ct.day || "") ? r.ct : l.ct);
+    } else if (l.ct || r.ct) out.ct = cloneJson(l.ct || r.ct);
+    if (l.cw && r.cw) {
+      if (l.cw.wk === r.cw.wk) {
+        const n = {}, bcw = b && b.cw && b.cw.wk === l.cw.wk ? b.cw : null;
+        for (const k of new Set([...Object.keys(l.cw.n || {}), ...Object.keys(r.cw.n || {})])) {
+          n[k] = bcw ? delta3((l.cw.n || {})[k] || 0, (r.cw.n || {})[k] || 0, (bcw.n || {})[k] || 0) : Math.max((l.cw.n || {})[k] || 0, (r.cw.n || {})[k] || 0);
+        }
+        out.cw = { wk: l.cw.wk, n, done: !!(l.cw.done || r.cw.done) };
+      } else out.cw = cloneJson((r.cw.wk || "") > (l.cw.wk || "") ? r.cw : l.cw);
+    } else if (l.cw || r.cw) out.cw = cloneJson(l.cw || r.cw);
+
+    // Folders: merge by id, honoring single-side deletion when base exists.
+    if (Array.isArray(l.folders) || Array.isArray(r.folders)) {
+      const lf = Array.isArray(l.folders) ? l.folders : [], rf = Array.isArray(r.folders) ? r.folders : [];
+      const bf = hasBase && Array.isArray(b.folders) ? b.folders : null;
+      const bMap = new Map((bf || []).map(f => [f.id, f]));
+      const rMap = new Map(rf.map(f => [f.id, f]));
+      const seen = new Set(), merged = [];
+      for (const f of lf) {
+        if (!f || !f.id || seen.has(f.id)) continue;
+        seen.add(f.id);
+        const rfItem = rMap.get(f.id);
+        if (rfItem) merged.push(cloneJson(rNewer ? rfItem : f));
+        else if (bf && bMap.has(f.id)) continue;
+        else merged.push(cloneJson(f));
+      }
+      for (const f of rf) {
+        if (!f || !f.id || seen.has(f.id)) continue;
+        seen.add(f.id);
+        if (bf && bMap.has(f.id)) continue;
+        merged.push(cloneJson(f));
+      }
+      out.folders = merged;
+    }
+
+    // Settings & active cosmetics.
+    for (const k of [...SETTING_KEYS, "skin", "track", "title", "pet", "fx", "soundPack", "loadout"]) {
+      out[k] = pickNewer(l[k], r[k], b ? b[k] : undefined);
+    }
+    if (!out.skins.includes(out.skin)) out.skin = "classic";
+    if (!out.tracks.includes(out.track)) out.track = out.tracks.includes("shop") ? "shop" : (out.tracks[0] || "shop");
+    if (!out.fxs.includes(out.fx)) out.fx = "classic";
+    if (!out.sounds.includes(out.soundPack)) out.soundPack = "classic";
+    if (out.pet && !out.pets.includes(out.pet)) out.pet = "";
+    if (out.title && !out.titles.includes(out.title)) out.title = "";
+
+    out.lastBackup = Math.max(l.lastBackup || 0, r.lastBackup || 0);
+    out.mod = Math.max(lMod, rMod);
+    for (const k of MIGRATED) out[k] = Boolean(l[k] || r[k]);
+    return out;
+  }
+  function mergeSyncData(localSnap, remoteSnap, base) {
+    const lDecks = (localSnap && localSnap.decks) || [];
+    const rDecks = (remoteSnap && remoteSnap.decks) || [];
+    const baseDecks = (base && base.decks) || null;
+    const baseMadeAt = (base && base.madeAt) || 0;
+    const rMap = new Map(rDecks.filter(d => d && d.id && !d.example).map(d => [d.id, d]));
+    const usedR = new Set(), outDecks = [], removedIds = [];
+    let decksAdded = 0, decksUpdated = 0, decksRemoved = 0, cardsUpdated = 0;
+    let localChanged = false, remoteChanged = false;
+    for (const ld of lDecks) {
+      if (!ld || !ld.id || ld.example) continue;
+      const rd = rMap.get(ld.id);
+      if (rd) {
+        usedR.add(rd.id);
+        const res = mergeDeck(ld, rd, baseDecks ? baseDecks[ld.id] : null, baseMadeAt);
+        outDecks.push(res.deck);
+        cardsUpdated += res.cardsUpdated;
+        if (res.localChanged) { decksUpdated++; localChanged = true; }
+        if (res.remoteChanged) remoteChanged = true;
+      } else {
+        const bDeck = baseDecks && baseDecks[ld.id];
+        const touchedAfter = bDeck && ((ld.mod || 0) > baseMadeAt || (ld.lastStudied || 0) > baseMadeAt || (ld.cards || []).some(c => (c.last || 0) > baseMadeAt || (c.mod || 0) > baseMadeAt));
+        if (bDeck && !touchedAfter) {
+          removedIds.push(ld.id); decksRemoved++; localChanged = true;
+          continue;
+        }
+        outDecks.push(cloneJson(ld));
+        remoteChanged = true;
+      }
+    }
+    for (const rd of rDecks) {
+      if (!rd || !rd.id || rd.example || usedR.has(rd.id)) continue;
+      const bDeck = baseDecks && baseDecks[rd.id];
+      const touchedAfter = bDeck && ((rd.mod || 0) > baseMadeAt || (rd.lastStudied || 0) > baseMadeAt || (rd.cards || []).some(c => (c.last || 0) > baseMadeAt || (c.mod || 0) > baseMadeAt));
+      if (bDeck && !touchedAfter) {
+        remoteChanged = true;
+        continue;
+      }
+      outDecks.push(cloneJson(rd));
+      decksAdded++; localChanged = true;
+    }
+    const localP = (localSnap && localSnap.profile) || {};
+    const remoteP = (remoteSnap && remoteSnap.profile) || {};
+    const mergedP = remoteSnap && remoteSnap.profile ? mergeProfile(localP, remoteP, base && base.profile) : cloneJson(localP);
+    if (!sameVal(mergedP, localP)) localChanged = true;
+    if (!sameVal(mergedP, remoteP)) remoteChanged = true;
+    const outSnap = { app: "rapid-recall", version: 3, madeAt: Date.now(), decks: outDecks, profile: mergedP };
+    return {
+      decks: outDecks, profile: mergedP, removedIds,
+      base: makeSyncBase(outSnap),
+      stats: { decksAdded, decksUpdated, decksRemoved, cardsUpdated, localChanged, remoteChanged }
+    };
+  }
+  function localSnapshotFromMemory() {
+    return { app: "rapid-recall", version: 3, madeAt: Date.now(), device: syncDeviceId(), decks: realDecks().map(serialize), profile: cloneJson(P) };
+  }
+  function syncDeviceId() {
+    try {
+      let id = localStorage.getItem("rapidrecall.deviceId");
+      if (!id) { id = uid("dev_"); localStorage.setItem("rapidrecall.deviceId", id); }
+      return id;
+    } catch { return "dev_mem"; }
+  }
+
+  function backupText() { return JSON.stringify({ app: "rapid-recall", version: 3, made: new Date().toISOString(), madeAt: Date.now(), device: syncDeviceId(), decks: realDecks().map(serialize), profile: P }); }
   $("#bk-copy").addEventListener("click", async () => {
     const st = $("#bk-status"), text = backupText();
     try { await navigator.clipboard.writeText(text); P.lastBackup = Date.now(); saveProfile(); st.className = "status work"; st.textContent = `Copied (${Math.round(text.length / 1024)} KB). Paste it somewhere safe, like a note or an email to yourself.`; }
@@ -7090,26 +7855,31 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
   (function () {
     let armed = false, t = null; const b = $("#bk-restore");
     b.addEventListener("click", () => {
-      const ta = $("#bk-text"), st = $("#bk-status");
+      const ta = $("#bk-text"), st = $("#bk-status"), merge = $("#bk-merge") ? $("#bk-merge").checked : true;
       if (ta.classList.contains("hidden") || !ta.value.trim() || ta.value === backupText()) {
         ta.value = ""; ta.placeholder = "Paste your backup text here, then tap Restore from backup again."; ta.classList.remove("hidden"); ta.focus();
         st.className = "status work"; st.textContent = "Paste your backup in the box, then tap Restore again."; return;
       }
       let data; try { data = JSON.parse(ta.value); } catch { st.className = "status err"; st.textContent = "That isn't a Rapid Recall backup. Make sure you pasted all of it."; return; }
       if (!data || !Array.isArray(data.decks)) { st.className = "status err"; st.textContent = "That isn't a Rapid Recall backup."; return; }
-      if (!armed) { armed = true; b.classList.add("armed"); b.textContent = "Tap again: decks in the backup replace ones with the same ID"; t = setTimeout(() => { armed = false; b.classList.remove("armed"); b.textContent = "Restore from backup"; }, 4000); return; }
+      if (!armed) {
+        armed = true; b.classList.add("armed");
+        b.textContent = merge ? "Tap again: merge backup with this device" : "Tap again: decks in the backup replace ones with the same ID";
+        t = setTimeout(() => { armed = false; b.classList.remove("armed"); b.textContent = "Restore from backup"; }, 4000);
+        return;
+      }
       clearTimeout(t); armed = false; b.classList.remove("armed"); b.textContent = "Restore from backup";
-      let n = 0;
-      for (const d of data.decks) if (d && d.id && Array.isArray(d.cards)) { ingest(d.id, d); persist(decks.get(d.id)); n++; }
-      if (data.profile) { loadProfileData(data.profile); saveProfile(); }
+      const res = applyBackup(data, { merge });
       ta.value = ""; ta.classList.add("hidden");
-      st.className = "status work"; st.textContent = `Restored ${n} ${n === 1 ? "deck" : "decks"}${data.profile ? " and your progress" : ""}.`;
-      renderStats();
+      st.className = "status work";
+      st.textContent = merge
+        ? `Merged backup: ${plural(res.added, "new deck")}, ${plural(res.updated, "updated deck")}, ${plural(res.cardsUpdated, "updated card")}${data.profile ? " and profile" : ""}.`
+        : `Restored ${res.count} ${res.count === 1 ? "deck" : "decks"}${data.profile ? " and your progress" : ""}.`;
     });
   })();
 
   // Backup files: one .zip holding backup.json plus every picture and sound your cards use, so a deck moves whole
-  // between the online and offline copies. Media get new ids in the copy that loads them.
+  // between the online and offline copies. Media get content-addressed or reused ids when restored.
   async function mediaBlob(id) {
     const a = await getAssets();
     if (a === localAssets) return localAssets.blob(id);
@@ -7155,15 +7925,50 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     } catch (e) { st.className = "status err"; st.textContent = (e && e.message) || "Couldn't make the backup file."; }
     finally { btn.disabled = false; }
   }
-  function applyBackup(data) {
+  function applyBackup(data, { merge = true } = {}) {
+    if (merge) {
+      const m = mergeSyncData(localSnapshotFromMemory(), data, null);
+      for (const d of m.decks) { ingest(d.id, d); persist(decks.get(d.id)); }
+      if (data.profile) { loadProfileData(m.profile); saveProfile(); }
+      renderLibrary(); renderStats();
+      return { count: m.decks.length, added: m.stats.decksAdded, updated: m.stats.decksUpdated, cardsUpdated: m.stats.cardsUpdated };
+    }
     let n = 0;
     for (const d of data.decks) if (d && d.id && Array.isArray(d.cards)) { ingest(d.id, d); persist(decks.get(d.id)); n++; }
     if (data.profile) { loadProfileData(data.profile); saveProfile(); }
     renderLibrary(); renderStats();
-    return n;
+    return { count: n, added: n, updated: 0, cardsUpdated: 0 };
+  }
+  async function restoreZipMedia(zip, mediaObj, say) {
+    const map = {}, entries = Object.entries(mediaObj || {});
+    let missed = 0;
+    if (!zip || !entries.length) return { map, missed };
+    const a = await getAssets();
+    if (!a) return { map, missed: entries.length };
+    for (let i = 0; i < entries.length; i++) {
+      const [oldId, m] = entries[i];
+      say(`Restoring pictures and audio… ${i + 1} of ${entries.length}`);
+      try {
+        const f = zip.file(m.file); if (!f) { missed++; continue; }
+        const bytes = await f.async("uint8array"), type = m.type || "";
+        const blob = /^audio\//.test(type) ? await audioBlob(bytes, "x." + EXT_OF(type)) : new Blob([bytes], { type });
+        if (a === localAssets) {
+          const hashId = await blobHashId(blob);
+          const existing = await findLocalByHash(hashId);
+          if (existing) { map[oldId] = existing; continue; }
+          await localAssets.put(hashId, blob);
+          await rememberMediaHash(hashId, hashId, blob.type, blob.size);
+          map[oldId] = hashId;
+        } else {
+          map[oldId] = await saveAsset(a, blob);
+        }
+      } catch (e) { missed++; if (e && (e.code === "quota_exceeded" || e.code === "quota_or_state")) { missed += entries.length - i - 1; break; } }
+    }
+    return { map, missed };
   }
   async function loadBackupFile(file) {
-    const st = $("#bk-status"), btn = $("#bk-load"), say = t => { st.className = "status work"; st.textContent = t; };
+    const st = $("#bk-status"), btn = $("#bk-load"), merge = $("#bk-merge") ? $("#bk-merge").checked : true;
+    const say = t => { st.className = "status work"; st.textContent = t; };
     btn.disabled = true;
     try {
       let data, zip = null;
@@ -7176,47 +7981,1026 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
         data = JSON.parse(await bj.async("string"));
       }
       if (!data || data.app !== "rapid-recall" || !Array.isArray(data.decks)) throw new Error("That isn't a Rapid Recall backup.");
-      const map = {}, entries = Object.entries(data.media || {});
-      let missed = 0;
-      if (zip && entries.length) {
-        const a = await getAssets();
-        if (!a) missed = entries.length;
-        else for (let i = 0; i < entries.length; i++) {
-          const [oldId, m] = entries[i];
-          say(`Restoring pictures and audio… ${i + 1} of ${entries.length}`);
-          try {
-            const f = zip.file(m.file); if (!f) { missed++; continue; }
-            const bytes = await f.async("uint8array"), type = m.type || "";
-            const blob = /^audio\//.test(type) ? await audioBlob(bytes, "x." + EXT_OF(type)) : new Blob([bytes], { type });
-            map[oldId] = await saveAsset(a, blob);
-          } catch (e) { missed++; if (e && (e.code === "quota_exceeded" || e.code === "quota_or_state")) { missed += entries.length - i - 1; break; } }
-        }
+      const { map, missed } = await restoreZipMedia(zip, data.media, say);
+      if (Object.keys(data.media || {}).length) {
+        data.decks = data.decks.map(d => remapDeckAssets(d, id => map[id] || null, { strict: true }));
       }
-      if (entries.length) {
-        const fix = v => v && !/^data:/.test(v) ? (map[v] || null) : v;
-        const fixL = l => { const o = (l || []).map(v => map[v]).filter(Boolean); return o.length ? o : null; };
-        const fixS = h => h && String(h).replace(/asset:([\w-]+)/g, (m, id) => map[id] ? "asset:" + map[id] : m);
-        for (const d of data.decks) for (const c of d.cards || []) {
-          if (c.img) c.img = fix(c.img); if (c.aimg) c.aimg = fix(c.aimg);
-          if (c.snd) c.snd = fixL(c.snd); if (c.asnd) c.asnd = fixL(c.asnd);
-          if (c.vid) c.vid = fixL(c.vid); if (c.avid) c.avid = fixL(c.avid);
-          if (c.html) c.html = fixS(c.html); if (c.ahtml) c.ahtml = fixS(c.ahtml);
-          if (c.raw) c.raw = { q: fixS(c.raw.q), a: fixS(c.raw.a) };
-        }
-        for (const d of data.decks) {
-          for (const k of Object.keys(d.ankiCss || {})) d.ankiCss[k] = fixS(d.ankiCss[k]);
-          if (d.ankiMedia) for (const [k, v] of Object.entries(d.ankiMedia)) { if (map[v]) d.ankiMedia[k] = map[v]; else delete d.ankiMedia[k]; }
-        }
-      }
-      const n = applyBackup(data);
-      st.className = "status work"; st.textContent = `Restored ${n} ${n === 1 ? "deck" : "decks"}${data.profile ? " and your progress" : ""}.` + (missed ? ` ${missed} picture or sound file${missed === 1 ? "" : "s"} couldn't be restored.` : "");
-      toast(`Backup loaded: ${n} ${n === 1 ? "deck" : "decks"}`, "gold");
+      const res = applyBackup(data, { merge });
+      const missTxt = missed ? ` ${missed} picture or sound file${missed === 1 ? "" : "s"} couldn't be restored.` : "";
+      st.className = "status work";
+      st.textContent = (merge
+        ? `Merged backup: ${plural(res.added, "new deck")}, ${plural(res.updated, "updated deck")}, ${plural(res.cardsUpdated, "updated card")}${data.profile ? " and profile" : ""}.`
+        : `Restored ${res.count} ${res.count === 1 ? "deck" : "decks"}${data.profile ? " and your progress" : ""}.`) + missTxt;
+      toast(merge ? `Backup merged: ${plural(res.added + res.updated, "deck")}` : `Backup loaded: ${plural(res.count, "deck")}`, "gold");
     } catch (e) { st.className = "status err"; st.textContent = (e && e.message) || "Couldn't load that backup."; }
     finally { btn.disabled = false; $("#bk-file").value = ""; }
   }
   $("#bk-save").addEventListener("click", saveBackupFile);
   $("#bk-load").addEventListener("click", () => $("#bk-file").click());
   $("#bk-file").addEventListener("change", e => { const f = e.target.files[0]; if (f) loadBackupFile(f); });
+
+  // ---------- Cross-device sync: Google Drive, Folder / file, and WebDAV ----------
+  // Credentials (OAuth token, Client ID, WebDAV URL/username/password) live strictly in device-local storage,
+  // never inside P, backups, or synced snapshots.
+  const SYNC_CFG_KEY = "rapidrecall.sync.v1";
+  const SYNC_DIRTY_KEY = "rapidrecall.syncDirty";
+  const GDRIVE_TOKEN_KEY = "rapidrecall.gdriveToken.v1";
+  const GDRIVE_PENDING_KEY = "rapidrecall.oauthPending";
+  const GDRIVE_RESULT_KEY = "rapidrecall.oauthResult";
+  const GDRIVE_DEFAULT_CLIENT_ID = "";
+  const GDRIVE_NATIVE_REDIRECT = "https://doonoo.github.io/rapid-recall/oauth.html";
+  const GDRIVE_SCOPE = "https://www.googleapis.com/auth/drive.appdata";
+  const SYNC_FILENAME = "rapid-recall-sync.json";
+  const HASH_RE = /^m_[0-9a-f]{32}$/;
+
+  function defaultSyncCfg() {
+    return { kind: "off", auto: true, lastSync: 0, lastErr: "", gdriveClientId: "", webdav: { url: "", user: "", pass: "" }, manualMedia: true };
+  }
+  function loadSyncCfg() {
+    const d = defaultSyncCfg();
+    try {
+      const raw = localStorage.getItem(SYNC_CFG_KEY);
+      if (!raw) return d;
+      const p = JSON.parse(raw);
+      return { ...d, ...p, webdav: { ...d.webdav, ...(p.webdav || {}) } };
+    } catch { return d; }
+  }
+  const syncCfg = loadSyncCfg();
+  function saveSyncCfg() {
+    try { localStorage.setItem(SYNC_CFG_KEY, JSON.stringify(syncCfg)); } catch {}
+  }
+  function loadGdriveToken() {
+    try { const raw = localStorage.getItem(GDRIVE_TOKEN_KEY); return raw ? JSON.parse(raw) : null; } catch { return null; }
+  }
+  function saveGdriveToken(tok) {
+    try { if (tok) localStorage.setItem(GDRIVE_TOKEN_KEY, JSON.stringify(tok)); else localStorage.removeItem(GDRIVE_TOKEN_KEY); } catch {}
+  }
+  const gdriveClientId = () => (syncCfg.gdriveClientId || GDRIVE_DEFAULT_CLIENT_ID || "").trim();
+  function gdriveRedirectUri() {
+    if (NATIVE) return GDRIVE_NATIVE_REDIRECT;
+    if (!/^https?:$/.test(location.protocol)) return "";
+    const p = location.pathname;
+    const dir = p.endsWith("/") ? p : /\.html?$/i.test(p) ? p.replace(/[^/]*$/, "") : p + "/";
+    return location.origin + dir + "oauth.html";
+  }
+  const fsSupported = () => typeof window.showDirectoryPicker === "function" || typeof window.showOpenFilePicker === "function";
+  const isDrilling = () => !!S && $("#view-drill") && !$("#view-drill").classList.contains("hidden");
+  const autoSyncEnabled = () => syncCfg.auto && ["gdrive", "folder", "file", "webdav"].includes(syncCfg.kind);
+
+  function bytesToBase64(bytes) {
+    let bin = "";
+    const step = 0x8000;
+    for (let i = 0; i < bytes.length; i += step) bin += String.fromCharCode(...bytes.subarray(i, i + step));
+    return btoa(bin);
+  }
+  function base64ToBytes(b64) {
+    const bin = atob(b64), out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  async function blobToBase64(blob) {
+    return bytesToBase64(new Uint8Array(await blob.arrayBuffer()));
+  }
+  function utf8BasicAuth(user, pass) {
+    return "Basic " + bytesToBase64(new TextEncoder().encode(`${user || ""}:${pass || ""}`));
+  }
+  // Uniform HTTP helper: uses CapacitorHttp on Android (bypasses CORS for WebDAV) and fetch() on web.
+  async function syncHttp(url, opts = {}) {
+    const method = (opts.method || "GET").toUpperCase();
+    const headers = { ...(opts.headers || {}) };
+    const want = opts.responseType || "text";
+    const capHttp = NATIVE && window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.CapacitorHttp;
+    if (capHttp && opts.useNative !== false) {
+      const req = { url, method, headers, responseType: want === "blob" ? "blob" : "text" };
+      if (opts.body instanceof Blob) {
+        req.data = await blobToBase64(opts.body);
+        req.dataType = "file";
+        if (!Object.keys(headers).some(k => k.toLowerCase() === "content-type")) {
+          req.headers["Content-Type"] = opts.body.type || "application/octet-stream";
+        }
+      } else if (opts.body !== undefined && opts.body !== null) {
+        req.data = typeof opts.body === "string" ? opts.body : JSON.stringify(opts.body);
+      }
+      const res = await capHttp.request(req);
+      const rHeaders = res.headers || {};
+      const ct = Object.entries(rHeaders).find(([k]) => k.toLowerCase() === "content-type");
+      const contentType = ct ? ct[1] : (want === "blob" ? "application/octet-stream" : "text/plain");
+      return {
+        ok: res.status >= 200 && res.status < 300,
+        status: res.status,
+        headers: rHeaders,
+        async text() { return typeof res.data === "string" ? res.data : JSON.stringify(res.data ?? ""); },
+        async json() { return typeof res.data === "string" ? JSON.parse(res.data) : res.data; },
+        async blob() {
+          if (typeof res.data === "string") {
+            try { return new Blob([base64ToBytes(res.data.replace(/\s+/g, ""))], { type: contentType }); }
+            catch { return new Blob([res.data], { type: contentType }); }
+          }
+          return new Blob([JSON.stringify(res.data ?? "")], { type: "application/json" });
+        }
+      };
+    }
+    const fetchOpts = { method, headers };
+    if (opts.body !== undefined && opts.body !== null) fetchOpts.body = opts.body;
+    const res = await fetch(url, fetchOpts);
+    return {
+      ok: res.ok,
+      status: res.status,
+      headers: res.headers,
+      text: () => res.text(),
+      json: () => res.json(),
+      blob: () => res.blob()
+    };
+  }
+
+  function setSyncStatus(msg, cls = "work") {
+    const st = $("#sync-status");
+    if (st) { st.className = "status" + (cls ? " " + cls : ""); st.textContent = msg || ""; }
+  }
+  function fmtSyncAgo(ts) {
+    if (!ts) return "never";
+    const diff = Math.max(0, Date.now() - ts);
+    if (diff < 60000) return "just now";
+    if (diff < 3600000) return `${Math.floor(diff / 60000)}m ago`;
+    if (diff < DAY) return `${Math.floor(diff / 3600000)}h ago`;
+    return `${plural(Math.floor(diff / DAY), "day")} ago`;
+  }
+  function updateSyncPill(state = "") {
+    if (mode !== "local") return;
+    const p = $("#store-pill"); if (!p) return;
+    p.classList.add("sync-btn");
+    p.title = "Open sync settings";
+    if (state === "syncing") { setPill("Syncing…", ""); p.classList.add("sync-btn"); return; }
+    if (syncCfg.kind === "off" || syncCfg.kind === "manual") {
+      setPill(HAS_CLAUDE ? "Saved in this browser only" : "Saved on this device", HAS_CLAUDE ? "" : "ok");
+      p.classList.add("sync-btn");
+      return;
+    }
+    const label = syncCfg.kind === "gdrive" ? "Google Drive" : syncCfg.kind === "webdav" ? "WebDAV" : "Sync folder";
+    if (syncCfg.lastErr) setPill(`${label} · sync error`, "warn");
+    else if (syncCfg.lastSync) setPill(`${label} · ${fmtSyncAgo(syncCfg.lastSync)}`, "ok");
+    else setPill(`${label} · ready`, "");
+    p.classList.add("sync-btn");
+  }
+  let cachedFsHandle = null;
+  async function loadFsHandle() {
+    if (cachedFsHandle) return cachedFsHandle;
+    try { cachedFsHandle = await SyncDB.get("kv", "fsHandle") || null; } catch { cachedFsHandle = null; }
+    return cachedFsHandle;
+  }
+  async function saveFsHandle(rec) {
+    cachedFsHandle = rec || null;
+    try {
+      if (rec) await SyncDB.set("kv", "fsHandle", rec);
+      else await SyncDB.del("kv", "fsHandle");
+    } catch {}
+  }
+  async function fsEnsurePerm(handle, mode = "readwrite", prompt = false) {
+    if (!handle || typeof handle.queryPermission !== "function") return true;
+    try {
+      if ((await handle.queryPermission({ mode })) === "granted") return true;
+      if (prompt && typeof handle.requestPermission === "function") {
+        return (await handle.requestPermission({ mode })) === "granted";
+      }
+    } catch {}
+    return false;
+  }
+
+  // ---------- Provider 1: Folder / File (File System Access API + universal manual file) ----------
+  function makeFolderProvider(rec) {
+    const dir = rec.handle;
+    return {
+      baseKey: "base:folder:" + sha256Hex(rec.name || "dir").slice(0, 8),
+      async pull(opts) {
+        if (!(await fsEnsurePerm(dir, "readwrite", opts.interactive))) {
+          const e = new Error("Folder permission needed. Tap Sync now to allow access again."); e.code = "perm"; throw e;
+        }
+        let remote = null;
+        try {
+          const fh = await dir.getFileHandle(SYNC_FILENAME);
+          const text = await (await fh.getFile()).text();
+          remote = JSON.parse(text);
+        } catch (e) {
+          if (!e || (e.name !== "NotFoundError" && e.name !== "TypeMismatchError")) throw e;
+        }
+        const remoteMediaIds = new Map();
+        try {
+          const mDir = await dir.getDirectoryHandle("media");
+          for await (const [name, entry] of mDir.entries()) {
+            if (entry.kind !== "file") continue;
+            const m = name.match(/^(m_[0-9a-f]{32})\./);
+            if (m) remoteMediaIds.set(m[1], name);
+          }
+        } catch {}
+        return { remote, remoteMediaIds };
+      },
+      async getMedia(hashId, meta, remoteMediaIds) {
+        const mDir = await dir.getDirectoryHandle("media");
+        const name = (remoteMediaIds && remoteMediaIds.get(hashId)) || `${hashId}.${(meta && meta.ext) || "bin"}`;
+        return (await (await mDir.getFileHandle(name)).getFile());
+      },
+      async putMedia(hashId, blob, meta) {
+        const mDir = await dir.getDirectoryHandle("media", { create: true });
+        const ext = (meta && meta.ext) || EXT_OF(blob.type);
+        const fh = await mDir.getFileHandle(`${hashId}.${ext}`, { create: true });
+        const w = await fh.createWritable();
+        await w.write(blob); await w.close();
+      },
+      async push(snap) {
+        const fh = await dir.getFileHandle(SYNC_FILENAME, { create: true });
+        const w = await fh.createWritable();
+        await w.write(JSON.stringify(snap)); await w.close();
+      }
+    };
+  }
+  function makeSingleFileProvider(rec) {
+    const fh = rec.handle, isZip = /\.zip$/i.test(rec.name || "");
+    let remoteZip = null;
+    return {
+      baseKey: "base:file:" + sha256Hex(rec.name || "file").slice(0, 8),
+      inlineZip: isZip,
+      async pull(opts) {
+        if (!(await fsEnsurePerm(fh, "readwrite", opts.interactive))) {
+          const e = new Error("File permission needed. Tap Sync now to allow access again."); e.code = "perm"; throw e;
+        }
+        const file = await fh.getFile();
+        if (!file.size) return { remote: null, remoteMediaIds: new Map() };
+        if (isZip) {
+          await loadLib(LIBS.jszip, () => window.JSZip);
+          remoteZip = await JSZip.loadAsync(file);
+          const jf = remoteZip.file("backup.json") || remoteZip.file(SYNC_FILENAME);
+          if (!jf) return { remote: null, remoteMediaIds: new Map() };
+          const remote = JSON.parse(await jf.async("string"));
+          const mediaEntries = Object.entries(remote.media || {});
+          if (mediaEntries.some(([k]) => !HASH_RE.test(k))) {
+            const { map } = await restoreZipMedia(remoteZip, remote.media, () => {});
+            if (Array.isArray(remote.decks)) remote.decks = remote.decks.map(d => remapDeckAssets(d, id => map[id] || id));
+            return { remote, remoteMediaIds: new Map() };
+          }
+          const remoteMediaIds = new Map();
+          for (const [k, m] of mediaEntries) if (HASH_RE.test(k) && m && m.file) remoteMediaIds.set(k, m.file);
+          return { remote, remoteMediaIds };
+        }
+        const text = await file.text();
+        if (!text.trim()) return { remote: null, remoteMediaIds: new Map() };
+        return { remote: JSON.parse(text), remoteMediaIds: new Map() };
+      },
+      async getMedia(hashId, meta, remoteMediaIds) {
+        if (!remoteZip) return null;
+        const path = remoteMediaIds && remoteMediaIds.get(hashId);
+        const f = path ? remoteZip.file(path) : null;
+        if (!f) return null;
+        const bytes = await f.async("uint8array");
+        const type = (meta && meta.type) || "";
+        return /^audio\//.test(type) ? audioBlob(bytes, "x." + EXT_OF(type)) : new Blob([bytes], { type });
+      },
+      async putMedia() {},
+      async push(snap, mediaBlobs) {
+        const w = await fh.createWritable();
+        if (isZip) {
+          await loadLib(LIBS.jszip, () => window.JSZip);
+          const zip = new JSZip(), media = {};
+          for (const [hashId, info] of mediaBlobs) {
+            const path = `media/${hashId}.${info.ext}`;
+            zip.file(path, info.blob);
+            media[hashId] = { file: path, type: info.type };
+          }
+          snap.media = media;
+          zip.file("backup.json", JSON.stringify(snap));
+          const blob = await zip.generateAsync({ type: "blob" });
+          await w.write(blob); await w.close();
+        } else {
+          await w.write(JSON.stringify(snap)); await w.close();
+        }
+      }
+    };
+  }
+  async function pickSyncFolder() {
+    if (typeof window.showDirectoryPicker !== "function") {
+      setSyncStatus("This browser can't keep folder access. Use Merge / Save sync file below instead.", "err"); return;
+    }
+    try {
+      const handle = await window.showDirectoryPicker({ mode: "readwrite" });
+      await saveFsHandle({ kind: "dir", handle, name: handle.name || "sync folder" });
+      syncCfg.kind = "folder"; syncCfg.lastErr = ""; saveSyncCfg();
+      renderSyncPanel();
+      await runSync({ manual: true, interactive: true });
+    } catch (e) {
+      if (!e || e.name !== "AbortError") setSyncStatus((e && e.message) || "Couldn't open that folder.", "err");
+    }
+  }
+  async function pickSyncFile() {
+    if (typeof window.showOpenFilePicker !== "function" && typeof window.showSaveFilePicker !== "function") {
+      setSyncStatus("This browser can't keep file access. Use Merge / Save sync file below instead.", "err"); return;
+    }
+    try {
+      let handle;
+      if (typeof window.showOpenFilePicker === "function") {
+        try {
+          [handle] = await window.showOpenFilePicker({ types: [{ description: "Rapid Recall sync file", accept: { "application/json": [".json"], "application/zip": [".zip"] } }] });
+        } catch (e) {
+          if (e && e.name === "AbortError" && typeof window.showSaveFilePicker === "function") return;
+          throw e;
+        }
+      } else {
+        handle = await window.showSaveFilePicker({ suggestedName: SYNC_FILENAME, types: [{ description: "Rapid Recall sync file", accept: { "application/json": [".json"], "application/zip": [".zip"] } }] });
+      }
+      await saveFsHandle({ kind: "file", handle, name: handle.name || SYNC_FILENAME });
+      syncCfg.kind = "file"; syncCfg.lastErr = ""; saveSyncCfg();
+      renderSyncPanel();
+      await runSync({ manual: true, interactive: true });
+    } catch (e) {
+      if (!e || e.name !== "AbortError") setSyncStatus((e && e.message) || "Couldn't open that file.", "err");
+    }
+  }
+  async function manualSyncWithFile(file) {
+    const btn = $("#sync-manual-load"), say = t => setSyncStatus(t, "work");
+    if (btn) btn.disabled = true;
+    try {
+      let data, zip = null;
+      if (/\.json$/i.test(file.name)) {
+        try { data = JSON.parse(await file.text()); } catch { throw new Error("That isn't a valid Rapid Recall sync file."); }
+      } else {
+        say("Opening sync file…");
+        await loadLib(LIBS.jszip, () => window.JSZip);
+        try { zip = await JSZip.loadAsync(file); } catch { throw new Error("That zip isn't a Rapid Recall sync file."); }
+        const jf = zip.file("backup.json") || zip.file(SYNC_FILENAME);
+        if (!jf) throw new Error("That zip isn't a Rapid Recall sync file.");
+        data = JSON.parse(await jf.async("string"));
+      }
+      if (!data || data.app !== "rapid-recall" || !Array.isArray(data.decks)) throw new Error("That isn't a Rapid Recall sync file.");
+      const { map, missed } = await restoreZipMedia(zip, data.media, say);
+      if (Object.keys(data.media || {}).length) {
+        data.decks = data.decks.map(d => remapDeckAssets(d, id => map[id] || null, { strict: true }));
+      }
+      const base = await SyncDB.get("kv", "base:manual").catch(() => null);
+      const localSnap = localSnapshotFromMemory();
+      const merged = mergeSyncData(localSnap, data, base);
+      syncQuiet = true;
+      try {
+        for (const id of merged.removedIds) await removeDeck(id);
+        for (const d of merged.decks) { ingest(d.id, d); persist(decks.get(d.id)); }
+        loadProfileData(merged.profile); saveProfile();
+        await flush(); await writeProfile();
+      } finally { syncQuiet = false; }
+      try { await SyncDB.set("kv", "base:manual", merged.base); } catch {}
+      syncCfg.kind = "manual"; syncCfg.lastSync = Date.now(); syncCfg.lastErr = ""; saveSyncCfg();
+      renderLibrary(); renderStats();
+      const missTxt = missed ? ` ${missed} media file${missed === 1 ? "" : "s"} couldn't be restored.` : "";
+      setSyncStatus(`Merged ${plural(merged.stats.decksAdded, "new deck")}, ${plural(merged.stats.decksUpdated, "updated deck")}, ${plural(merged.stats.decksRemoved, "removed deck")}, ${plural(merged.stats.cardsUpdated, "updated card")}.${missTxt} Now tap Save sync file to send it back to your other devices.`, "ok");
+      toast("Sync file merged", "gold");
+    } catch (e) { setSyncStatus((e && e.message) || "Couldn't merge that sync file.", "err"); }
+    finally { if (btn) btn.disabled = false; if ($("#sync-manual-in")) $("#sync-manual-in").value = ""; }
+  }
+  async function saveManualSyncFile() {
+    const btn = $("#sync-manual-save"), say = t => setSyncStatus(t, "work");
+    const includeMedia = $("#sync-manual-media") ? $("#sync-manual-media").checked : syncCfg.manualMedia;
+    syncCfg.manualMedia = includeMedia; saveSyncCfg();
+    if (btn) btn.disabled = true;
+    try {
+      if (dirty.size) await flush();
+      if (profTimer) await writeProfile();
+      let out, name;
+      if (includeMedia) {
+        say("Packing sync file with pictures and audio…");
+        await loadLib(LIBS.jszip, () => window.JSZip);
+        const zip = new JSZip(), media = {}, ids = [...usedAssetIds()];
+        for (let i = 0; i < ids.length; i++) {
+          say(`Packing media… ${i + 1} of ${ids.length}`);
+          try {
+            const b = await mediaBlob(ids[i]); if (!b) continue;
+            const hashId = await blobHashId(b), ext = EXT_OF(b.type);
+            if (!media[hashId]) { const f = `media/${hashId}.${ext}`; zip.file(f, b); media[hashId] = { file: f, type: b.type }; }
+            await rememberMediaHash(ids[i], hashId, b.type, b.size);
+          } catch {}
+        }
+        const snap = await buildContentAddressedSnapshot();
+        snap.data.media = media;
+        zip.file("backup.json", JSON.stringify(snap.data));
+        out = await zip.generateAsync({ type: "blob" });
+        name = "rapid-recall-sync.zip";
+      } else {
+        out = new Blob([JSON.stringify(localSnapshotFromMemory())], { type: "application/json" });
+        name = SYNC_FILENAME;
+      }
+      await saveOut(name, out, say, "Downloads aren't available here. Use Backup → Copy backup instead.");
+      const base = makeSyncBase(localSnapshotFromMemory());
+      try { await SyncDB.set("kv", "base:manual", base); } catch {}
+      syncCfg.kind = "manual"; syncCfg.lastSync = Date.now(); syncCfg.lastErr = ""; saveSyncCfg();
+      try { localStorage.removeItem(SYNC_DIRTY_KEY); } catch {}
+      setSyncStatus(`Saved ${name} (${fmtBytes(out.size)}). Put it in your synced folder (Drive, Dropbox, OneDrive, Syncthing, etc.).`, "ok");
+      renderStats();
+    } catch (e) { setSyncStatus((e && e.message) || "Couldn't save the sync file.", "err"); }
+    finally { if (btn) btn.disabled = false; }
+  }
+
+  // ---------- Provider 2: WebDAV ----------
+  function makeWebdavProvider() {
+    let base = (syncCfg.webdav.url || "").trim();
+    if (!base) throw new Error("Enter your WebDAV folder URL first.");
+    if (!/^https?:\/\//i.test(base)) throw new Error("WebDAV URL must start with https:// or http://.");
+    if (!base.endsWith("/")) base += "/";
+    const headers = {};
+    if (syncCfg.webdav.user || syncCfg.webdav.pass) headers.Authorization = utf8BasicAuth(syncCfg.webdav.user, syncCfg.webdav.pass);
+    const idTag = sha256Hex(base).slice(0, 8);
+    const cacheKey = "wdMedia:" + idTag;
+    let mediaDirReady = false;
+    const wdErr = (e, status) => {
+      if (status === 401 || status === 403) return new Error("WebDAV login failed (401/403). Check username and password or app password.");
+      if (!NATIVE && e && e.name === "TypeError") return new Error("Browser blocked the WebDAV request (CORS or network error). Enable CORS on your server for this origin, or use the Android app / Folder sync.");
+      return e || new Error(`WebDAV request failed (${status}).`);
+    };
+    return {
+      baseKey: "base:webdav:" + idTag,
+      async pull() {
+        let res;
+        try { res = await syncHttp(base + SYNC_FILENAME, { method: "GET", headers, responseType: "text" }); }
+        catch (e) { throw wdErr(e); }
+        if (res.status === 404) {
+          const cached = await SyncDB.get("kv", cacheKey).catch(() => null);
+          return { remote: null, remoteMediaIds: new Map(Object.entries(cached || {})) };
+        }
+        if (!res.ok) throw wdErr(new Error(`WebDAV GET failed (${res.status}).`), res.status);
+        const text = await res.text();
+        const remote = text.trim() ? JSON.parse(text) : null;
+        const remoteMediaIds = new Map();
+        const cached = await SyncDB.get("kv", cacheKey).catch(() => null);
+        if (cached) for (const [k, v] of Object.entries(cached)) remoteMediaIds.set(k, v);
+        if (remote && remote.mediaIndex) {
+          for (const [k, m] of Object.entries(remote.mediaIndex)) remoteMediaIds.set(k, `${k}.${(m && m.ext) || "bin"}`);
+        }
+        return { remote, remoteMediaIds };
+      },
+      async getMedia(hashId, meta, remoteMediaIds) {
+        const fname = (remoteMediaIds && remoteMediaIds.get(hashId)) || `${hashId}.${(meta && meta.ext) || "bin"}`;
+        const res = await syncHttp(base + "media/" + encodeURIComponent(fname), { method: "GET", headers, responseType: "blob" });
+        if (!res.ok) return null;
+        return res.blob();
+      },
+      async putMedia(hashId, blob, meta) {
+        if (!mediaDirReady) {
+          mediaDirReady = true;
+          try { await syncHttp(base + "media/", { method: "MKCOL", headers, responseType: "text" }); } catch {}
+        }
+        const ext = (meta && meta.ext) || EXT_OF(blob.type);
+        const fname = `${hashId}.${ext}`;
+        const res = await syncHttp(base + "media/" + encodeURIComponent(fname), {
+          method: "PUT",
+          headers: { ...headers, "Content-Type": blob.type || "application/octet-stream" },
+          body: blob,
+          responseType: "text"
+        });
+        if (!res.ok) throw wdErr(new Error(`WebDAV media upload failed (${res.status}).`), res.status);
+        try {
+          const prev = (await SyncDB.get("kv", cacheKey)) || {};
+          prev[hashId] = fname;
+          await SyncDB.set("kv", cacheKey, prev);
+        } catch {}
+      },
+      async push(snap) {
+        let res;
+        try {
+          res = await syncHttp(base + SYNC_FILENAME, {
+            method: "PUT",
+            headers: { ...headers, "Content-Type": "application/json" },
+            body: JSON.stringify(snap),
+            responseType: "text"
+          });
+        } catch (e) { throw wdErr(e); }
+        if (!res.ok) throw wdErr(new Error(`WebDAV save failed (${res.status}).`), res.status);
+      }
+    };
+  }
+
+  // ---------- Provider 3: Google Drive (drive.appdata, pure client-side OAuth) ----------
+  let oauthWaiter = null;
+  function handleOauthParams(params) {
+    if (!params || typeof params !== "object") return false;
+    let pending = null;
+    try { const raw = localStorage.getItem(GDRIVE_PENDING_KEY); if (raw) pending = JSON.parse(raw); } catch {}
+    if (!pending && !oauthWaiter) return false;
+    if (pending && params.state !== pending.state) {
+      if (oauthWaiter) { const w = oauthWaiter; oauthWaiter = null; w.rej(new Error("Sign-in state didn't match. Please try connecting again.")); }
+      return false;
+    }
+    try { localStorage.removeItem(GDRIVE_PENDING_KEY); localStorage.removeItem(GDRIVE_RESULT_KEY); } catch {}
+    if (params.error) {
+      const err = new Error(params.error === "access_denied" ? "Google Drive access was cancelled." : (params.error_description || params.error));
+      if (oauthWaiter) { const w = oauthWaiter; oauthWaiter = null; w.rej(err); }
+      return true;
+    }
+    if (!params.access_token) return false;
+    const expiresIn = Math.max(60, Number(params.expires_in) || 3500);
+    const prev = loadGdriveToken();
+    const tok = { accessToken: params.access_token, expiresAt: Date.now() + (expiresIn - 60) * 1000, email: (prev && prev.email) || "" };
+    saveGdriveToken(tok);
+    if (oauthWaiter) { const w = oauthWaiter; oauthWaiter = null; w.res(tok); }
+    fetchGdriveEmail(tok.accessToken).catch(() => {});
+    return true;
+  }
+  async function fetchGdriveEmail(token) {
+    const res = await fetch("https://www.googleapis.com/drive/v3/about?fields=user(emailAddress,displayName)", {
+      headers: { Authorization: "Bearer " + token }
+    });
+    if (!res.ok) return;
+    const data = await res.json();
+    const email = data && data.user && data.user.emailAddress;
+    if (email) {
+      const cur = loadGdriveToken();
+      if (cur && cur.accessToken === token) { cur.email = email; saveGdriveToken(cur); renderSyncPanel(); }
+    }
+  }
+  function gdriveAuth({ interactive = true, silent = false } = {}) {
+    const cid = gdriveClientId();
+    if (!cid) return Promise.reject(new Error("Paste your Google OAuth Client ID first (see the 4-step guide below)."));
+    const redirect = gdriveRedirectUri();
+    if (!redirect) return Promise.reject(new Error("Google Drive sign-in needs https:// (GitHub Pages) or the Android app. On a local offline HTML file, use Folder / file sync instead."));
+    const state = (NATIVE ? "rr-native-" : "rr-web-") + uid("s");
+    try { localStorage.setItem(GDRIVE_PENDING_KEY, JSON.stringify({ state, ts: Date.now() })); } catch {}
+    const prev = loadGdriveToken();
+    const qs = new URLSearchParams({
+      client_id: cid, redirect_uri: redirect, response_type: "token",
+      scope: GDRIVE_SCOPE, include_granted_scopes: "true", state
+    });
+    if (prev && prev.email) qs.set("login_hint", prev.email);
+    if (silent) qs.set("prompt", "none");
+    const url = "https://accounts.google.com/o/oauth2/v2/auth?" + qs.toString();
+
+    return new Promise((res, rej) => {
+      const timer = setTimeout(() => {
+        if (oauthWaiter) { oauthWaiter = null; rej(new Error("Google sign-in timed out. Please try again.")); }
+      }, 300000);
+      oauthWaiter = {
+        res: tok => { clearTimeout(timer); res(tok); },
+        rej: err => { clearTimeout(timer); rej(err); }
+      };
+      if (NATIVE) {
+        const Browser = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Browser;
+        if (!Browser || typeof Browser.open !== "function") {
+          oauthWaiter = null; clearTimeout(timer);
+          rej(new Error("In-app browser isn't available in this build.")); return;
+        }
+        Browser.open({ url }).catch(e => {
+          if (oauthWaiter) { oauthWaiter = null; clearTimeout(timer); rej(e || new Error("Couldn't open Google sign-in.")); }
+        });
+        return;
+      }
+      if (!interactive) {
+        oauthWaiter = null; clearTimeout(timer);
+        rej(new Error("Google Drive session expired. Tap Reconnect Google Drive.")); return;
+      }
+      const win = window.open(url, "rr-gdrive-oauth", "popup,width=500,height=640");
+      if (!win) {
+        // Popup blocked: fall back to same-tab redirect; initSync() picks up the result on return.
+        clearTimeout(timer);
+        oauthWaiter = null;
+        try { location.href = url; } catch {}
+      }
+    });
+  }
+  async function gdriveEnsureToken(interactive = false) {
+    const tok = loadGdriveToken();
+    if (tok && tok.accessToken && tok.expiresAt > Date.now()) return tok.accessToken;
+    const fresh = await gdriveAuth({ interactive, silent: false });
+    return fresh.accessToken;
+  }
+  async function gdriveDisconnect() {
+    const tok = loadGdriveToken();
+    if (tok && tok.accessToken) {
+      try { fetch("https://oauth2.googleapis.com/revoke?token=" + encodeURIComponent(tok.accessToken), { method: "POST" }).catch(() => {}); } catch {}
+    }
+    saveGdriveToken(null);
+    syncCfg.kind = "off"; syncCfg.lastErr = ""; saveSyncCfg();
+    updateSyncPill(); renderSyncPanel();
+    setSyncStatus("Disconnected Google Drive. Your local decks are untouched.", "ok");
+  }
+  async function gdriveListAppData(token) {
+    const all = [];
+    let pageToken = "";
+    do {
+      const u = new URL("https://www.googleapis.com/drive/v3/files");
+      u.searchParams.set("spaces", "appDataFolder");
+      u.searchParams.set("fields", "nextPageToken,files(id,name,modifiedTime,size)");
+      u.searchParams.set("pageSize", "1000");
+      if (pageToken) u.searchParams.set("pageToken", pageToken);
+      const res = await fetch(u.toString(), { headers: { Authorization: "Bearer " + token } });
+      if (res.status === 401) { saveGdriveToken(null); const e = new Error("Google Drive sign-in expired. Tap Connect Google Drive."); e.code = "auth"; throw e; }
+      if (!res.ok) throw new Error(`Google Drive list failed (${res.status}).`);
+      const data = await res.json();
+      for (const f of data.files || []) all.push(f);
+      pageToken = data.nextPageToken || "";
+    } while (pageToken);
+    return all;
+  }
+  async function gdriveMultipartUpload(token, meta, blob) {
+    const boundary = "rr_" + uid("b");
+    const body = new Blob([
+      `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n`,
+      `--${boundary}\r\nContent-Type: ${blob.type || "application/octet-stream"}\r\n\r\n`,
+      blob,
+      `\r\n--${boundary}--`
+    ]);
+    const res = await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + token, "Content-Type": `multipart/related; boundary=${boundary}` },
+      body
+    });
+    if (res.status === 401) { saveGdriveToken(null); const e = new Error("Google Drive sign-in expired. Tap Connect Google Drive."); e.code = "auth"; throw e; }
+    if (!res.ok) throw new Error(`Google Drive upload failed (${res.status}).`);
+    return res.json();
+  }
+  function makeGdriveProvider() {
+    let token = "", syncFileId = "", dupIds = [];
+    return {
+      baseKey: "base:gdrive",
+      async pull(opts) {
+        token = await gdriveEnsureToken(opts.interactive);
+        const files = await gdriveListAppData(token);
+        const syncFiles = files.filter(f => f.name === SYNC_FILENAME).sort((a, b) => Date.parse(b.modifiedTime || 0) - Date.parse(a.modifiedTime || 0));
+        syncFileId = syncFiles[0] ? syncFiles[0].id : "";
+        dupIds = syncFiles.slice(1).map(f => f.id);
+        const remoteMediaIds = new Map();
+        for (const f of files) {
+          const m = String(f.name || "").match(/^media_(m_[0-9a-f]{32})\./);
+          if (m) remoteMediaIds.set(m[1], f.id);
+        }
+        let remote = null;
+        if (syncFileId) {
+          const res = await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(syncFileId)}?alt=media`, {
+            headers: { Authorization: "Bearer " + token }
+          });
+          if (res.status === 401) { saveGdriveToken(null); const e = new Error("Google Drive sign-in expired. Tap Connect Google Drive."); e.code = "auth"; throw e; }
+          if (!res.ok) throw new Error(`Google Drive download failed (${res.status}).`);
+          const text = await res.text();
+          if (text.trim()) remote = JSON.parse(text);
+        }
+        return { remote, remoteMediaIds };
+      },
+      async getMedia(hashId, meta, remoteMediaIds) {
+        const fid = remoteMediaIds && remoteMediaIds.get(hashId);
+        if (!fid) return null;
+        const res = await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fid)}?alt=media`, {
+          headers: { Authorization: "Bearer " + token }
+        });
+        if (!res.ok) return null;
+        return res.blob();
+      },
+      async putMedia(hashId, blob, meta) {
+        const ext = (meta && meta.ext) || EXT_OF(blob.type);
+        await gdriveMultipartUpload(token, { name: `media_${hashId}.${ext}`, parents: ["appDataFolder"] }, blob);
+      },
+      async push(snap) {
+        const blob = new Blob([JSON.stringify(snap)], { type: "application/json" });
+        if (syncFileId) {
+          const res = await fetch(`https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(syncFileId)}?uploadType=media`, {
+            method: "PATCH",
+            headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+            body: blob
+          });
+          if (res.status === 401) { saveGdriveToken(null); const e = new Error("Google Drive sign-in expired. Tap Connect Google Drive."); e.code = "auth"; throw e; }
+          if (!res.ok) throw new Error(`Google Drive save failed (${res.status}).`);
+        } else {
+          const created = await gdriveMultipartUpload(token, { name: SYNC_FILENAME, parents: ["appDataFolder"] }, blob);
+          syncFileId = created.id || "";
+        }
+        for (const id of dupIds) {
+          try { await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(id)}`, { method: "DELETE", headers: { Authorization: "Bearer " + token } }); } catch {}
+        }
+        dupIds = [];
+      }
+    };
+  }
+
+  // ---------- Content-addressed snapshot helper ----------
+  async function buildContentAddressedSnapshot() {
+    const snap = localSnapshotFromMemory();
+    const assetIds = [...collectDeckAssetIds(snap.decks)];
+    const map = {}, mediaIndex = {}, mediaBlobs = new Map();
+    for (const id of assetIds) {
+      if (HASH_RE.test(id)) {
+        const b = await mediaBlob(id).catch(() => null);
+        if (b) {
+          const ext = EXT_OF(b.type);
+          mediaIndex[id] = { type: b.type || "application/octet-stream", size: b.size, ext };
+          mediaBlobs.set(id, { blob: b, type: b.type || "application/octet-stream", ext });
+        }
+        map[id] = id;
+        continue;
+      }
+      try {
+        const rec = await getLocalMediaHash(id);
+        if (!rec) continue;
+        map[id] = rec.hashId;
+        const ext = EXT_OF(rec.type);
+        if (!mediaIndex[rec.hashId]) {
+          mediaIndex[rec.hashId] = { type: rec.type, size: rec.size, ext };
+          const b = await mediaBlob(id).catch(() => null);
+          if (b) mediaBlobs.set(rec.hashId, { blob: b, type: rec.type, ext });
+        }
+      } catch {}
+    }
+    snap.decks = snap.decks.map(d => remapDeckAssets(d, id => map[id] || id));
+    snap.mediaIndex = mediaIndex;
+    return { data: snap, mediaIndex, mediaBlobs };
+  }
+
+  // ---------- Sync orchestrator ----------
+  let syncing = false, syncPending = false, syncTimer = null, syncPromise = null;
+  function syncSoon(ms = 30000) {
+    if (typeof syncCfg === "undefined" || !autoSyncEnabled() || syncQuiet) return;
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(() => { runSync({ manual: false, interactive: false }); }, ms);
+  }
+  async function getActiveProvider() {
+    if (syncCfg.kind === "gdrive") return makeGdriveProvider();
+    if (syncCfg.kind === "webdav") return makeWebdavProvider();
+    if (syncCfg.kind === "folder" || syncCfg.kind === "file") {
+      const rec = await loadFsHandle();
+      if (!rec || !rec.handle) throw new Error("Choose a sync folder or file first.");
+      return rec.kind === "file" ? makeSingleFileProvider(rec) : makeFolderProvider(rec);
+    }
+    return null;
+  }
+  function runSync({ manual = false, interactive = false } = {}) {
+    if (syncing) { syncPending = true; return syncPromise; }
+    syncPromise = doRunSync({ manual, interactive }).finally(() => {
+      syncing = false;
+      const again = syncPending; syncPending = false;
+      if (again && !isDrilling()) syncSoon(800);
+    });
+    return syncPromise;
+  }
+  async function doRunSync({ manual = false, interactive = false }) {
+    if (syncCfg.kind === "off" || syncCfg.kind === "manual") return;
+    if (!manual && isDrilling()) { syncPending = true; return; }
+    if (mode === "memory") { if (manual) setSyncStatus("Device storage isn't available here, so sync can't save changes.", "err"); return; }
+    syncing = true;
+    const btn = $("#sync-now"); if (btn) btn.disabled = true;
+    updateSyncPill("syncing");
+    if (manual) setSyncStatus("Syncing…", "work");
+    const editsAtStart = syncEdits;
+    try {
+      if (dirty.size) await flush();
+      if (profTimer) await writeProfile();
+      const provider = await getActiveProvider();
+      if (!provider) return;
+      const { remote, remoteMediaIds } = await provider.pull({ interactive });
+      let mediaDownloaded = 0, mediaUploaded = 0;
+
+      // Download missing remote content-addressed media and remap remote decks to local IDs BEFORE merging
+      // so identical assets match cleanly during 3-way merge.
+      if (remote && Array.isArray(remote.decks)) {
+        const remapped = {};
+        const rIds = [...collectDeckAssetIds(remote.decks)];
+        const mIdx = remote.mediaIndex || {};
+        for (const id of rIds) {
+          if (!HASH_RE.test(id)) continue;
+          const existing = await findLocalByHash(id);
+          if (existing) { remapped[id] = existing; continue; }
+          if (localKind !== "idb") continue;
+          try {
+            if (manual) setSyncStatus(`Downloading media… ${mediaDownloaded + 1}`, "work");
+            const b = await provider.getMedia(id, mIdx[id], remoteMediaIds);
+            if (!b) continue;
+            await localAssets.put(id, b);
+            await rememberMediaHash(id, id, b.type || (mIdx[id] && mIdx[id].type), b.size);
+            remapped[id] = id;
+            mediaDownloaded++;
+          } catch {}
+        }
+        if (Object.keys(remapped).length) {
+          remote.decks = remote.decks.map(d => remapDeckAssets(d, id => remapped[id] || id));
+        }
+      }
+
+      const base = await SyncDB.get("kv", provider.baseKey).catch(() => null);
+      const localSnap = localSnapshotFromMemory();
+      const merged = remote
+        ? mergeSyncData(localSnap, remote, base)
+        : { decks: localSnap.decks, profile: localSnap.profile, removedIds: [], base: makeSyncBase(localSnap), stats: { decksAdded: 0, decksUpdated: 0, decksRemoved: 0, cardsUpdated: 0, localChanged: false, remoteChanged: true } };
+
+      if (merged.stats.localChanged) {
+        syncQuiet = true;
+        try {
+          for (const id of merged.removedIds) await removeDeck(id);
+          for (const d of merged.decks) { ingest(d.id, d); persist(decks.get(d.id)); }
+          loadProfileData(merged.profile); saveProfile();
+          await flush(); await writeProfile();
+        } finally { syncQuiet = false; }
+        renderLibrary();
+      }
+
+      const shouldPush = !remote || merged.stats.remoteChanged;
+      let outPack = null;
+      if (shouldPush) {
+        outPack = await buildContentAddressedSnapshot();
+        if (!provider.inlineZip && localKind === "idb") {
+          for (const [hashId, info] of outPack.mediaBlobs) {
+            if (remoteMediaIds && remoteMediaIds.has(hashId)) continue;
+            try {
+              if (manual) setSyncStatus(`Uploading media… ${mediaUploaded + 1}`, "work");
+              await provider.putMedia(hashId, info.blob, info);
+              mediaUploaded++;
+            } catch {}
+          }
+        }
+        if (provider.inlineZip) {
+          await provider.push(outPack.data, outPack.mediaBlobs);
+        } else if (!remote || merged.stats.remoteChanged || mediaUploaded > 0) {
+          await provider.push(outPack.data);
+        }
+      }
+
+      try { await SyncDB.set("kv", provider.baseKey, merged.base); } catch {}
+      syncCfg.lastSync = Date.now(); syncCfg.lastErr = ""; saveSyncCfg();
+      if (syncEdits === editsAtStart) { try { localStorage.removeItem(SYNC_DIRTY_KEY); } catch {} }
+      const parts = [];
+      if (merged.stats.decksAdded) parts.push(`${plural(merged.stats.decksAdded, "new deck")}`);
+      if (merged.stats.decksUpdated) parts.push(`${plural(merged.stats.decksUpdated, "updated deck")}`);
+      if (merged.stats.decksRemoved) parts.push(`${plural(merged.stats.decksRemoved, "removed deck")}`);
+      if (mediaDownloaded) parts.push(`${mediaDownloaded} media ↓`);
+      if (mediaUploaded) parts.push(`${mediaUploaded} media ↑`);
+      const msg = parts.length ? `Synced (${parts.join(", ")}).` : (shouldPush ? "Synced — up to date." : "Already up to date.");
+      setSyncStatus(msg, "ok");
+      if (manual) toast(parts.length ? `Synced: ${parts.join(", ")}` : "Synced", "gold");
+      renderBackupNudge(realDecks().length);
+      if ($("#view-stats") && !$("#view-stats").classList.contains("hidden")) renderSyncPanel();
+    } catch (e) {
+      const msg = (e && e.message) || "Sync failed.";
+      syncCfg.lastErr = msg; saveSyncCfg();
+      setSyncStatus(msg, "err");
+      if (manual) toast(msg);
+    } finally {
+      updateSyncPill();
+      if (btn) btn.disabled = !["gdrive", "folder", "file", "webdav"].includes(syncCfg.kind);
+    }
+  }
+
+  // ---------- Sync panel UI ----------
+  function renderSyncPanel() {
+    const panel = $("#sync-panel"); if (!panel) return;
+    const uiKind = ["folder", "file", "manual"].includes(syncCfg.kind) ? "folder" : syncCfg.kind;
+    $("#sync-kind").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.kind === uiKind)));
+    $("#sync-gdrive").classList.toggle("hidden", uiKind !== "gdrive");
+    $("#sync-folder").classList.toggle("hidden", uiKind !== "folder");
+    $("#sync-webdav").classList.toggle("hidden", uiKind !== "webdav");
+    $("#sync-auto").checked = !!syncCfg.auto;
+    $("#sync-manual-media").checked = syncCfg.manualMedia !== false;
+    $("#sync-last").textContent = syncCfg.lastSync
+      ? `Last sync: ${fmtSyncAgo(syncCfg.lastSync)} (${new Date(syncCfg.lastSync).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}).`
+      : "Last sync: never.";
+    $("#sync-now").disabled = !["gdrive", "folder", "file", "webdav"].includes(syncCfg.kind) || syncing;
+
+    // Google Drive box.
+    const cidIn = $("#sync-gdrive-cid");
+    if (document.activeElement !== cidIn) cidIn.value = syncCfg.gdriveClientId || "";
+    const redir = gdriveRedirectUri();
+    $("#sync-gdrive-redirect").value = redir || "Unavailable on file:// (use Folder / file sync)";
+    $("#sync-gdrive-copy").disabled = !redir;
+    const tok = loadGdriveToken(), hasTok = !!(tok && tok.accessToken && tok.expiresAt > Date.now());
+    $("#sync-gdrive-acct").textContent = hasTok
+      ? `Connected${tok.email ? " as " + tok.email : " to Google Drive"}.`
+      : (tok && tok.email ? `Reconnect needed for ${tok.email}.` : "Not connected.");
+    $("#sync-gdrive-connect").textContent = hasTok ? "Reconnect" : "Connect Google Drive";
+    $("#sync-gdrive-disconnect").classList.toggle("hidden", !tok && syncCfg.kind !== "gdrive");
+
+    // Folder / file box.
+    const canFs = fsSupported();
+    $("#sync-pick-dir").classList.toggle("hidden", typeof window.showDirectoryPicker !== "function");
+    $("#sync-pick-file").classList.toggle("hidden", typeof window.showOpenFilePicker !== "function" && typeof window.showSaveFilePicker !== "function");
+    $("#sync-fs-forget").classList.toggle("hidden", !(syncCfg.kind === "folder" || syncCfg.kind === "file"));
+    const info = $("#sync-fs-info");
+    if (syncCfg.kind === "folder" || syncCfg.kind === "file") {
+      loadFsHandle().then(rec => {
+        info.textContent = rec ? `Connected ${rec.kind === "file" ? "file" : "folder"}: ${rec.name}` : "No folder or file connected yet.";
+      });
+    } else {
+      info.textContent = canFs
+        ? "Pick a folder or file inside your cloud drive for automatic sync, or use manual sync below."
+        : "Automatic folder access isn't supported here — use Merge / Save sync file below.";
+    }
+
+    // WebDAV box.
+    const uIn = $("#sync-wd-url"), usIn = $("#sync-wd-user"), pwIn = $("#sync-wd-pass");
+    if (document.activeElement !== uIn) uIn.value = syncCfg.webdav.url || "";
+    if (document.activeElement !== usIn) usIn.value = syncCfg.webdav.user || "";
+    if (document.activeElement !== pwIn) pwIn.value = syncCfg.webdav.pass || "";
+    updateSyncPill();
+  }
+
+  $("#store-pill").addEventListener("click", () => {
+    if (isDrilling()) return;
+    renderStats(); show("stats");
+    const p = $("#sync-panel"); if (p) p.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+  $("#sync-kind").addEventListener("click", async e => {
+    const b = e.target.closest("button[data-kind]"); if (!b) return;
+    const k = b.dataset.kind;
+    if (k === "folder") {
+      const rec = await loadFsHandle();
+      syncCfg.kind = rec && rec.handle ? (rec.kind === "file" ? "file" : "folder") : "manual";
+    } else syncCfg.kind = k;
+    syncCfg.lastErr = ""; saveSyncCfg(); setSyncStatus("");
+    renderSyncPanel();
+  });
+  $("#sync-auto").addEventListener("change", e => { syncCfg.auto = e.target.checked; saveSyncCfg(); });
+  $("#sync-manual-media").addEventListener("change", e => { syncCfg.manualMedia = e.target.checked; saveSyncCfg(); });
+  $("#sync-now").addEventListener("click", () => runSync({ manual: true, interactive: true }));
+  $("#sync-gdrive-cid").addEventListener("input", e => { syncCfg.gdriveClientId = e.target.value.trim(); saveSyncCfg(); });
+  $("#sync-gdrive-copy").addEventListener("click", async () => {
+    const v = $("#sync-gdrive-redirect").value;
+    if (!v || !/^https?:/.test(v)) return;
+    try { await navigator.clipboard.writeText(v); toast("Redirect URI copied"); }
+    catch { $("#sync-gdrive-redirect").select(); setSyncStatus("Select and copy the redirect URI above.", "work"); }
+  });
+  $("#sync-gdrive-connect").addEventListener("click", async () => {
+    syncCfg.gdriveClientId = $("#sync-gdrive-cid").value.trim();
+    syncCfg.kind = "gdrive"; syncCfg.lastErr = ""; saveSyncCfg();
+    setSyncStatus("Opening Google sign-in…", "work");
+    try {
+      await gdriveAuth({ interactive: true, silent: false });
+      renderSyncPanel();
+      await runSync({ manual: true, interactive: true });
+    } catch (e) {
+      setSyncStatus((e && e.message) || "Google Drive sign-in failed.", "err");
+      renderSyncPanel();
+    }
+  });
+  $("#sync-gdrive-disconnect").addEventListener("click", () => gdriveDisconnect());
+  $("#sync-pick-dir").addEventListener("click", pickSyncFolder);
+  $("#sync-pick-file").addEventListener("click", pickSyncFile);
+  $("#sync-fs-forget").addEventListener("click", async () => {
+    await saveFsHandle(null);
+    syncCfg.kind = "manual"; syncCfg.lastErr = ""; saveSyncCfg();
+    setSyncStatus("Disconnected folder/file sync. Your local decks are untouched.", "ok");
+    renderSyncPanel();
+  });
+  $("#sync-manual-load").addEventListener("click", () => $("#sync-manual-in").click());
+  $("#sync-manual-in").addEventListener("change", e => { const f = e.target.files[0]; if (f) manualSyncWithFile(f); });
+  $("#sync-manual-save").addEventListener("click", saveManualSyncFile);
+  $("#sync-wd-save").addEventListener("click", async () => {
+    syncCfg.webdav = {
+      url: $("#sync-wd-url").value.trim(),
+      user: $("#sync-wd-user").value.trim(),
+      pass: $("#sync-wd-pass").value
+    };
+    syncCfg.kind = "webdav"; syncCfg.lastErr = ""; saveSyncCfg();
+    renderSyncPanel();
+    await runSync({ manual: true, interactive: true });
+  });
+
+  // Wire OAuth listeners, online/visibility auto-sync, and startup sync.
+  let syncInitDone = false;
+  function initSync() {
+    if (syncInitDone) return;
+    syncInitDone = true;
+    try {
+      const bc = new BroadcastChannel("rapid-recall-oauth");
+      bc.onmessage = ev => { if (ev.data && ev.data.rrGdriveAuth) handleOauthParams(ev.data.rrGdriveAuth); };
+    } catch {}
+    window.addEventListener("message", ev => {
+      if (ev.origin === location.origin && ev.data && ev.data.rrGdriveAuth) handleOauthParams(ev.data.rrGdriveAuth);
+    });
+    window.addEventListener("storage", ev => {
+      if (ev.key === GDRIVE_RESULT_KEY && ev.newValue) {
+        try { handleOauthParams(JSON.parse(ev.newValue)); } catch {}
+      }
+    });
+    // Pick up same-tab OAuth redirect result if popup was blocked.
+    try {
+      const raw = localStorage.getItem(GDRIVE_RESULT_KEY);
+      if (raw) {
+        const res = JSON.parse(raw);
+        if (res && res.ts && Date.now() - res.ts < 300000) {
+          const ok = handleOauthParams(res);
+          if (ok && res.access_token) { syncCfg.kind = "gdrive"; saveSyncCfg(); }
+        }
+      }
+    } catch {}
+    // Android deep link & app resume listeners.
+    if (NATIVE && window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App) {
+      const AppPlugin = window.Capacitor.Plugins.App;
+      const BrowserPlugin = window.Capacitor.Plugins.Browser;
+      AppPlugin.addListener("appUrlOpen", data => {
+        const u = data && data.url ? String(data.url) : "";
+        if (!u.startsWith("rapidrecall://oauth")) return;
+        const hashIdx = u.indexOf("#");
+        const params = {};
+        if (hashIdx !== -1) new URLSearchParams(u.slice(hashIdx + 1)).forEach((v, k) => { params[k] = v; });
+        if (BrowserPlugin && typeof BrowserPlugin.close === "function") BrowserPlugin.close().catch(() => {});
+        handleOauthParams(params);
+      }).catch(() => {});
+      AppPlugin.addListener("appStateChange", st => {
+        if (st && st.isActive && autoSyncEnabled()) syncSoon(800);
+      }).catch(() => {});
+    }
+    window.addEventListener("online", () => { if (autoSyncEnabled()) syncSoon(1000); });
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && autoSyncEnabled()) syncSoon(1500);
+    });
+    updateSyncPill();
+    if (autoSyncEnabled() && mode === "local") syncSoon(800);
+  }
 
   // ---------- Export a deck for Anki (.apkg): cards, progress, tags, flags, pictures, sound, video and styling ----------
   // Written in Anki's classic package format, which every Anki version (desktop, AnkiDroid, AnkiMobile) can import.
@@ -7648,6 +9432,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
   function setCardFlag(flag) {
     if (!S || !S.card || S.paused || S.editing) return;
     if (flag) S.card.flag = flag; else delete S.card.flag;
+    S.card.mod = Date.now();
     persist(homeDeck(S.deck, S.card));
     updateFlagBtn(S.card);
     $("#d-flag-bar").classList.add("hidden");
@@ -7664,6 +9449,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     const card = S.card, home = homeDeck(S.deck, card), wasLocked = S.locked;
     takeUndo();
     card.buriedUntil = startOfTomorrow();
+    card.mod = Date.now();
     for (let j = S.queue.length - 1; j > S.idx; j--) if (S.queue[j] === card.id) S.queue.splice(j, 1);
     persist(home);
     if (!wasLocked) S.idx++;
@@ -7675,6 +9461,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     const card = S.card, home = homeDeck(S.deck, card), wasLocked = S.locked;
     takeUndo();
     card.suspended = true;
+    card.mod = Date.now();
     for (let j = S.queue.length - 1; j > S.idx; j--) if (S.queue[j] === card.id) S.queue.splice(j, 1);
     persist(home);
     if (!wasLocked) S.idx++;
@@ -7737,6 +9524,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
       const nextTags = parseTags(tg.value);
       if (nextTags.length) c.tags = nextTags; else delete c.tags;
       if (c.leech) { c.leech = false; c.lapses = 0; }
+      c.mod = Date.now();
       persist(home);
       renderQuestion(c, S.hidSentence);
       if (!S.locked) {
@@ -8422,7 +10210,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     if (newBlitzBest) (d.example ? EXAMPLE : P.stats).blitzBest = S.right;
     // Quick Play is a temporary view. Each changed card is already saved through its home deck.
     if (!d.quickMode) persist(d);
-    flush(); writeProfile();
+    flush(); writeProfile(); syncSoon(1500);
     const avg = S.times.length ? S.times.reduce((a, b) => a + b, 0) / S.times.length / 1000 : 0;
     $("#s-title").textContent = acc >= 90 ? "Locked in." : acc >= 70 ? "Solid run." : "Good reps. Keep drilling.";
     $("#s-acc").textContent = acc + "%";

@@ -73,3 +73,10 @@ test("skip other projects, other origins and writes", async () => {
   assert.equal(await fire("fetch", "https://elsewhere.example/"), undefined);
   assert.equal(await fire("fetch", "./", "POST"), undefined);
 });
+
+test("skip oauth.html so OAuth callbacks hit the network directly", async () => {
+  const { fire } = worker();
+  await fire("install");
+  assert.equal(await fire("fetch", "./oauth.html"), undefined);
+  assert.equal(await fire("fetch", "./oauth.html#access_token=abc&state=123"), undefined);
+});

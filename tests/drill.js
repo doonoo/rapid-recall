@@ -909,6 +909,152 @@
     assert(!$("#imp-preview").classList.contains("hidden") && pvTxt.includes("2 decks") && pvTxt.includes("3 new") && pvTxt.includes("1 updated") && pvTxt.includes("updates existing"), "batch preview wrong: " + pvTxt);
   });
 
+  check("Pure-JS SHA-256 matches FIPS 180-4 test vector", () => {
+    const h = sha256Hex("abc");
+    assert(h === "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", "bad sha256: " + h);
+  });
+
+  check("3-way card SRS merge handles newer review, offline conflicts, and Undo/Reset", () => {
+    const base = { mod: 100, cSig: cardContentSig({ q: "Q", a: "A" }), seen: true, box: 2, due: 2000, stab: 3, diff: 5, last: 1000, reps: 2, right: 2, wrong: 0, lapses: 0, starred: true, flag: 2, suspended: false, buriedUntil: 0 };
+    const localOld = { id: "c1", q: "Q", a: "A", seen: true, box: 2, due: 2000, stab: 3, diff: 5, last: 1000, reps: 2, right: 2, wrong: 0, lapses: 0, starred: true, flag: 2 };
+    const remoteNew = { id: "c1", q: "Q", a: "A", seen: true, box: 4, due: 9000, stab: 10, diff: 4, last: 5000, reps: 3, right: 3, wrong: 0, lapses: 0, starred: false, flag: 0 };
+    const m1 = mergeCard(localOld, remoteNew, base, 100, 5000);
+    assert(m1.last === 5000 && m1.stab === 10 && m1.reps === 3 && !m1.starred && !m1.flag, "single-side review + unstar/unflag did not apply: " + JSON.stringify(m1));
+
+    // Offline conflict: both sides reviewed since base -> newer FSRS state wins, counts combine deltas.
+    const localOff = { id: "c1", q: "Q", a: "A", seen: true, box: 3, due: 6000, stab: 5, diff: 5, last: 4000, reps: 3, right: 2, wrong: 1, lapses: 1, starred: true, flag: 2 };
+    const m2 = mergeCard(localOff, remoteNew, base, 4000, 5000);
+    assert(m2.last === 5000 && m2.stab === 10 && m2.reps === 4 && m2.right === 3 && m2.wrong === 1 && m2.lapses === 1, "offline conflict did not combine counts: " + JSON.stringify(m2));
+
+    // Single-side Reset Card Progress against base preserves reset even though remote still has older review.
+    const localReset = { id: "c1", q: "Q", a: "A", seen: false, box: 0, due: 0, last: 0, reps: 0, right: 0, wrong: 0, lapses: 0, mod: 6000, starred: true, flag: 2 };
+    const m3 = mergeCard(localReset, localOld, base, 6000, 1000);
+    assert(!m3.seen && m3.reps === 0 && !m3.stab, "single-side reset was clobbered by older remote: " + JSON.stringify(m3));
+
+    // Content edit on remote + suspension toggle on local.
+    const localSusp = { id: "c1", q: "Q", a: "A", seen: true, box: 2, due: 2000, last: 1000, reps: 2, right: 2, wrong: 0, suspended: true, mod: 3000 };
+    const remoteEdit = { id: "c1", q: "Q edited", a: "A2", seen: true, box: 2, due: 2000, last: 1000, reps: 2, right: 2, wrong: 0, mod: 2500 };
+    const m4 = mergeCard(localSusp, remoteEdit, base, 3000, 2500);
+    assert(m4.q === "Q edited" && m4.a === "A2" && m4.suspended === true, "content edit + suspend did not both survive: " + JSON.stringify(m4));
+  });
+
+  check("3-way deck merge honors remote deletions but preserves cards/decks edited after base", () => {
+    const dKeep = { id: "d1", title: "Keep", created: 100, mod: 1000, cards: [{ id: "c1", q: "1", a: "1", last: 500 }, { id: "c2", q: "2", a: "2", last: 500 }] };
+    const dDel = { id: "d2", title: "Deleted", created: 100, mod: 1000, cards: [{ id: "c3", q: "3", a: "3", last: 500 }] };
+    const dSaved = { id: "d3", title: "Edited", created: 100, mod: 1000, cards: [{ id: "c4", q: "4", a: "4", last: 500 }] };
+    const base = makeSyncBase({ madeAt: 2000, decks: [dKeep, dDel, dSaved], profile: {} });
+
+    const localEdited = { ...dSaved, mod: 3000, cards: [{ id: "c4", q: "4", a: "4", last: 3000 }] };
+    const localKeep = { ...dKeep, cards: [{ id: "c1", q: "1", a: "1", last: 500 }, { id: "c2", q: "2", a: "2", last: 500 }] };
+    const remoteKeep = { ...dKeep, cards: [{ id: "c1", q: "1", a: "1", last: 500 }] }; // c2 deleted remotely
+    const remoteNew = { id: "d4", title: "New Remote", created: 2500, mod: 2500, cards: [{ id: "c5", q: "5", a: "5" }] };
+
+    const res = mergeSyncData(
+      { decks: [localKeep, dDel, localEdited], profile: {} },
+      { decks: [remoteKeep, remoteNew], profile: {} },
+      base
+    );
+    const ids = res.decks.map(d => d.id).sort();
+    assert(ids.join(",") === "d1,d3,d4", "unexpected merged deck IDs: " + ids.join(","));
+    assert(res.removedIds.length === 1 && res.removedIds[0] === "d2", "expected d2 removed");
+    const mKeep = res.decks.find(d => d.id === "d1");
+    assert(mKeep.cards.length === 1 && mKeep.cards[0].id === "c1", "remote card delete not honored");
+  });
+
+  check("3-way profile merge handles coin deltas, heatmap days, unlocks, prestige, and keeps credentials out", () => {
+    const baseP = { ...defaultProfile(), coins: 100, xp: 200, skins: ["classic"], prestige: 0, upgrades: { money: 5, combo: 5, speed: 5, insure: 5, luck: 5, xp: 5 }, days: { "2026-12-01": [10, 8, 5000] }, mod: 1000 };
+    const localP = { ...baseP, coins: 140, xp: 250, skins: ["classic", "neon"], prestige: 1, upgrades: { money: 0, combo: 0, speed: 0, insure: 0, luck: 0, xp: 0 }, days: { "2026-12-01": [15, 12, 7000], "2026-12-02": [4, 4, 2000] }, goal: 40, mod: 2000 };
+    const remoteP = { ...baseP, coins: 70, xp: 230, skins: ["classic", "sunset"], days: { "2026-12-01": [12, 10, 6000], "2026-12-02": [6, 5, 3000] }, mod: 3000 };
+
+    const m = mergeProfile(localP, remoteP, baseP);
+    assert(m.coins === 110, "expected delta coins 100 + 40 - 30 = 110, got " + m.coins);
+    assert(m.xp === 280, "expected delta xp 280, got " + m.xp);
+    assert(m.prestige === 1 && m.upgrades.money === 0, "prestige reset did not keep reset upgrades");
+    assert(m.skins.includes("neon") && m.skins.includes("sunset"), "skins union failed");
+    assert(m.days["2026-12-01"][0] === 17 && m.days["2026-12-02"][0] === 10, "heatmap delta/sum failed: " + JSON.stringify(m.days));
+    assert(m.goal === 40, "single-side goal change should win over unmodified remote");
+
+    // Both sides changed goal (or no base): newer mod wins.
+    const remoteConflict = { ...remoteP, goal: 25 };
+    const mConflict = mergeProfile(localP, remoteConflict, baseP);
+    assert(mConflict.goal === 25, "conflicting goal change should follow newer mod");
+
+    // Manual backup merge (no base) uses Math.max on shared days instead of double-counting.
+    const mNoBase = mergeProfile(localP, remoteConflict, null);
+    assert(mNoBase.days["2026-12-01"][0] === 15 && mNoBase.days["2026-12-02"][0] === 6, "no-base heatmap max failed: " + JSON.stringify(mNoBase.days));
+    assert(mNoBase.goal === 25, "no-base setting should follow newer mod");
+
+    // Credentials never leak into backupText() or P.
+    const savedWd = { ...syncCfg.webdav }, savedCid = syncCfg.gdriveClientId;
+    syncCfg.webdav = { url: "https://dav.example/", user: "alice", pass: "s3cr3t-pw" };
+    syncCfg.gdriveClientId = "cid-secret-check.apps.googleusercontent.com";
+    const bt = backupText();
+    syncCfg.webdav = savedWd; syncCfg.gdriveClientId = savedCid;
+    assert(!bt.includes("s3cr3t-pw") && !bt.includes("cid-secret-check") && !("webdav" in P), "sync credentials leaked into backupText or P");
+  });
+
+  check("Backup merges by default and overwrites when #bk-merge is unchecked", () => {
+    const localD = makeDeck({ title: "Local Only", cards: [{ q: "L1", choices: ["A", "B"], answer: 0 }] });
+    const sharedD = makeDeck({ title: "Shared", cards: [{ q: "S1", choices: ["A", "B"], answer: 0 }] });
+    sharedD.cards[0].last = 1000; sharedD.cards[0].stab = 2; sharedD.cards[0].seen = true; sharedD.cards[0].reps = 1;
+    decks.set(localD.id, localD); decks.set(sharedD.id, sharedD);
+
+    const backup = {
+      app: "rapid-recall", version: 3,
+      decks: [
+        { id: sharedD.id, title: "Shared", created: 100, cards: [{ id: sharedD.cards[0].id, q: "S1", choices: ["A", "B"], answer: 0, last: 5000, stab: 9, seen: true, reps: 2 }] },
+        { id: "d_backup_only", title: "Backup Only", created: 100, cards: [{ id: "cb1", q: "B1", a: "Ans" }] }
+      ],
+      profile: { ...defaultProfile(), skins: ["classic", "neon"] }
+    };
+    assert($("#bk-merge").checked === true, "#bk-merge should be checked by default");
+    const rMerge = applyBackup(JSON.parse(JSON.stringify(backup)), { merge: true });
+    assert(decks.has(localD.id) && decks.has("d_backup_only"), "merge lost local deck or skipped backup deck");
+    assert(decks.get(sharedD.id).cards[0].stab === 9 && rMerge.added === 1 && rMerge.updated === 1, "merge did not take newer card review");
+    assert(P.skins.includes("neon"), "merge did not union profile skins");
+
+    // Overwrite mode replaces matching deck even when backup review is older.
+    const older = { app: "rapid-recall", version: 3, decks: [{ id: sharedD.id, title: "Shared Overwritten", created: 100, cards: [{ id: sharedD.cards[0].id, q: "Old", choices: ["A", "B"], answer: 0, last: 100, stab: 1, seen: true, reps: 1 }] }] };
+    applyBackup(older, { merge: false });
+    assert(decks.get(sharedD.id).title === "Shared Overwritten" && decks.get(sharedD.id).cards[0].stab === 1, "overwrite mode failed");
+  });
+
+  check("Sync panel switches providers, computes redirect URI, and hides backup nudge when recently synced", () => {
+    const prevCfg = JSON.parse(JSON.stringify(syncCfg));
+    const prevMode = mode;
+    try {
+      mode = "local";
+      decks.set("d1", makeDeck({ title: "Deck 1", cards: [{ q: "Q", choices: ["A", "B"], answer: 0 }] }));
+      P.lifetime = 50; P.lastBackup = 0;
+
+      syncCfg.kind = "off"; syncCfg.lastSync = 0;
+      renderSyncPanel();
+      assert($("#sync-gdrive").classList.contains("hidden") && $("#sync-folder").classList.contains("hidden") && $("#sync-webdav").classList.contains("hidden"), "off should hide provider boxes");
+      renderBackupNudge(1);
+      assert(!$("#backup-nudge").classList.contains("hidden"), "backup nudge should show when unsynced and unbacked");
+
+      syncCfg.kind = "gdrive"; syncCfg.lastSync = Date.now();
+      renderSyncPanel();
+      assert(!$("#sync-gdrive").classList.contains("hidden"), "gdrive box should be visible");
+      renderBackupNudge(1);
+      assert($("#backup-nudge").classList.contains("hidden"), "backup nudge should hide after recent sync");
+
+      syncCfg.kind = "webdav"; renderSyncPanel();
+      assert(!$("#sync-webdav").classList.contains("hidden"), "webdav box should be visible");
+
+      syncCfg.kind = "manual"; renderSyncPanel();
+      assert(!$("#sync-folder").classList.contains("hidden"), "folder/file box should be visible");
+
+      // file:// test environment returns empty redirect URI; non-empty on https.
+      const redir = gdriveRedirectUri();
+      assert(redir === "" || /^https?:\/\/.*\/oauth\.html$/.test(redir), "unexpected redirect URI: " + redir);
+    } finally {
+      Object.assign(syncCfg, prevCfg);
+      mode = prevMode;
+      renderSyncPanel();
+    }
+  });
+
   const report = document.createElement("pre");
   report.id = "test-result";
   report.textContent = passed + " passed, " + failures.length + " failed\n" + failures.join("\n");

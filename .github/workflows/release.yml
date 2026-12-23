@@ -54,6 +54,7 @@ jobs:
           npx cap add android
           npx @capacitor/assets generate --android --iconBackgroundColor '#16202a' --iconBackgroundColorDark '#16202a' --splashBackgroundColor '#16202a' --splashBackgroundColorDark '#16202a'
           npx cap sync android
+          python3 tools/patch-android-manifest.py android/app/src/main/AndroidManifest.xml
       - name: Set the version
         run: |
           NAME="${TAG#v}"
