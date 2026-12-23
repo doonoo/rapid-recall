@@ -1206,6 +1206,77 @@
     } finally { shopTab = prevTab; }
   });
 
+  check("A merge updates open decks and cards in place, so later edits are saved", () => {
+    const d = deck("Open", 3), card = d.cards[1];
+    editDeck = d;
+    const next = JSON.parse(JSON.stringify(serialize(d)));
+    next.title = "Renamed elsewhere"; next.cards[1].starred = true; next.cards.splice(2, 1);
+    applyMerged({ decks: [next], profile: P, removedIds: [] });
+    assert(decks.get(d.id) === d && editDeck === d, "deck object was swapped");
+    assert(d.cards[1] === card && card.starred && d.cards.length === 2 && d.title === "Renamed elsewhere", "merged values missing");
+    card.explain = "typed later";
+    assert(serialize(decks.get(d.id)).cards[1].explain === "typed later", "later edit is not on the saved deck");
+  });
+
+  check("Retrying after a failed upload doesn't add coins again", () => {
+    const prof = (coins, xp) => ({ ...defaultProfile(), coins, xp });
+    const snap = (rev, profile, history = []) => ({ app: "rapid-recall", rev, history, madeAt: 5, decks: [], profile });
+    const r0 = snap("r0", prof(100, 10)), r1 = snap("r1", prof(150, 60), ["r0"]);
+    const bases = { r0: makeSyncBase(r0), r1: makeSyncBase(r1) };
+    let local = mergeSyncData(snap("", prof(120, 30)), r1, bases[pickBaseRev({ revs: ["r0"] }, r1)]);
+    assert(local.profile.coins === 170 && local.profile.xp === 80, "first merge wrong: " + local.profile.coins);
+    // p1 never arrived, so the remote still holds r1.
+    for (let i = 0; i < 3; i++) local = mergeSyncData({ decks: [], profile: local.profile }, r1, bases[pickBaseRev({ revs: ["p1", "r1", "r0"] }, r1)]);
+    assert(local.profile.coins === 170 && local.profile.xp === 80, "retries inflated coins: " + local.profile.coins);
+    assert(trimRing(["p4", "p3", "p2", "p1", "r1"], "r1").join() === "p4,p3,p2,r1", "failed uploads pushed out the remote's copy");
+  });
+
+  check("A new deck survives another device overwriting its upload", () => {
+    const mk = (id, mod) => ({ id, title: id, created: 1, mod, cards: [{ id: id + "c", q: "Q", a: "A" }] });
+    const wrap = (rev, history, list) => ({ app: "rapid-recall", rev, history, madeAt: 1000, decks: list, profile: {} });
+    const r1 = wrap("r1", [], [mk("old", 1)]), p1 = wrap("p1", ["r1"], [mk("old", 1), mk("newA", 500)]);
+    const b1 = wrap("b1", ["r1"], [mk("old", 1), mk("newB", 500)]); // pushed over p1
+    const bases = { r1: makeSyncBase(r1), p1: makeSyncBase(p1) }, line = { revs: ["p1", "r1"] };
+    assert(pickBaseRev(line, b1) === "r1" && pickBaseRev(line, p1) === "p1", "wrong shared copy picked");
+    const m = mergeSyncData(p1, b1, bases[pickBaseRev(line, b1)]);
+    assert(m.removedIds.length === 0 && m.decks.map(d => d.id).sort().join() === "newA,newB,old", "deck lost: " + m.decks.map(d => d.id));
+    // A real delete on the other device still counts.
+    const del = mergeSyncData(p1, wrap("b2", ["p1", "r1"], [mk("old", 1)]), bases.p1);
+    assert(del.removedIds.join() === "newA", "remote delete ignored");
+  });
+
+  check("Merging keeps every stat and paid contract rerolls", () => {
+    P.stats.nukes = 12; P.stats.killstreaks = 40; P.stats.bestKs = 33; ctState(); P.ct.reroll = 2;
+    const base = cloneJson(P), l = cloneJson(P), r = cloneJson(P);
+    l.stats.nukes = 13; r.stats.nukes = 14; r.stats.bestKs = 35;
+    for (const b of [base, null]) {
+      const m = mergeProfile(l, r, b);
+      assert(m.stats.nukes === (b ? 15 : 14) && m.stats.killstreaks === 40 && m.stats.bestKs === 35, "stats lost: " + JSON.stringify(m.stats));
+      assert(m.ct.reroll === 2, "reroll lost");
+    }
+  });
+
+  check("Find duplicates keeps cards with different pictures or masks", () => {
+    const masks = [{ l: 0.1, t: 0.1, w: 0.1, h: 0.1 }, { l: 0.3, t: 0.3, w: 0.1, h: 0.1 }];
+    const d = deck("IO", 0);
+    d.cards.push(...buildIoCards({ img: "data:image/png;base64,AA", masks }), ...buildIoCards({ img: "data:image/png;base64,BB", masks }));
+    editDeck = d;
+    $("#c-dedup").click();
+    assert(edSelected.size === 0, "different pictures were marked as duplicates");
+    d.cards.push(...["x1", "x2"].map(() => freshFlash({ q: "Same", a: "Same" })));
+    $("#c-dedup").click();
+    assert(edSelected.size === 1, "a real duplicate was missed");
+  });
+
+  check("Sync refuses files that aren't sync files", () => {
+    for (const text of ["not json", "[]", '{"title":"My deck","cards":[]}']) {
+      let code = "";
+      try { parseSyncText(text); } catch (e) { code = e.code; }
+      assert(code === "notsync", "accepted: " + text);
+    }
+    assert(parseSyncText(backupText()).app === "rapid-recall", "rejected a real copy");
+  });
+
   const report = document.createElement("pre");
   report.id = "test-result";
   report.textContent = passed + " passed, " + failures.length + " failed\n" + failures.join("\n");
