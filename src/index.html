@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rapid Recall</title>
+<meta name="claude:search" content="A flashcard and quiz app with spaced repetition, similar to Anki. Make decks, import Anki or JSON files, or generate cards from a video, then drill them against a timer. Reviews earn coins, XP and unlocks. Dark and light themes.">
 <meta name="claude:search" content="A game-style study app with spaced repetition: starter decks, your own cards, Anki imports, and decks made from videos, notes or pictures, drilled as timed quizzes. Players earn coins for right answers, build combo multipliers, open loot crates, level up, keep a daily streak, and spend coins in a shop on upgrades and power-ups, with a long endgame of Legend ranks, collectible relics and daily contracts. Steel-grey instrument styling with safety-orange and gold accents. Imports Anki decks and pasted card lists, and plays background music in many styles. Similar to Gimkit or Anki.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -87,7 +88,7 @@ button, select, input, textarea { font: inherit; color: inherit; }
 .bad-txt { color: var(--bad); }
 .store-row { display: grid; gap: 6px; }
 .store-row .lbl { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; flex-wrap: wrap; }
-.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px; display: grid; gap: 16px; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 
 /* Library */
 .lib-head { display: flex; align-items: end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
@@ -118,16 +119,16 @@ button, select, input, textarea { font: inherit; color: inherit; }
 .empty-note { font-size: 15px; color: var(--muted); }
 
 /* New deck form */
-.field { display: grid; gap: 6px; }
+.field { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
 .field > label, .field > .label { font-weight: 600; font-size: 15px; }
 .field .hint { font-size: 14px; color: var(--muted); }
 input[type="text"], input[type="url"], input[type="password"], textarea {
   width: 100%; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); padding: 10px 12px; font-size: 15px;
 }
 textarea { min-height: 180px; resize: vertical; font-family: var(--font-mono); font-size: 13px; line-height: 1.45; }
-.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-@media (max-width: 600px) { .row2 { grid-template-columns: 1fr; } }
-.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--bg); }
+.row2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 600px) { .row2 { grid-template-columns: minmax(0, 1fr); } }
+.seg { display: inline-flex; flex-wrap: wrap; max-width: 100%; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--bg); }
 .seg button { border: 0; background: transparent; padding: 8px 14px; cursor: pointer; font-family: var(--font-mono); font-size: 14px; border-right: 1px solid var(--line); }
 .seg button:last-child { border-right: 0; }
 .seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
@@ -5854,7 +5855,7 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
       }
     }
     if (meta.url) existing.url = meta.url;
-    if (meta.seconds != null && Number.isFinite(Number(meta.seconds))) existing.seconds = Math.max(0, Math.round(Number(meta.seconds)));
+    if (meta.hasSeconds) existing.seconds = Math.max(0, Math.round(Number(meta.seconds)));
     if (meta.ttsLang) { existing.ttsLang = meta.ttsLang; existing.ttsSide = meta.ttsSide || "q"; }
     persist(existing);
     return { added, updated };
@@ -5866,6 +5867,7 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
     const mcMeta = {
       url: (data && data.url) || fallbackUrl || "",
       seconds: hasSecs ? Math.max(0, Math.round(Number(data.seconds))) : (defaultSeconds == null ? 8 : Math.max(0, Math.round(Number(defaultSeconds)))),
+      hasSeconds: !!hasSecs, // false: seconds is only the default for a new deck, so merging keeps the deck's own timer
       ttsLang: data && typeof data.ttsLang === "string" ? data.ttsLang : "",
       ttsSide: data && (data.ttsSide === "a" || data.ttsSide === "both") ? data.ttsSide : "q"
     };
@@ -9048,6 +9050,8 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
     if (!cid) return Promise.reject(new Error("Paste your Google OAuth Client ID first (see the 4-step guide below)."));
     const redirect = gdriveRedirectUri();
     if (!redirect) return Promise.reject(new Error("Google Drive sign-in needs https:// (GitHub Pages) or the Android app. On a local offline HTML file, use Folder / file sync instead."));
+    // Checked before any sign-in state is set, so a background sync never opens a browser or cancels a sign-in under way.
+    if (!interactive) return Promise.reject(new Error("Google Drive session expired. Tap Reconnect Google Drive."));
     const state = (NATIVE ? "rr-native-" : "rr-web-") + uid("s");
     try { localStorage.setItem(GDRIVE_PENDING_KEY, JSON.stringify({ state, ts: Date.now() })); } catch {}
     const prev = loadGdriveToken();
@@ -9077,10 +9081,6 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
           if (oauthWaiter) { oauthWaiter = null; clearTimeout(timer); rej(e || new Error("Couldn't open Google sign-in.")); }
         });
         return;
-      }
-      if (!interactive) {
-        oauthWaiter = null; clearTimeout(timer);
-        rej(new Error("Google Drive session expired. Tap Reconnect Google Drive.")); return;
       }
       const win = window.open(url, "rr-gdrive-oauth", "popup,width=500,height=640");
       if (!win) {
@@ -10156,6 +10156,17 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
     if (S && S.hidSentence && S.card) { S.hidSentence = false; renderQuestion(S.card, false); }
   }
 
+  const WAGER_MIN = 10;
+  // The stake goes back if nothing was answered, or if the cards left can't reach the 10 a win needs
+  // (some were buried, suspended or skipped by Quiet mode). Stopping a winnable drill early still loses it.
+  function refundWager() {
+    if (!(S.wager > 0)) return;
+    const left = S.cram || S.blitz ? Infinity : Math.max(0, S.queue.length - S.idx - (S.locked ? 1 : 0));
+    if (S.answered && S.answered + left >= WAGER_MIN) return;
+    P.coins += S.wager;
+    toast(`High Roller stake returned (${money(S.wager)})`);
+    S.wager = 0; saveProfile();
+  }
   function startDrill(deck, which, ids, pick) {
     let pool;
     const cram = which === "cram", now = Date.now(), byId = new Map(deck.cards.map(c => [c.id, c]));
@@ -10192,7 +10203,10 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
       mods: { ...(P.challenges || {}) }, wager: 0, scanLeft: 0, overclockLeft: 0, bountyBonus: 0, prevStreak: 0
     };
     if (S.mods.wager) {
-      if (!deck.example && P.coins >= 100) {
+      if (pool.length < WAGER_MIN && !cram && !blitz) {
+        S.mods.wager = false;
+        if (!deck.example) toast(`High Roller needs ${WAGER_MIN}+ cards, so nothing was staked`);
+      } else if (!deck.example && P.coins >= 100) {
         S.wager = Math.min(25000, Math.max(100, Math.round(P.coins * 0.15)));
         P.coins -= S.wager; saveProfile();
         toast(`High Roller wager: ${money(S.wager)} staked (90%+ on 10+ cards to double it)`);
@@ -10771,8 +10785,9 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
           }
         }
       }
+      refundWager();
       if (S.wager > 0) {
-        if (S.answered >= 10 && acc >= 90) {
+        if (S.answered >= WAGER_MIN && acc >= 90) {
           const pay = S.wager * 2; P.coins += pay; S.coinsEarned += S.wager;
           P.stats.wagersWon = (P.stats.wagersWon || 0) + 1;
           const gotTok = S.answered >= 20; if (gotTok) P.tokens = (P.tokens || 0) + 1;
@@ -10869,7 +10884,7 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
     $("#btn-last-guess").classList.add("hidden");
     $("#d-swipe-tip").classList.add("hidden"); $("#d-swipe-hint").classList.add("hidden");
     $("#d-editor").classList.add("hidden"); S.editing = false;
-    if (S.answered) finishDrill(); else { S = null; renderLibrary(); show("library"); syncSoon(1500); }
+    if (S.answered) finishDrill(); else { refundWager(); S = null; renderLibrary(); show("library"); syncSoon(1500); }
   }
 
   $("#btn-next").addEventListener("click", () => { if (S && S.locked) nextCard(); });

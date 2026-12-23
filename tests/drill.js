@@ -1277,6 +1277,49 @@
     assert(parseSyncText(backupText()).app === "rapid-recall", "rejected a real copy");
   });
 
+  check("Importing a JSON deck again keeps its timer", () => {
+    const json = extra => ({ title: "Verbs", cards: [{ q: "New one", choices: ["a", "b"], answer: 0 }], ...extra });
+    const d = deck("Verbs"); d.title = "Verbs"; d.seconds = 20;
+    importJsonDecks(json(), { defaultSeconds: 8 });
+    assert(d.cards.length === 4 && d.seconds === 20, "timer reset to " + d.seconds);
+    importJsonDecks(json({ seconds: 12 }));
+    assert(d.seconds === 12, "the file's own timer was ignored");
+    importJsonDecks({ ...json(), title: "Fresh" }, { defaultSeconds: 5 });
+    assert(findDeckByTitle("Fresh").seconds === 5, "a new deck lost the default timer");
+  });
+
+  check("High Roller only stakes drills that can win", () => {
+    const start = n => { P.coins = 1000; P.challenges = { wager: true }; startDrill(deck("W" + n, n), "all"); };
+    start(9);
+    assert(P.coins === 1000 && !S.wager && !S.mods.wager, "staked a 9-card drill");
+    start(10);
+    assert(P.coins === 850 && S.wager === 150, "a 10-card drill was not staked");
+    endDrill();
+    assert(P.coins === 1000, "leaving before answering kept the stake");
+    start(12);
+    pick(); endDrill();
+    assert(P.coins < 900, "quitting partway returned the stake");
+  });
+
+  check("High Roller returns the stake when cards run out", () => {
+    P.coins = 1000; P.challenges = { wager: true };
+    startDrill(deck("Short", 10), "all");
+    S.queue.length = 1;
+    pick();
+    const before = P.coins;
+    $("#btn-next").click();
+    assert(!$("#view-summary").classList.contains("hidden") && P.coins === before + 150, "stake kept: " + P.coins);
+  });
+
+  check("Add a deck fits a narrow phone", () => {
+    show("new");
+    const v = $("#view-new");
+    v.style.width = "284px";
+    const wide = [...v.querySelectorAll(".panel")].filter(e => e.offsetWidth > 284 || e.scrollWidth > e.clientWidth);
+    v.style.width = "";
+    assert(!wide.length, wide.length + " panels are too wide");
+  });
+
   const report = document.createElement("pre");
   report.id = "test-result";
   report.textContent = passed + " passed, " + failures.length + " failed\n" + failures.join("\n");
