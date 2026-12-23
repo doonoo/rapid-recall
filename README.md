@@ -56,10 +56,11 @@ Pick a folder or search for decks in the library, then choose a mode. Select 5, 
 
 - **Due Now** combines due reviews across matching decks, then adds new cards within each deck's daily limit. It updates your review schedule.
 - **Weak Spots** collects misses and answers you mark as guesses. Get a card right twice in a row without guessing to clear it. Existing decks start with misses from the past week.
+- **Mix-ups** remembers which answer you picked by mistake and drills the two cards next to each other. Get one right twice to clear it.
 - **Starred** lets you build a practice list. Tap ☆ during a drill, in the editor or on the results screen. Press **S** during a drill to toggle a star. The editor can also show just your starred cards.
 - **Survival** starts you with three lives. Each correct answer scores a point and each miss costs a life. Try to beat your personal best before you run out of cards or lives.
 
-The three practice modes earn rewards and leave review dates and daily new-card limits alone. Quick Play respects Quiet mode, skips suspended and buried cards, and draws one card per note. Your stars, Weak Spots progress and best score travel with your Rapid Recall backup.
+The practice modes earn rewards and leave review dates and daily new-card limits alone. Quick Play respects Quiet mode, skips suspended and buried cards, and draws one card per note. Your stars, Weak Spots progress and best score travel with your Rapid Recall backup.
 
 **Studying**
 - Four ways to answer: pick from 4, type it, think first then pick, or flip and grade yourself (Again / Hard / Good / Easy)
@@ -68,6 +69,9 @@ The three practice modes earn rewards and leave review dates and daily new-card 
 - **I'm guessing** marks a pick as a guess. A lucky one counts for less in the schedule, and the results screen separates what you knew from what you guessed
 - Typed answers forgive small typos and show you the right spelling. If the app still marks a good answer wrong, **I was right** takes the miss back
 - **Custom quiz**: choose how many cards and which ones (due, new, weakest, missed in the last week, flagged and more) from a deck, a subdeck or a whole parent. **Drill all** runs every card
+- **First look** shows a new card with its answer, off the clock, and quizzes you on it a few cards later. Turn it off in Settings
+- **Review timing learns from you**: after about 400 spaced reviews, the scheduler fits itself to how fast you forget. It only switches if it predicts your answers better than the standard timing. Anki decks imported with their review history count too
+- **Daily reminder** (Android app): one notification at a time you pick, only when cards are due or your streak is about to end
 - **Quiet mode** skips cards you have to hear and stops card audio from playing by itself, for studying at work or in class. Skipped cards stay due
 - Cards made from the same note don't come up back to back: once you answer one, the others wait until tomorrow
 - "Drill your misses" at the end of a session, cram modes (new cards, studied cards, last week's misses, by tag, flagged), and custom study across every deck
@@ -84,7 +88,9 @@ The three practice modes earn rewards and leave review dates and daily new-card 
 - Deck trees like Anki: parents with subdecks, combined counts, Play all, and settings for every subdeck at once
 - Your own folders: name them, pick a color and one of 66 icons, put them in order, and move decks in bulk. You can choose the folder as you add a deck
 - New cards a day for each deck, including 0 for reviews only
-- Search, a deck editor with pictures, multiple-choice or Q&A cards, bulk add, and reverse cards
+- Edit a whole parent deck at once: search, tag, flag, move, suspend or delete cards across every subdeck
+- Search every card from the library, ignoring accents
+- A deck editor with pictures, multiple-choice or Q&A cards, bulk add, and reverse cards
 - Import Anki (`.apkg`, `.colpkg`), JSON, and text or CSV (Quizlet exports work); export a deck or a whole parent deck to Anki
 - **Settings → Reset** puts back only what you tick: card progress, history, game progress, settings, folders and more
 

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Status bar icon for the daily reminder: two cards with a bolt. Android only uses its shape, not its color. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd"
+        android:pathData="M8,2h10a2,2 0,0 1,2 2v14a2,2 0,0 1,-2 2H8a2,2 0,0 1,-2 -2V4a2,2 0,0 1,2 -2zM14,5l-5,7h3.5l-0.5,5 5,-7h-3.5z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M3,6h1.5v15.5H16V23H5a2,2 0,0 1,-2 -2z" />
+</vector>
