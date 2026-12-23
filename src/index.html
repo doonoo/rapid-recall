@@ -7113,6 +7113,12 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
       toast(`Deleted ${plural(n, "card")}`); renderCards();
     });
   })();
+  // Cards are only duplicates when their pictures, sounds and masked area match too, not just their words.
+  function dupKey(c) {
+    const inHtml = [c.html, c.ahtml, c.raw && c.raw.q, c.raw && c.raw.a].map(h => String(h || "").match(/asset:[\w-]+|<img[^>]*>/g) || []);
+    return (c.q.trim() + "\u0000" + cardAnswer(c).trim()).toLowerCase() + "\u0000" +
+      JSON.stringify([c.img || "", c.aimg || "", c.snd || [], c.asnd || [], c.vid || [], c.avid || [], c.io || "", inHtml]);
+  }
   $("#c-dedup").addEventListener("click", () => {
     if (!editDeck) return;
     const b = $("#c-dedup"), st = $("#c-status");
@@ -7125,7 +7131,7 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
     }
     const groups = new Map();
     for (const c of editDeck.cards) {
-      const k = (c.q.trim() + "\u0000" + cardAnswer(c).trim()).toLowerCase();
+      const k = dupKey(c);
       if (!groups.has(k)) groups.set(k, []);
       groups.get(k).push(c);
     }
@@ -8084,11 +8090,11 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
     out.bestCombo = pickMax(l.bestCombo || 0, r.bestCombo || 0, b ? (b.bestCombo || 0) : 0);
     out.streakDays = pickMax(l.streakDays || 0, r.streakDays || 0, b ? (b.streakDays || 0) : 0);
     out.stats = { ...d0.stats };
-    for (const k of ["crates", "boxes", "treats", "perfect", "contracts", "relicsFound", "drills90", "challengeDrills", "fastTotal", "wagersWon", "bounties", "overclocks", "timeMs", "timeN"]) {
-      out.stats[k] = pickDelta(l.stats[k] || 0, r.stats[k] || 0, b ? (b.stats[k] || 0) : 0);
-    }
-    for (const k of ["blitzBest", "survivalBest", "flawlessMax"]) {
-      out.stats[k] = pickMax(l.stats[k] || 0, r.stats[k] || 0, b ? (b.stats[k] || 0) : 0);
+    // Every stat is a running count unless it's listed here as a record, so a new stat can't be dropped by a sync.
+    const records = ["blitzBest", "survivalBest", "flawlessMax", "bestKs"], ownRule = ["modes", "speed", "studyDays"];
+    for (const k of new Set([...Object.keys(l.stats), ...Object.keys(r.stats)])) {
+      if (ownRule.includes(k)) continue;
+      out.stats[k] = (records.includes(k) ? pickMax : pickDelta)(l.stats[k] || 0, r.stats[k] || 0, b ? (b.stats[k] || 0) : 0);
     }
     for (const tk of ["modes", "speed"]) {
       const lm = l.stats[tk] || {}, rm = r.stats[tk] || {}, bm = (b && b.stats[tk]) || {};
@@ -8156,7 +8162,7 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
         for (const k of new Set([...Object.keys(l.ct.n || {}), ...Object.keys(r.ct.n || {})])) {
           n[k] = bct ? delta3((l.ct.n || {})[k] || 0, (r.ct.n || {})[k] || 0, (bct.n || {})[k] || 0) : Math.max((l.ct.n || {})[k] || 0, (r.ct.n || {})[k] || 0);
         }
-        out.ct = { day: l.ct.day, n, done: [...new Set([...(l.ct.done || []), ...(r.ct.done || [])])] };
+        out.ct = { day: l.ct.day, n, done: [...new Set([...(l.ct.done || []), ...(r.ct.done || [])])], reroll: Math.max(l.ct.reroll || 0, r.ct.reroll || 0) };
       } else out.ct = cloneJson((r.ct.day || "") > (l.ct.day || "") ? r.ct : l.ct);
     } else if (l.ct || r.ct) out.ct = cloneJson(l.ct || r.ct);
     if (l.cw && r.cw) {
@@ -8361,11 +8367,47 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
     } catch (e) { st.className = "status err"; st.textContent = (e && e.message) || "Couldn't make the backup file."; }
     finally { btn.disabled = false; }
   }
+  // Write merged data into the decks and cards already in memory. An open deck editor keeps pointing at those
+  // same objects, so what's typed after a sync still belongs to the deck that gets saved.
+  function updateDeckInPlace(cur, next) {
+    const byId = new Map(cur.cards.map(c => [c.id, c]));
+    const cards = next.cards.map(nc => {
+      const c = byId.get(nc.id); if (!c) return cloneJson(nc);
+      const { choices, answer } = c;
+      for (const k of Object.keys(c)) delete c[k];
+      Object.assign(c, cloneJson(nc));
+      if (c.a && choices) { c.choices = choices; c.answer = answer; } // a flashcard's choices are never saved
+      soundMemo.delete(c);
+      return c;
+    });
+    for (const k of Object.keys(cur)) delete cur[k];
+    Object.assign(cur, cloneJson({ ...next, cards: [] }), { cards });
+  }
+  // Everything in memory changes in one go, before any waiting, so nothing done meanwhile can be overwritten.
+  function applyMerged(m, { quiet = true, profile = true } = {}) {
+    const was = syncQuiet; syncQuiet = quiet;
+    let removals = [];
+    try {
+      for (const d of m.decks) {
+        const cur = decks.get(d.id);
+        if (cur && sameVal(serialize(cur), d)) continue;
+        if (cur) updateDeckInPlace(cur, d); else ingest(d.id, d);
+        persist(decks.get(d.id));
+      }
+      if (profile) { loadProfileData(m.profile); saveProfile(); }
+      removals = m.removedIds.map(id => removeDeck(id));
+    } finally { syncQuiet = was; }
+    if (editDeck && !$("#view-cards").classList.contains("hidden")) {
+      if (m.removedIds.includes(editDeck.id)) {
+        stopRec(); editDeck = null; renderLibrary(); show("library"); toast("That deck was deleted on another device");
+      } else if (!editingId) renderCards();
+    }
+    return Promise.all(removals);
+  }
   function applyBackup(data, { merge = true } = {}) {
     if (merge) {
       const m = mergeSyncData(localSnapshotFromMemory(), data, null);
-      for (const d of m.decks) { ingest(d.id, d); persist(decks.get(d.id)); }
-      if (data.profile) { loadProfileData(m.profile); saveProfile(); }
+      applyMerged(m, { quiet: false, profile: !!data.profile });
       renderLibrary(); renderStats();
       return { count: m.decks.length, added: m.stats.decksAdded, updated: m.stats.decksUpdated, cardsUpdated: m.stats.cardsUpdated };
     }
@@ -8416,7 +8458,7 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
         const bj = zip.file("backup.json"); if (!bj) throw new Error("That zip isn't a Rapid Recall backup.");
         data = JSON.parse(await bj.async("string"));
       }
-      if (!data || data.app !== "rapid-recall" || !Array.isArray(data.decks)) throw new Error("That isn't a Rapid Recall backup.");
+      if (!isSyncSnap(data)) throw new Error("That isn't a Rapid Recall backup.");
       const { map, missed } = await restoreZipMedia(zip, data.media, say);
       if (Object.keys(data.media || {}).length) {
         data.decks = data.decks.map(d => remapDeckAssets(d, id => map[id] || null, { strict: true }));
@@ -8448,6 +8490,60 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
   const GDRIVE_SCOPE = "https://www.googleapis.com/auth/drive.appdata";
   const SYNC_FILENAME = "rapid-recall-sync.json";
   const HASH_RE = /^m_[0-9a-f]{32}$/;
+
+  // Every pushed copy gets an id (rev) and lists the copies it was built from (history). This device remembers what the
+  // last few copies held, so a merge always compares against one that both sides really started from. If an upload
+  // failed, or another device overwrote it, that copy isn't in the remote's history and an earlier one is used.
+  const RING_MAX = 4, HISTORY_MAX = 60;
+  const isSyncSnap = d => !!d && d.app === "rapid-recall" && Array.isArray(d.decks);
+  function notSyncFile() {
+    const e = new Error("That isn't a Rapid Recall sync file, so nothing was changed. Pick your sync file or an empty one."); e.code = "notsync"; return e;
+  }
+  function parseSyncText(text) {
+    let d; try { d = JSON.parse(text); } catch { throw notSyncFile(); }
+    if (!isSyncSnap(d)) throw notSyncFile();
+    return d;
+  }
+  // Copies from versions before 1.0.28 have no rev: the device and time they were made identify them.
+  const revOf = snap => snap.rev || (snap.madeAt ? `legacy:${snap.device || ""}:${snap.madeAt}` : "");
+  const pickBaseRev = (line, remote) => {
+    const known = new Set([revOf(remote), ...(remote.history || [])]);
+    return line.revs.find(rev => known.has(rev)) || "";
+  };
+  async function loadLineage(key) {
+    const idx = await SyncDB.get("kv", key + ":ring");
+    if (idx && Array.isArray(idx.revs)) return { key, revs: idx.revs, history: idx.history || [], legacy: null };
+    return { key, revs: [], history: [], legacy: await SyncDB.get("kv", key) || null };
+  }
+  async function findBase(line, remote) {
+    const rev = pickBaseRev(line, remote);
+    if (rev) return await SyncDB.get("kv", line.key + ":b:" + rev) || null;
+    const fromOld = !remote.rev || (remote.history || []).some(x => x.startsWith("legacy:"));
+    return !line.revs.length && fromOld ? line.legacy : null;
+  }
+  // Drop the oldest copies first, but never the one the remote holds now: failed uploads would push it out.
+  function trimRing(revs, keep) {
+    const out = revs.slice();
+    while (out.length > RING_MAX) {
+      let i = out.length - 1; if (out[i] === keep) i--;
+      out.splice(i, 1);
+    }
+    return out;
+  }
+  async function rememberBase(line, rev, base, { history = [], keep = "" } = {}) {
+    if (!rev) return;
+    const before = line.revs;
+    if (!before.includes(rev)) {
+      await SyncDB.set("kv", line.key + ":b:" + rev, base);
+      line.revs = trimRing([rev, ...before], keep || rev);
+    }
+    line.history = [...new Set([rev, ...history, ...line.history])].slice(0, HISTORY_MAX);
+    await SyncDB.set("kv", line.key + ":ring", { revs: line.revs, history: line.history });
+    for (const old of before) if (!line.revs.includes(old)) await SyncDB.del("kv", line.key + ":b:" + old);
+    if (line.legacy) { line.legacy = null; await SyncDB.del("kv", line.key); }
+  }
+  const rememberRemote = (line, remote, base) => rememberBase(line, revOf(remote), base, { history: remote.history || [], keep: revOf(remote) });
+  function stampSnapshot(line, snap) { snap.rev = uid("r"); snap.history = line.history.slice(); return snap; }
 
   function defaultSyncCfg() {
     return { kind: "off", auto: true, lastSync: 0, lastErr: "", gdriveClientId: "", webdav: { url: "", user: "", pass: "" }, manualMedia: true };
@@ -8665,8 +8761,11 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
           await loadLib(LIBS.jszip, () => window.JSZip);
           remoteZip = await JSZip.loadAsync(file);
           const jf = remoteZip.file("backup.json") || remoteZip.file(SYNC_FILENAME);
-          if (!jf) return { remote: null, remoteMediaIds: new Map() };
-          const remote = JSON.parse(await jf.async("string"));
+          if (!jf) {
+            if (Object.keys(remoteZip.files).length) throw notSyncFile();
+            return { remote: null, remoteMediaIds: new Map() };
+          }
+          const remote = parseSyncText(await jf.async("string"));
           const mediaEntries = Object.entries(remote.media || {});
           if (mediaEntries.some(([k]) => !HASH_RE.test(k))) {
             const { map } = await restoreZipMedia(remoteZip, remote.media, () => {});
@@ -8679,7 +8778,7 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
         }
         const text = await file.text();
         if (!text.trim()) return { remote: null, remoteMediaIds: new Map() };
-        return { remote: JSON.parse(text), remoteMediaIds: new Map() };
+        return { remote: parseSyncText(text), remoteMediaIds: new Map() };
       },
       async getMedia(hashId, meta, remoteMediaIds) {
         if (!remoteZip) return null;
@@ -8764,22 +8863,17 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
         if (!jf) throw new Error("That zip isn't a Rapid Recall sync file.");
         data = JSON.parse(await jf.async("string"));
       }
-      if (!data || data.app !== "rapid-recall" || !Array.isArray(data.decks)) throw new Error("That isn't a Rapid Recall sync file.");
+      if (!isSyncSnap(data)) throw new Error("That isn't a Rapid Recall sync file.");
       const { map, missed } = await restoreZipMedia(zip, data.media, say);
       if (Object.keys(data.media || {}).length) {
         data.decks = data.decks.map(d => remapDeckAssets(d, id => map[id] || null, { strict: true }));
       }
-      const base = await SyncDB.get("kv", "base:manual").catch(() => null);
-      const localSnap = localSnapshotFromMemory();
-      const merged = mergeSyncData(localSnap, data, base);
-      syncQuiet = true;
-      try {
-        for (const id of merged.removedIds) await removeDeck(id);
-        for (const d of merged.decks) { ingest(d.id, d); persist(decks.get(d.id)); }
-        loadProfileData(merged.profile); saveProfile();
-        await flush(); await writeProfile();
-      } finally { syncQuiet = false; }
-      try { await SyncDB.set("kv", "base:manual", merged.base); } catch {}
+      const line = await loadLineage("base:manual"), base = await findBase(line, data);
+      if (isDrilling()) throw new Error("Finish your drill first, then merge the sync file again.");
+      const merged = mergeSyncData(localSnapshotFromMemory(), data, base);
+      await applyMerged(merged);
+      await flush(); await writeProfile();
+      await rememberRemote(line, data, makeSyncBase({ ...data, madeAt: Date.now() }));
       syncCfg.kind = "manual"; syncCfg.lastSync = Date.now(); syncCfg.lastErr = ""; saveSyncCfg();
       renderLibrary(); renderStats();
       const missTxt = missed ? ` ${missed} media file${missed === 1 ? "" : "s"} couldn't be restored.` : "";
@@ -8796,7 +8890,8 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
     try {
       if (dirty.size) await flush();
       if (profTimer) await writeProfile();
-      let out, name;
+      let out, name, rev, base;
+      const line = await loadLineage("base:manual");
       if (includeMedia) {
         say("Packing sync file with pictures and audio…");
         await loadLib(LIBS.jszip, () => window.JSZip);
@@ -8812,16 +8907,18 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
         }
         const snap = await buildContentAddressedSnapshot();
         snap.data.media = media;
+        rev = stampSnapshot(line, snap.data).rev; base = snap.base;
         zip.file("backup.json", JSON.stringify(snap.data));
         out = await zip.generateAsync({ type: "blob" });
         name = "rapid-recall-sync.zip";
       } else {
-        out = new Blob([JSON.stringify(localSnapshotFromMemory())], { type: "application/json" });
+        const snap = stampSnapshot(line, localSnapshotFromMemory());
+        rev = snap.rev; base = makeSyncBase(snap);
+        out = new Blob([JSON.stringify(snap)], { type: "application/json" });
         name = SYNC_FILENAME;
       }
       await saveOut(name, out, say, "Downloads aren't available here. Use Backup → Copy backup instead.");
-      const base = makeSyncBase(localSnapshotFromMemory());
-      try { await SyncDB.set("kv", "base:manual", base); } catch {}
+      await rememberBase(line, rev, base);
       syncCfg.kind = "manual"; syncCfg.lastSync = Date.now(); syncCfg.lastErr = ""; saveSyncCfg();
       try { localStorage.removeItem(SYNC_DIRTY_KEY); } catch {}
       setSyncStatus(`Saved ${name} (${fmtBytes(out.size)}). Put it in your synced folder (Drive, Dropbox, OneDrive, Syncthing, etc.).`, "ok");
@@ -9109,7 +9206,7 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
 
   // ---------- Content-addressed snapshot helper ----------
   async function buildContentAddressedSnapshot() {
-    const snap = localSnapshotFromMemory();
+    const snap = localSnapshotFromMemory(), base = makeSyncBase(snap);
     const assetIds = [...collectDeckAssetIds(snap.decks)];
     const map = {}, mediaIndex = {}, mediaBlobs = new Map();
     for (const id of assetIds) {
@@ -9137,7 +9234,7 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
     }
     snap.decks = snap.decks.map(d => remapDeckAssets(d, id => map[id] || id));
     snap.mediaIndex = mediaIndex;
-    return { data: snap, mediaIndex, mediaBlobs };
+    return { data: snap, base, mediaIndex, mediaBlobs };
   }
 
   // ---------- Sync orchestrator ----------
@@ -9181,6 +9278,7 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
       const provider = await getActiveProvider();
       if (!provider) return;
       const { remote, remoteMediaIds } = await provider.pull({ interactive });
+      if (remote && !isSyncSnap(remote)) throw notSyncFile();
       let mediaDownloaded = 0, mediaUploaded = 0;
 
       // Download missing remote content-addressed media and remap remote decks to local IDs BEFORE merging
@@ -9209,22 +9307,21 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
         }
       }
 
-      const base = await SyncDB.get("kv", provider.baseKey).catch(() => null);
+      const line = await loadLineage(provider.baseKey), base = remote ? await findBase(line, remote) : null;
+      // A drill started while the download ran: leave its cards alone and sync when it ends.
+      if (isDrilling()) { syncPending = true; setSyncStatus("Sync is waiting for your drill to end.", "work"); return; }
       const localSnap = localSnapshotFromMemory();
       const merged = remote
         ? mergeSyncData(localSnap, remote, base)
         : { decks: localSnap.decks, profile: localSnap.profile, removedIds: [], base: makeSyncBase(localSnap), stats: { decksAdded: 0, decksUpdated: 0, decksRemoved: 0, cardsUpdated: 0, localChanged: false, remoteChanged: true } };
 
       if (merged.stats.localChanged) {
-        syncQuiet = true;
-        try {
-          for (const id of merged.removedIds) await removeDeck(id);
-          for (const d of merged.decks) { ingest(d.id, d); persist(decks.get(d.id)); }
-          loadProfileData(merged.profile); saveProfile();
-          await flush(); await writeProfile();
-        } finally { syncQuiet = false; }
+        await applyMerged(merged);
+        await flush(); await writeProfile();
         renderLibrary();
       }
+      // From here this device holds everything the remote copy had, even if the upload below fails.
+      if (remote) await rememberRemote(line, remote, makeSyncBase({ ...remote, madeAt: Date.now() }));
 
       const shouldPush = !remote || merged.stats.remoteChanged;
       let outPack = null;
@@ -9240,6 +9337,9 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
             } catch {}
           }
         }
+        // Remembered before the upload, in case it arrives but the reply doesn't.
+        const { rev } = stampSnapshot(line, outPack.data);
+        await rememberBase(line, rev, outPack.base, { keep: remote ? revOf(remote) : "" });
         if (provider.inlineZip) {
           await provider.push(outPack.data, outPack.mediaBlobs);
         } else if (!remote || merged.stats.remoteChanged || mediaUploaded > 0) {
@@ -9247,7 +9347,6 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
         }
       }
 
-      try { await SyncDB.set("kv", provider.baseKey, merged.base); } catch {}
       syncCfg.lastSync = Date.now(); syncCfg.lastErr = ""; saveSyncCfg();
       if (syncEdits === editsAtStart) { try { localStorage.removeItem(SYNC_DIRTY_KEY); } catch {} }
       const parts = [];
@@ -9263,6 +9362,7 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
       if ($("#view-stats") && !$("#view-stats").classList.contains("hidden")) renderSyncPanel();
     } catch (e) {
       const msg = (e && e.message) || "Sync failed.";
+      if (e && e.code === "notsync" && syncCfg.kind === "file") { await saveFsHandle(null); syncCfg.kind = "manual"; renderSyncPanel(); }
       syncCfg.lastErr = msg; saveSyncCfg();
       setSyncStatus(msg, "err");
       if (manual) toast(msg);
@@ -10769,7 +10869,7 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
     $("#btn-last-guess").classList.add("hidden");
     $("#d-swipe-tip").classList.add("hidden"); $("#d-swipe-hint").classList.add("hidden");
     $("#d-editor").classList.add("hidden"); S.editing = false;
-    if (S.answered) finishDrill(); else { S = null; renderLibrary(); show("library"); }
+    if (S.answered) finishDrill(); else { S = null; renderLibrary(); show("library"); syncSoon(1500); }
   }
 
   $("#btn-next").addEventListener("click", () => { if (S && S.locked) nextCard(); });
