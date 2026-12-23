@@ -35,7 +35,7 @@ It's made for things you have to know cold: languages like Japanese, medical sch
   </tr>
   <tr>
     <td><img src="docs/media/pets.png" alt="The shop's Pets tab: Shop Cat, Night Owl, Lucky Fox, Iron Turtle, Robo Pup and Combo Eagle with their perks. Two are adopted, with level bars."><br><b>Pets with perks.</b> A pet levels up as you study and boosts coins, XP, crates or your combo cap.</td>
-    <td><img src="docs/media/stats.png" alt="Stats: reviews today, 30-day retention, day streak, cards learned, storage use, a study-days heatmap and reviews coming up."><br><b>Stats that matter.</b> Retention, reviews coming up, a study-days heatmap, custom study across decks, and backups.</td>
+    <td><img src="docs/media/stats.png" alt="Stats: reviews today, 30-day retention, day streak, cards learned, storage use, a study-days heatmap and reviews coming up."><br><b>Stats that matter.</b> Retention, reviews coming up, and a study-days heatmap.</td>
   </tr>
 </table>
 
@@ -86,7 +86,7 @@ The three practice modes earn rewards and leave review dates and daily new-card 
 - New cards a day for each deck, including 0 for reviews only
 - Search, a deck editor with pictures, multiple-choice or Q&A cards, bulk add, and reverse cards
 - Import Anki (`.apkg`, `.colpkg`), JSON, and text or CSV (Quizlet exports work); export a deck or a whole parent deck to Anki
-- **Stats → Reset** puts back only what you tick: card progress, history, game progress, settings, folders and more
+- **Settings → Reset** puts back only what you tick: card progress, history, game progress, settings, folders and more
 
 **Music**
 - 22 songs, each with a verse and chorus, a melody and a full band in its style: chiptune, funk, G-funk, disco, soul, lo-fi, piano, jazz, synthwave, orchestral, drum & bass, dubstep, hip hop, trap and rock. Three of them can't be bought, only earned
@@ -118,7 +118,7 @@ The three practice modes earn rewards and leave review dates and daily new-card 
 | **Android app** | Download the `.apk` from [Releases](../../releases) and open it on your phone. You may need to allow installs from your browser or file manager. | Yes |
 | **Single file** | Download `Rapid-Recall-Offline-*.html` from [Releases](../../releases), save it anywhere and open it in Chrome or Chromium. | Yes |
 
-Each copy keeps its own decks and progress on that device. To move them between copies, use **Stats → Backup → Save backup file**, then **Load backup file** in the other copy. The backup holds your decks, progress, coins, unlocks, pictures and audio.
+Each copy keeps its own decks and progress on that device. To move them between copies, use **Settings → Backup & storage → Save backup file**, then **Load backup file** in the other copy. The backup holds your decks, progress, coins, unlocks, pictures and audio.
 
 ## Getting decks in
 
