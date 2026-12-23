@@ -722,6 +722,28 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
 .imp-files { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; font-size: 13px; color: var(--muted); }
 .imp-files .badge { max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+/* Main menu: tabs under the title, or a bar along the bottom on phones */
+.nav { flex: 1 1 100%; display: flex; gap: 4px; margin-bottom: -12px; }
+.nav button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 16px; border: 0; border-bottom: 4px solid transparent; background: none; color: var(--muted); font-weight: 600; cursor: pointer; }
+.nav button:hover { color: var(--ink); }
+.nav button[aria-current] { color: var(--ink); border-bottom-color: var(--accent); }
+.nav svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+body.drilling .nav { display: none; }
+@media (max-width: 700px) {
+  .nav { position: fixed; inset: auto 0 0 0; z-index: 15; margin: 0; gap: 0; background: var(--surface); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom, 0px); }
+  .nav button { flex: 1; flex-direction: column; justify-content: center; gap: 2px; min-height: 58px; padding: 6px 2px; border-bottom: 0; border-top: 3px solid transparent; font-size: 13px; }
+  .nav button[aria-current] { color: var(--accent); border-top-color: var(--accent); }
+  .nav svg { width: 22px; height: 22px; }
+  body:not(.drilling) .wrap { padding-bottom: calc(90px + env(safe-area-inset-bottom, 0px)); }
+  body:not(.drilling) .toast { bottom: calc(74px + env(safe-area-inset-bottom, 0px)); }
+  .brand .tag { display: none; }
+}
+.pane { display: grid; gap: 16px; }
+.seg.wide { display: flex; }
+.seg.wide button { flex: 1; min-height: 44px; font: 600 15px var(--font-body); }
+.custom-study[open] { display: grid; gap: 10px; }
+.vol-toggles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
 /* Cross-device sync panel */
 .pill.sync-btn { cursor: pointer; }
 .pill.sync-btn:hover { border-color: var(--ink); color: var(--ink); }
@@ -743,12 +765,15 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
     </div>
     <div class="top-right">
       <span id="coin-pill" class="pill coin" title="Coins">$0</span>
-      <button id="btn-music" class="btn small" type="button" aria-pressed="true">Music on</button>
-      <button id="btn-sound" class="btn small" type="button" aria-pressed="true">Sound on</button>
-      <button id="btn-quiet" class="btn small" type="button" aria-pressed="false" title="Quiet mode: skip cards you have to hear (listening, dictation) and don't auto-play card audio. They stay due for later.">Quiet mode off</button>
-      <button id="btn-vol" class="btn small" type="button">Volume</button>
+      <button id="btn-vol" class="btn small" type="button">Sound</button>
       <span id="store-pill" class="pill">Connecting…</span>
     </div>
+    <nav id="main-nav" class="nav" aria-label="Main menu">
+      <button type="button" data-go="library"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="14" height="12" rx="2"/><path d="M7 4h12a2 2 0 0 1 2 2v10"/></svg>Decks</button>
+      <button type="button" data-go="stats"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-7M12 20V4M19 20v-11"/></svg>Stats</button>
+      <button type="button" data-go="shop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l1 12H4z"/><path d="M9 11V7a3 3 0 0 1 6 0v4"/></svg>Shop</button>
+      <button type="button" data-go="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg>Settings</button>
+    </nav>
   </header>
 
   <!-- LIBRARY -->
@@ -761,8 +786,6 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
           <p id="lib-summary" class="summary"></p>
         </div>
         <div class="deck-actions">
-          <button id="btn-stats" class="btn" type="button">Stats</button>
-          <button id="btn-shop" class="btn" type="button">Shop</button>
           <button id="btn-folders" class="btn" type="button" aria-expanded="false" aria-controls="folder-mgr">Folders</button>
           <button id="btn-blank-main" class="btn" type="button">New blank deck</button>
           <button id="btn-new" class="btn primary" type="button">Add a deck</button>
@@ -814,6 +837,11 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
           <button class="btn primary" type="button" id="quick-start" aria-describedby="quick-description"></button>
         </div>
       </section>
+      <details id="custom-study" class="howto custom-study">
+        <summary>Custom study: misses, leeches, hardest, study ahead, flagged</summary>
+        <p class="muted" style="font-size:14px">Pull cards from every deck into one session. Results save back to each card's own deck.</p>
+        <div id="st-custom" class="shop-grid"></div>
+      </details>
       <div id="decks" class="decks"></div>
     </div>
   </section>
@@ -931,13 +959,8 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
     <div class="drill" style="gap:16px">
       <div class="lib-head">
         <div style="display:grid;gap:4px"><h2>Stats</h2><p id="st-sum" class="summary"></p></div>
-        <button id="btn-stats-back" class="btn" type="button">&larr; Back to decks</button>
       </div>
       <div id="st-tiles" class="stats"></div>
-      <div class="panel" style="gap:12px">
-        <h3>Storage</h3>
-        <div id="st-store" style="display:grid;gap:14px"><p class="muted" style="font-size:14px">Checking…</p></div>
-      </div>
       <div class="panel" style="gap:10px">
         <h3>Study days</h3>
         <div id="st-heat" class="heat" role="img" aria-label="Cards studied per day for the last 20 weeks"></div>
@@ -962,10 +985,29 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
         <h3>Deck breakdown</h3>
         <div id="st-decks" class="st-list"></div>
       </div>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="view-settings" class="hidden" aria-label="Settings">
+    <div class="drill" style="gap:16px">
+      <div class="lib-head"><h2>Settings</h2></div>
+      <div id="set-tabs" class="chips" role="group" aria-label="Settings sections">
+        <button class="chip" type="button" data-tab="study">Study &amp; sound</button>
+        <button class="chip" type="button" data-tab="sync">Sync</button>
+        <button class="chip" type="button" data-tab="backup">Backup &amp; storage</button>
+        <button class="chip" type="button" data-tab="reset">Reset</button>
+      </div>
+      <div class="pane" data-pane="study">
       <div class="panel" style="gap:10px">
-        <h3>Custom study</h3>
-        <p class="muted" style="font-size:14px">Pull cards from every deck into one session. Results save back to each card's own deck.</p>
-        <div id="st-custom" class="shop-grid"></div>
+        <h3>Daily goal</h3>
+        <p class="muted" style="font-size:14px">Answer this many cards a day to grow your day streak. Each goal you hit pays $100.</p>
+        <div class="seg" role="group" aria-label="Cards per day" id="seg-goal">
+          <button type="button" data-v="20" aria-pressed="false">20</button>
+          <button type="button" data-v="30" aria-pressed="true">30</button>
+          <button type="button" data-v="50" aria-pressed="false">50</button>
+          <button type="button" data-v="100" aria-pressed="false">100</button>
+        </div>
       </div>
       <div class="panel" style="gap:10px">
         <h3>Target retention</h3>
@@ -976,6 +1018,13 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
           <button type="button" data-v="0.95" aria-pressed="false">95%</button>
         </div>
       </div>
+      <div class="panel" style="gap:10px">
+        <h3>Sound</h3>
+        <p class="muted" style="font-size:14px">Music, sound effects, volumes and Quiet mode. The Sound button at the top opens the same controls. Soundtracks and sound packs are in the Shop, under Style.</p>
+        <div class="form-actions"><button id="set-sound" class="btn" type="button">Open sound controls</button></div>
+      </div>
+      </div>
+      <div class="pane" data-pane="sync">
       <div class="panel" style="gap:12px" id="sync-panel">
         <h3>Sync across devices</h3>
         <p class="muted" style="font-size:14px">Optional. Keep decks, review schedules, coins, unlocks, pictures and audio in sync using storage you control. Leave it off to stay device-only.</p>
@@ -1067,6 +1116,8 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
         </div>
         <span id="sync-status" class="status" role="status" aria-live="polite"></span>
       </div>
+      </div>
+      <div class="pane" data-pane="backup">
       <div class="panel" style="gap:10px">
         <h3>Backup</h3>
         <p class="muted" style="font-size:14px">Save everything (decks, progress, coins, unlocks, pictures and audio) as one file. Loading a backup merges by default, keeping each card's most recent review.</p>
@@ -1086,6 +1137,12 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
         <textarea id="bk-text" class="hidden" style="min-height:140px" aria-label="Backup text"></textarea>
         <span id="bk-status" class="status" role="status" aria-live="polite"></span>
       </div>
+      <div class="panel" style="gap:12px">
+        <h3>Storage</h3>
+        <div id="st-store" style="display:grid;gap:14px"><p class="muted" style="font-size:14px">Checking…</p></div>
+      </div>
+      </div>
+      <div class="pane" data-pane="reset">
       <div class="panel" style="gap:12px" id="reset-panel">
         <h3>Reset</h3>
         <p class="muted" style="font-size:14px">Tick what you want to start over. Anything you don't tick stays as it is. Save a backup file first if you might want it back.</p>
@@ -1103,6 +1160,7 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
         </div>
         <span id="rs-status" class="status" role="status" aria-live="polite"></span>
       </div>
+      </div>
     </div>
   </section>
 
@@ -1114,30 +1172,28 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
           <h2>Shop</h2>
           <p class="summary">You have <strong id="shop-coins">$0</strong>. Earn more with right answers, combos, loot crates and daily goals.</p>
         </div>
-        <button id="btn-shop-back" class="btn" type="button">Back to decks</button>
       </div>
-      <div id="shop-tabs" class="chips" role="tablist" aria-label="Shop sections"></div>
+      <div id="shop-groups" class="seg wide" role="group" aria-label="Shop sections"></div>
+      <div id="shop-tabs" class="chips" role="tablist" aria-label="In this section"></div>
       <p id="shop-note" class="muted" style="font-size:14px"></p>
       <div id="shop-body" class="shop-grid"></div>
-      <div class="panel" style="gap:10px">
-        <h3>Daily goal</h3>
-        <p class="muted" style="font-size:14px">Answer this many cards a day to grow your day streak. Each goal you hit pays $100.</p>
-        <div class="seg" role="group" aria-label="Cards per day" id="seg-goal">
-          <button type="button" data-v="20" aria-pressed="false">20</button>
-          <button type="button" data-v="30" aria-pressed="true">30</button>
-          <button type="button" data-v="50" aria-pressed="false">50</button>
-          <button type="button" data-v="100" aria-pressed="false">100</button>
-        </div>
-      </div>
     </div>
   </section>
 
   <!-- NEW DECK -->
   <section id="view-new" class="hidden" aria-label="New deck">
-    <div class="form-actions" style="margin-bottom:16px">
-      <button id="btn-new-back" class="btn" type="button">← Back to decks</button>
+    <div class="lib-head" style="margin-bottom:16px">
+      <h2>Add a deck</h2>
+      <button id="btn-new-back" class="btn" type="button">&larr; Back to decks</button>
     </div>
-    <div class="panel" style="margin-bottom:20px">
+    <div id="new-tabs" class="chips" role="group" aria-label="Ways to add a deck" style="margin-bottom:16px">
+      <button class="chip" type="button" data-tab="import">Import Anki or a file</button>
+      <button class="chip" type="button" data-tab="blank">Type your own</button>
+      <button class="chip ai-only" type="button" data-tab="text">From a video or text</button>
+      <button class="chip ai-only" type="button" data-tab="picture">From a picture</button>
+      <button class="chip" type="button" data-tab="json">Paste JSON</button>
+    </div>
+    <div class="panel" data-pane="blank">
       <div style="display:grid;gap:4px">
         <h2>Make your own deck</h2>
         <p class="muted" style="font-size:15px">Start empty and type your own cards in the deck editor: question-and-answer or multiple choice, with pictures if you want.</p>
@@ -1153,10 +1209,9 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
       <div class="form-actions"><button id="btn-blank" class="btn primary" type="button">Create and open the editor</button></div>
     </div>
 
-    <form id="new-form" class="panel ai-only" autocomplete="off">
+    <form id="new-form" data-pane="text" class="panel ai-only" autocomplete="off">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
         <h2>From a video or any text</h2>
-        <button id="btn-cancel-new" class="btn small" type="button">Back to decks</button>
       </div>
 
       <div class="field">
@@ -1237,10 +1292,10 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
 
     </form>
 
-    <div class="panel" style="margin-top:20px">
+    <div class="panel" data-pane="json">
       <div style="display:grid;gap:4px">
         <h2>Paste a deck</h2>
-        <p class="muted" style="font-size:15px">Paste one deck or a JSON array of multiple decks (<code>[{"title":"…","cards":[…]}, …]</code>), or pick one or more <code>.json</code> files under Import cards below.</p>
+        <p class="muted" style="font-size:15px">Paste one deck or a JSON array of multiple decks (<code>[{"title":"…","cards":[…]}, …]</code>), or pick one or more <code>.json</code> files under Import Anki or a file.</p>
       </div>
       <div class="field">
         <label for="json-in">Deck JSON</label>
@@ -1253,7 +1308,7 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
       </div>
     </div>
 
-    <div class="panel ai-only" style="margin-top:20px">
+    <div class="panel ai-only" data-pane="picture">
       <div style="display:grid;gap:4px">
         <h2>From a picture</h2>
         <p class="muted" style="font-size:15px">Snap or upload a diagram, wiring schematic, engine bay, rack, textbook page or slide. Claude looks at it and writes questions, and the picture shows with every card.</p>
@@ -1278,7 +1333,7 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
       </div>
     </div>
 
-    <div class="panel" style="margin-top:20px">
+    <div class="panel" data-pane="import">
       <div style="display:grid;gap:4px">
         <h2>Import cards</h2>
         <p class="muted" style="font-size:15px">Bring in Anki decks, Quizlet exports, JSON deck bundles, or your own lists — one or many at a time. Each card becomes a timed multiple-choice question, using answers from other cards in the deck as the wrong choices, and goes on the same spaced-repetition schedule.</p>
@@ -1366,12 +1421,10 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
           <button id="btn-last-guess" class="btn small hidden" type="button" title="Mark the previous card as a guess to practice it in Weak Spots">Last was a guess</button>
           <button id="btn-auto" class="btn small" type="button" aria-pressed="true" title="After a card, go straight to the next one or stop and wait">Auto-next on</button>
           <button id="btn-timer" class="btn small" type="button" aria-pressed="true" title="Turn the clock on or off for this drill (T)">Timer on</button>
-          <button id="btn-dmusic" class="btn small" type="button" aria-pressed="true" title="Music on or off (M)">Music on</button>
-          <button id="btn-dsfx" class="btn small" type="button" aria-pressed="true" title="Game sound effects on or off (E). Card audio still plays.">Effects on</button>
           <button id="btn-dquiet" class="btn small" type="button" aria-pressed="false" title="Quiet mode: skip cards you have to hear (listening, dictation) and don't auto-play card audio (Q)">Quiet mode off</button>
           <button id="btn-handsfree" class="btn small" type="button" aria-pressed="false" title="Hands-free commute mode: auto-reads questions and answers and moves on (H)">Hands-free off</button>
           <select id="d-hf-sec" class="hidden" aria-label="Hands-free pause before answer"><option value="3">3s</option><option value="5" selected>5s</option><option value="8">8s</option><option value="12">12s</option></select>
-          <button id="btn-dvol" class="btn small" type="button">Volume</button>
+          <button id="btn-dvol" class="btn small" type="button" title="Music, sound effects and volume">Sound</button>
           <button id="btn-pause" class="btn small" type="button">Pause</button>
           <button id="btn-quit" class="btn small" type="button">End drill</button>
         </div>
@@ -1469,11 +1522,16 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
   </section>
 </div>
 
-<div id="vol-panel" class="volpanel hidden" role="dialog" aria-label="Volume">
+<div id="vol-panel" class="volpanel hidden" role="dialog" aria-label="Sound">
   <label>Music <input id="vol-music" type="range" min="0" max="100" step="5"></label>
   <label>Sound effects <input id="vol-sfx" type="range" min="0" max="100" step="5"></label>
-  <button id="vol-fx" class="btn small" type="button" aria-pressed="true">Effects on</button>
-  <button id="vol-close" class="btn small" type="button">Done</button>
+  <div class="vol-toggles">
+    <button id="btn-music" class="btn small" type="button" aria-pressed="true">Music on</button>
+    <button id="vol-fx" class="btn small" type="button" aria-pressed="true" title="Game sound effects. Card audio still plays.">Effects on</button>
+    <button id="btn-sound" class="btn small" type="button" aria-pressed="true" title="Everything except music: game effects and card audio">Sound on</button>
+    <button id="btn-quiet" class="btn small" type="button" aria-pressed="false" title="Quiet mode: skip cards you have to hear (listening, dictation) and don't auto-play card audio. They stay due for later.">Quiet mode off</button>
+  </div>
+  <button id="vol-close" class="btn primary small" type="button">Done</button>
 </div>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <div id="ks" class="ks" aria-live="assertive"></div><div id="flash" aria-hidden="true"></div>
@@ -2004,12 +2062,34 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
   window.addEventListener("pagehide", () => { if (dirty.size) flush(); });
 
   // ---------- Views ----------
-  const views = ["library", "shop", "cards", "stats", "new", "drill", "summary"];
+  const views = ["library", "shop", "cards", "stats", "settings", "new", "drill", "summary"];
   function show(v) {
     for (const name of views) $("#view-" + name).classList.toggle("hidden", name !== v);
     document.body.classList.toggle("drilling", v === "drill");
+    const here = ["stats", "shop", "settings"].includes(v) ? v : "library";
+    for (const b of document.querySelectorAll("#main-nav button")) { if (b.dataset.go === here) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); }
     window.scrollTo(0, 0);
   }
+  // The main menu: leave whatever is open (editor, results) cleanly, then draw the screen.
+  function go(v) {
+    if (isDrilling()) return;
+    clearHf(); stopSnd(); stopRec();
+    S = null; editDeck = null;
+    show(v);
+    if (v === "library") renderLibrary(); else if (v === "stats") renderStats(); else if (v === "shop") renderShop(); else if (v === "settings") renderSettings();
+  }
+  $("#main-nav").addEventListener("click", e => { const b = e.target.closest("button[data-go]"); if (b) go(b.dataset.go); });
+  // A row of chips that shows one [data-pane] of its screen at a time.
+  function paneTabs(bar, view) {
+    const pick = id => {
+      for (const b of $(bar).querySelectorAll("[data-tab]")) { const on = b.dataset.tab === id; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); }
+      for (const p of $(view).querySelectorAll("[data-pane]")) p.classList.toggle("hidden", p.dataset.pane !== id);
+    };
+    $(bar).addEventListener("click", e => { const b = e.target.closest("[data-tab]"); if (b) pick(b.dataset.tab); });
+    return pick;
+  }
+  const settingsTab = paneTabs("#set-tabs", "#view-settings"), newTab = paneTabs("#new-tabs", "#view-new");
+  settingsTab("study"); newTab("import");
 
   // ---------- Game layer: coins, combos, crates, shop, levels, daily streak ----------
   // Rewards sit on top of the SRS. Power-ups never change scheduling: a miss is still a miss, and a helped answer can't count as fast.
@@ -2778,10 +2858,10 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
   function refreshCoins() {
     const c = $("#coin-pill"); if (c) c.textContent = money(P.coins);
     document.documentElement.dataset.skin = SKINS.some(k => k.id === P.skin) ? P.skin : "classic";
-    for (const mu of [$("#btn-music"), $("#btn-dmusic")]) if (mu) { mu.textContent = P.music ? "Music on" : "Music off"; mu.setAttribute("aria-pressed", String(!!P.music)); }
+    for (const mu of [$("#btn-music")]) if (mu) { mu.textContent = P.music ? "Music on" : "Music off"; mu.setAttribute("aria-pressed", String(!!P.music)); }
     const au = $("#btn-auto"); if (au) { const on = P.autoNext !== false; au.textContent = on ? "Auto-next on" : "Auto-next off"; au.setAttribute("aria-pressed", String(on)); }
     const s = $("#btn-sound"); if (s) { s.textContent = P.sound ? "Sound on" : "Sound off"; s.setAttribute("aria-pressed", String(!!P.sound)); }
-    for (const fx of [$("#btn-dsfx"), $("#vol-fx")]) if (fx) { const on = sfxOn(); fx.textContent = on ? "Effects on" : "Effects off"; fx.setAttribute("aria-pressed", String(on)); }
+    for (const fx of [$("#vol-fx")]) if (fx) { const on = sfxOn(); fx.textContent = on ? "Effects on" : "Effects off"; fx.setAttribute("aria-pressed", String(on)); }
     for (const q of [$("#btn-quiet"), $("#btn-dquiet")]) if (q) { q.textContent = P.quiet ? "Quiet mode on" : "Quiet mode off"; q.setAttribute("aria-pressed", String(!!P.quiet)); }
     const hf = $("#btn-handsfree"); if (hf) { const on = !!P.handsFree; hf.textContent = on ? "Hands-free on" : "Hands-free off"; hf.setAttribute("aria-pressed", String(on)); }
     const hfs = $("#d-hf-sec"); if (hfs) { hfs.classList.toggle("hidden", !P.handsFree); hfs.value = String(P.handsFreeSec || 5); }
@@ -3194,9 +3274,15 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
   }
 
   let shopTab = "upgrades";
-  const SHOP_TABS = [["upgrades", "Upgrades"], ["challenges", "Challenges"], ["contracts", "Contracts"], ["relics", "Relics"], ["powerups", "Killstreaks"], ["mystery", "Mystery boxes"], ["pets", "Pets"], ["effects", "Effects"], ["themes", "Themes"], ["music", "Music"], ["titles", "Titles"], ["trophies", "Trophies"]];
+  const SHOP_GROUPS = [
+    ["Power up", [["upgrades", "Upgrades"], ["prestige", "Prestige"], ["powerups", "Killstreaks"], ["pets", "Pets"], ["mystery", "Mystery boxes"]]],
+    ["Goals", [["contracts", "Contracts"], ["challenges", "Challenges"], ["trophies", "Trophies"], ["relics", "Relics"]]],
+    ["Style", [["themes", "Themes"], ["music", "Music"], ["effects", "Effects"], ["titles", "Titles"]]]
+  ].map(([name, tabs]) => ({ name, tabs, last: tabs[0][0] }));
+  const SHOP_TABS = SHOP_GROUPS.flatMap(g => g.tabs);
   const SHOP_NOTES = {
-    upgrades: "Permanent boosts for this Prestige run. Tier 2 upgrades require Mastery Gates, and prices scale up each Prestige star. Overclock nodes and The Monument unlock at Prestige 1 and survive resets.",
+    upgrades: "Permanent boosts for this Prestige run. Tier 2 upgrades require Mastery Gates, and prices scale up each Prestige star.",
+    prestige: "Max every upgrade, then start a new run for a permanent star. Overclock nodes and The Monument unlock at Prestige 1 and survive resets.",
     challenges: "Toggle high-risk Challenge Modifiers for bonus coins, XP, and relic drops (plus a +10% synergy bonus per extra modifier). Complete escalating Skill Trials to earn coins, tokens, dust, and exclusive unlocks.",
     pets: `Equip one pet (plus a 50% support pet at Prestige 5). It levels up as you answer cards (2 pet XP for a right answer, 1 for a miss). Treats skip ahead to level ${PET_MAX} and cost more at higher levels; past ${PET_MAX} pets ascend to ${PET_ASC} by studying only.`,
     contracts: "Three new contracts every day and one every week. They pay tokens, and tokens are the only currency the Black Market takes. Coins can't buy tokens.",
@@ -3213,11 +3299,15 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
   function renderShop() {
     $("#shop-coins").textContent = money(P.coins);
     const tabs = $("#shop-tabs"); tabs.textContent = "";
-    for (const [id, label] of SHOP_TABS) tabs.append(el("button", { class: "chip" + (shopTab === id ? " on" : ""), type: "button", role: "tab", "aria-selected": String(shopTab === id), onclick: () => { shopTab = id; renderShop(); } }, label));
+    const group = SHOP_GROUPS.find(g => g.tabs.some(t => t[0] === shopTab)), groups = $("#shop-groups");
+    group.last = shopTab;
+    groups.textContent = "";
+    for (const g of SHOP_GROUPS) groups.append(el("button", { type: "button", "aria-pressed": String(g === group), onclick: () => { shopTab = g.last; renderShop(); } }, g.name));
+    for (const [id, label] of group.tabs) tabs.append(el("button", { class: "chip" + (shopTab === id ? " on" : ""), type: "button", role: "tab", "aria-selected": String(shopTab === id), onclick: () => { shopTab = id; renderShop(); } }, label));
     $("#shop-note").textContent = SHOP_NOTES[shopTab];
     const body = $("#shop-body"); body.textContent = "";
     const buyBtn = (price, onclick, label) => el("button", { class: "btn primary small", type: "button", disabled: P.coins < price, onclick }, label || `Buy \u00b7 ${money(price)}`);
-    if (shopTab === "upgrades") {
+    if (shopTab === "prestige") {
       const allMax = UPGRADES.every(u => (P.upgrades[u.id] || 0) >= u.vals.length - 1), pr = P.prestige || 0;
       const pCost = prestigeCost(pr), pCardsNeed = prestigeNeedCards(pr), pCardsHave = P.runCards || 0;
       const maxCount = UPGRADES.filter(u => (P.upgrades[u.id] || 0) >= u.vals.length - 1).length;
@@ -3242,19 +3332,6 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
         pr >= PRESTIGE_MAX && LI.need ? el("p", { class: "effect mono", text: `${LI.into.toLocaleString()} / ${LI.need.toLocaleString()} XP to rank ${LI.rank + 1}` }) : null,
         el("p", { class: "muted", text: nextU ? `Next unlock, rank ${nextU[0]}: ${nextU[1]}.` : "Every Legend unlock earned." })
       ]));
-      for (const u of UPGRADES) {
-        const lvl = P.upgrades[u.id] || 0, maxed = lvl >= u.vals.length - 1, price = maxed ? 0 : upgradePrice(lvl);
-        const gate = maxed ? { ok: true, text: "" } : upgradeGate(lvl);
-        body.append(shopCard("", [
-          el("div", { class: "item-top" }, [el("h3", { text: u.name }), el("div", { class: "pips", role: "img", "aria-label": `Level ${lvl} of ${u.vals.length - 1}` }, u.vals.slice(1).map((_, i) => el("i", { class: i < lvl ? "on" : "" })))]),
-          el("p", { class: "muted", text: u.desc }),
-          el("p", { class: "effect mono", text: maxed ? `Maxed: ${u.fmt(u.vals[lvl])}` : `${u.fmt(u.vals[lvl])} \u2192 ${u.fmt(u.vals[lvl + 1])}` }),
-          !maxed && !gate.ok ? el("p", { class: "gate", text: gate.text }) : null,
-          maxed ? el("button", { class: "btn small", type: "button", disabled: true }, "Maxed")
-            : !gate.ok ? el("button", { class: "btn small", type: "button", disabled: true }, "Gate locked")
-            : buyBtn(price, () => buyUpgrade(u.id), `Upgrade \u00b7 ${money(price)}`)
-        ]));
-      }
       // Infinite Endgame: Overclock Nodes & The Monument (Prestige 1+, survive Prestige resets)
       body.append(el("h3", { style: "grid-column:1/-1;margin:14px 0 0", text: pr < 1 ? "Infinite Overclock (unlocks at Prestige 1)" : "Infinite Overclock (survives Prestige)" }));
       for (const oc of OVERCLOCKS) {
@@ -3283,6 +3360,20 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
               el("button", { class: "btn primary small", type: "button", disabled: P.coins < 1, onclick: () => donateMonument(Math.min(P.coins, mRem)) }, P.coins >= mRem ? `Finish tier (${money(mRem)})` : `Donate all (${money(P.coins)})`)
             ])
       ]));
+    } else if (shopTab === "upgrades") {
+      for (const u of UPGRADES) {
+        const lvl = P.upgrades[u.id] || 0, maxed = lvl >= u.vals.length - 1, price = maxed ? 0 : upgradePrice(lvl);
+        const gate = maxed ? { ok: true, text: "" } : upgradeGate(lvl);
+        body.append(shopCard("", [
+          el("div", { class: "item-top" }, [el("h3", { text: u.name }), el("div", { class: "pips", role: "img", "aria-label": `Level ${lvl} of ${u.vals.length - 1}` }, u.vals.slice(1).map((_, i) => el("i", { class: i < lvl ? "on" : "" })))]),
+          el("p", { class: "muted", text: u.desc }),
+          el("p", { class: "effect mono", text: maxed ? `Maxed: ${u.fmt(u.vals[lvl])}` : `${u.fmt(u.vals[lvl])} \u2192 ${u.fmt(u.vals[lvl + 1])}` }),
+          !maxed && !gate.ok ? el("p", { class: "gate", text: gate.text }) : null,
+          maxed ? el("button", { class: "btn small", type: "button", disabled: true }, "Maxed")
+            : !gate.ok ? el("button", { class: "btn small", type: "button", disabled: true }, "Gate locked")
+            : buyBtn(price, () => buyUpgrade(u.id), `Upgrade \u00b7 ${money(price)}`)
+        ]));
+      }
     } else if (shopTab === "challenges") {
       P.challenges = P.challenges || {};
       const cm = challengeMults();
@@ -3516,7 +3607,6 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
         ]));
       }
     }
-    $("#seg-goal").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(Number(b.dataset.v) === P.goal)));
   }
   function buyCosmetic(list, id, price, equip) {
     if (P.coins < price) return;
@@ -3703,10 +3793,8 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
     const it = ITEMS.find(x => x.id === id); if (P.coins < it.price) return;
     P.coins -= it.price; P.items[id] = (P.items[id] || 0) + 1; sfx("power"); saveProfile(); renderShop();
   }
-  $("#seg-goal").addEventListener("click", e => { const b = e.target.closest("button[data-v]"); if (!b) return; P.goal = Number(b.dataset.v); saveProfile(); renderShop(); });
-  $("#btn-shop").addEventListener("click", () => { renderShop(); show("shop"); });
-  $("#btn-s-shop").addEventListener("click", () => { S = null; renderShop(); show("shop"); });
-  $("#btn-shop-back").addEventListener("click", () => { renderLibrary(); show("library"); });
+  $("#seg-goal").addEventListener("click", e => { const b = e.target.closest("button[data-v]"); if (!b) return; P.goal = Number(b.dataset.v); saveProfile(); renderSettings(); });
+  $("#btn-s-shop").addEventListener("click", () => go("shop"));
   $("#btn-sound").addEventListener("click", () => { P.sound = !P.sound; saveProfile(); if (P.sound) sfx("power"); });
 
   // ---------- Library ----------
@@ -3951,6 +4039,8 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
     const list = deckList();
     const real = list.filter(d => !d.example);
     renderBackupNudge(real.length);
+    $("#custom-study").classList.toggle("hidden", !real.length);
+    if ($("#custom-study").open) renderCustom();
     const dueOf = new Map(list.map(d => [d.id, dueCards(d).length]));
     const totalDue = dueForDecks(real).length;
     const estAll = fmtEstTime(totalDue);
@@ -4791,7 +4881,6 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
   });
 
   $("#btn-new").addEventListener("click", () => { $("#gen-status").textContent = ""; fillFolderPicks(); show("new"); });
-  $("#btn-cancel-new").addEventListener("click", () => { renderLibrary(); show("library"); });
 
   let generating = false;
   $("#new-form").addEventListener("submit", async e => {
@@ -5185,7 +5274,6 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
   window.addEventListener("pointerdown", gesture, { capture: true, passive: true });
   window.addEventListener("keydown", gesture, { capture: true });
   $("#btn-music").addEventListener("click", () => { P.music = !P.music; saveProfile(); if (P.music) musicStart(); else musicStop(); });
-  $("#btn-dmusic").addEventListener("click", () => $("#btn-music").click());
   function toggleQuiet() {
     P.quiet = !P.quiet; saveProfile();
     const inDrill = S && !$("#view-drill").classList.contains("hidden");
@@ -5204,15 +5292,15 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
   const closeVol = () => $("#vol-panel").classList.add("hidden");
   $("#btn-vol").addEventListener("click", openVol);
   $("#btn-dvol").addEventListener("click", openVol);
+  $("#set-sound").addEventListener("click", openVol);
   // Game sound effects only (dings, combos, crates). Card audio and pronunciation are separate and keep playing.
   function toggleFx() { const on = !sfxOn(); P.sfx = on; if (typeof P.fx !== "string") P.fx = "classic"; saveProfile(); if (on) sfx("right", 3); }
-  $("#btn-dsfx").addEventListener("click", toggleFx);
   $("#vol-fx").addEventListener("click", toggleFx);
   $("#vol-close").addEventListener("click", closeVol);
   $("#vol-music").addEventListener("input", e => { P.musicVol = Number(e.target.value); setMusicVol(); saveProfile(); });
   $("#vol-sfx").addEventListener("input", e => { P.sfxVol = Number(e.target.value); saveProfile(); });
   $("#vol-sfx").addEventListener("change", () => sfx("right", 4));
-  document.addEventListener("pointerdown", e => { const p = $("#vol-panel"); if (!p.classList.contains("hidden") && !p.contains(e.target) && !e.target.closest("#btn-vol, #btn-dvol")) closeVol(); });
+  document.addEventListener("pointerdown", e => { const p = $("#vol-panel"); if (!p.classList.contains("hidden") && !p.contains(e.target) && !e.target.closest("#btn-vol, #btn-dvol, #set-sound")) closeVol(); });
   // Browsers only allow sound after a tap or key press, so music starts on the first one.
   document.addEventListener("pointerdown", () => musicStart(), { passive: true });
   document.addEventListener("keydown", () => musicStart());
@@ -5884,7 +5972,7 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
     return { title, mc, mcMeta, rawCards };
   }
   function parseJsonBundle(data, fallbackName = "", opts = {}) {
-    if (data && data.app === "rapid-recall") throw new Error("That's a backup file. Load it with Load backup file under Stats → Backup.");
+    if (data && data.app === "rapid-recall") throw new Error("That's a backup file. Load it with Load backup file under Settings → Backup & storage.");
     if (Array.isArray(data) && data.length > 0 && data.every(x => x && typeof x === "object" && Array.isArray(x.cards))) {
       return data.map((x, i) => parseJsonDeckObject(x, fallbackName ? `${fallbackName} ${i + 1}` : `Imported deck ${i + 1}`, opts));
     }
@@ -7260,6 +7348,18 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
     }
     return { cards, home };
   }
+  function renderCustom() {
+    const cu = $("#st-custom"); cu.textContent = "";
+    for (const [kind, title, desc] of CUSTOM) {
+      const n = customPool(kind).cards.length;
+      cu.append(el("article", { class: "item" }, [
+        el("div", { class: "item-top" }, [el("h3", { text: title }), el("span", { class: "count", text: `${n} ${n === 1 ? "card" : "cards"}` })]),
+        el("p", { class: "muted", text: desc }),
+        el("button", { class: "btn primary small", type: "button", disabled: !n, onclick: () => startCustom(kind, title) }, "Start")
+      ]));
+    }
+  }
+  $("#custom-study").addEventListener("toggle", e => { if (e.currentTarget.open) renderCustom(); });
   function startCustom(kind, title) {
     const { cards, home } = customPool(kind);
     if (!cards.length) { toast("No cards match that right now."); return; }
@@ -7355,7 +7455,6 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
     if (cleanBtn) box.append(el("div", {}, [cleanBtn]));
   }
   function renderStats() {
-    renderStorage(); renderReset(); renderSyncPanel();
     const all = [...decks.values()].flatMap(d => d.cards), days = P.days || {}, now = Date.now();
     let rev30 = 0, ok30 = 0, ms7 = 0;
     for (let i = 0; i < 30; i++) {
@@ -7484,6 +7583,10 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
       }
     }
 
+  }
+  function renderSettings() {
+    renderStorage(); renderReset(); renderSyncPanel();
+    const now = Date.now();
     // Last backup timestamp.
     const bkLast = $("#bk-last");
     if (bkLast) {
@@ -7493,20 +7596,10 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
       } else bkLast.textContent = "Last backup: none saved yet.";
     }
 
-    const cu = $("#st-custom"); cu.textContent = "";
-    for (const [kind, title, desc] of CUSTOM) {
-      const n = customPool(kind).cards.length;
-      cu.append(el("article", { class: "item" }, [
-        el("div", { class: "item-top" }, [el("h3", { text: title }), el("span", { class: "count", text: `${n} ${n === 1 ? "card" : "cards"}` })]),
-        el("p", { class: "muted", text: desc }),
-        el("button", { class: "btn primary small", type: "button", disabled: !n, onclick: () => startCustom(kind, title) }, "Start")
-      ]));
-    }
+    $("#seg-goal").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(Number(b.dataset.v) === P.goal)));
     $("#seg-ret").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(Number(b.dataset.v) === (P.retention || 0.9))));
   }
-  $("#btn-stats").addEventListener("click", () => { renderStats(); show("stats"); });
-  $("#btn-stats-back").addEventListener("click", () => { renderLibrary(); show("library"); });
-  $("#seg-ret").addEventListener("click", e => { const b = e.target.closest("button[data-v]"); if (!b) return; P.retention = Number(b.dataset.v); saveProfile(); renderStats(); toast(`Target retention set to ${Math.round(P.retention * 100)}%. It applies from each card's next review.`); });
+  $("#seg-ret").addEventListener("click", e => { const b = e.target.closest("button[data-v]"); if (!b) return; P.retention = Number(b.dataset.v); saveProfile(); renderSettings(); toast(`Target retention set to ${Math.round(P.retention * 100)}%. It applies from each card's next review.`); });
 
 
   // ---------- Reset: start any part over, or everything ----------
@@ -7522,7 +7615,7 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
     { id: "settings", name: "Settings", info: () => "Sound, music, volumes, effects on/off, auto-next, Quiet mode, daily goal and target retention go back to their defaults." },
     { id: "folders", name: "Folders", info: () => `Your folders, names, colors and icons go back to the starting set, and each deck goes back to the folder it started in. (${plural(cats().length, "folder")} now.)` },
     { id: "device", name: "Layout on this device", info: () => "Collapsed folders and groups, and the last Custom quiz size." },
-    { id: "decks", name: "Delete every deck", danger: true, info: () => `Removes ${realDecks().length === 1 ? "your 1 deck" : `all ${realDecks().length} decks`} and every card in them. This can't be undone without a backup. Pictures and audio they used can then be freed under Storage.` }
+    { id: "decks", name: "Delete every deck", danger: true, info: () => `Removes ${realDecks().length === 1 ? "your 1 deck" : `all ${realDecks().length} decks`} and every card in them. This can't be undone without a backup. Pictures and audio they used can then be freed under Settings → Backup & storage.` }
   ];
   const realDecks = () => [...decks.values()].filter(d => !d.example);
   const rsPicked = new Set();
@@ -7550,7 +7643,7 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
   $("#rs-type").addEventListener("input", rsSync);
   $("#rs-all").addEventListener("click", () => { for (const p of RESET_PARTS) rsPicked.add(p.id); renderReset(); });
   $("#rs-none").addEventListener("click", () => { rsPicked.clear(); renderReset(); });
-  $("#rs-backup").addEventListener("click", () => saveBackupFile());
+  $("#rs-backup").addEventListener("click", () => saveBackupFile($("#rs-status")));
   $("#rs-go").addEventListener("click", async () => {
     const b = $("#rs-go");
     if (!rsPicked.size) return;
@@ -7568,7 +7661,7 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
       st.className = "status ok"; st.textContent = `Done. Reset: ${done.join(", ")}.`;
       toast("Reset done");
     } catch (e) { st.className = "status err"; st.textContent = "Something went wrong part way. " + ((e && e.message) || ""); }
-    renderLibrary(); renderStats();
+    renderLibrary(); renderSettings();
   });
   async function resetParts(what) {
     const done = [], name = id => RESET_PARTS.find(p => p.id === id).name.toLowerCase();
@@ -8342,8 +8435,8 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
       document.body.append(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
     }
   }
-  async function saveBackupFile() {
-    const st = $("#bk-status"), btn = $("#bk-save"), say = t => { st.className = "status work"; st.textContent = t; };
+  async function saveBackupFile(st = $("#bk-status")) {
+    const btn = $("#bk-save"), say = t => { st.className = "status work"; st.textContent = t; };
     btn.disabled = true;
     try {
       say("Packing your decks…");
@@ -8409,13 +8502,13 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
     if (merge) {
       const m = mergeSyncData(localSnapshotFromMemory(), data, null);
       applyMerged(m, { quiet: false, profile: !!data.profile });
-      renderLibrary(); renderStats();
+      renderLibrary(); renderSettings();
       return { count: m.decks.length, added: m.stats.decksAdded, updated: m.stats.decksUpdated, cardsUpdated: m.stats.cardsUpdated };
     }
     let n = 0;
     for (const d of data.decks) if (d && d.id && Array.isArray(d.cards)) { ingest(d.id, d); persist(decks.get(d.id)); n++; }
     if (data.profile) { loadProfileData(data.profile); saveProfile(); }
-    renderLibrary(); renderStats();
+    renderLibrary(); renderSettings();
     return { count: n, added: n, updated: 0, cardsUpdated: 0 };
   }
   async function restoreZipMedia(zip, mediaObj, say) {
@@ -8474,7 +8567,7 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
     } catch (e) { st.className = "status err"; st.textContent = (e && e.message) || "Couldn't load that backup."; }
     finally { btn.disabled = false; $("#bk-file").value = ""; }
   }
-  $("#bk-save").addEventListener("click", saveBackupFile);
+  $("#bk-save").addEventListener("click", () => saveBackupFile());
   $("#bk-load").addEventListener("click", () => $("#bk-file").click());
   $("#bk-file").addEventListener("change", e => { const f = e.target.files[0]; if (f) loadBackupFile(f); });
 
@@ -8876,7 +8969,7 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
       await flush(); await writeProfile();
       await rememberRemote(line, data, makeSyncBase({ ...data, madeAt: Date.now() }));
       syncCfg.kind = "manual"; syncCfg.lastSync = Date.now(); syncCfg.lastErr = ""; saveSyncCfg();
-      renderLibrary(); renderStats();
+      renderLibrary(); renderSettings();
       const missTxt = missed ? ` ${missed} media file${missed === 1 ? "" : "s"} couldn't be restored.` : "";
       setSyncStatus(`Merged ${plural(merged.stats.decksAdded, "new deck")}, ${plural(merged.stats.decksUpdated, "updated deck")}, ${plural(merged.stats.decksRemoved, "removed deck")}, ${plural(merged.stats.cardsUpdated, "updated card")}.${missTxt} Now tap Save sync file to send it back to your other devices.`, "ok");
       toast("Sync file merged", "gold");
@@ -8918,12 +9011,12 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
         out = new Blob([JSON.stringify(snap)], { type: "application/json" });
         name = SYNC_FILENAME;
       }
-      await saveOut(name, out, say, "Downloads aren't available here. Use Backup → Copy backup instead.");
+      await saveOut(name, out, say, "Downloads aren't available here. Use Copy backup under Settings → Backup & storage instead.");
       await rememberBase(line, rev, base);
       syncCfg.kind = "manual"; syncCfg.lastSync = Date.now(); syncCfg.lastErr = ""; saveSyncCfg();
       try { localStorage.removeItem(SYNC_DIRTY_KEY); } catch {}
       setSyncStatus(`Saved ${name} (${fmtBytes(out.size)}). Put it in your synced folder (Drive, Dropbox, OneDrive, Syncthing, etc.).`, "ok");
-      renderStats();
+      renderSettings();
     } catch (e) { setSyncStatus((e && e.message) || "Couldn't save the sync file.", "err"); }
     finally { if (btn) btn.disabled = false; }
   }
@@ -9358,7 +9451,7 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
       setSyncStatus(msg, "ok");
       if (manual) toast(parts.length ? `Synced: ${parts.join(", ")}` : "Synced", "gold");
       renderBackupNudge(realDecks().length);
-      if ($("#view-stats") && !$("#view-stats").classList.contains("hidden")) renderSyncPanel();
+      if (!$("#view-settings").classList.contains("hidden")) renderSyncPanel();
     } catch (e) {
       const msg = (e && e.message) || "Sync failed.";
       if (e && e.code === "notsync" && syncCfg.kind === "file") { await saveFsHandle(null); syncCfg.kind = "manual"; renderSyncPanel(); }
@@ -9425,8 +9518,7 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
 
   $("#store-pill").addEventListener("click", () => {
     if (isDrilling()) return;
-    renderStats(); show("stats");
-    const p = $("#sync-panel"); if (p) p.scrollIntoView({ behavior: "smooth", block: "start" });
+    settingsTab("sync"); go("settings");
   });
   $("#sync-kind").addEventListener("click", async e => {
     const b = e.target.closest("button[data-kind]"); if (!b) return;

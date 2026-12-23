@@ -416,9 +416,9 @@
   check("Toggling game SFX preserves celebration effect and migrates legacy fx booleans", () => {
     P = { ...defaultProfile(), sfx: true, fx: "fireworks", fxs: ["classic", "fireworks"] };
     refreshCoins();
-    $("#btn-dsfx").click();
+    $("#vol-fx").click();
     assert(P.sfx === false && P.fx === "fireworks", "disabling SFX wiped P.fx");
-    $("#btn-dsfx").click();
+    $("#vol-fx").click();
     assert(P.sfx === true && P.fx === "fireworks", "enabling SFX wiped P.fx");
     const { sfx: _omit, ...legacy } = defaultProfile();
     loadProfileData({ ...legacy, ksMig: true, fx: false });
@@ -1313,11 +1313,62 @@
 
   check("Add a deck fits a narrow phone", () => {
     show("new");
-    const v = $("#view-new");
+    const v = $("#view-new"), wide = [];
     v.style.width = "284px";
-    const wide = [...v.querySelectorAll(".panel")].filter(e => e.offsetWidth > 284 || e.scrollWidth > e.clientWidth);
-    v.style.width = "";
+    for (const tab of ["import", "blank", "text", "picture", "json"]) {
+      newTab(tab);
+      const open = [...v.querySelectorAll("[data-pane]")].filter(e => !e.classList.contains("hidden"));
+      assert(open.length === 1 && open[0].dataset.pane === tab, "wrong panel for " + tab);
+      wide.push(...open.filter(e => e.offsetWidth > 284 || e.scrollWidth > e.clientWidth));
+    }
+    v.style.width = ""; newTab("import");
     assert(!wide.length, wide.length + " panels are too wide");
+  });
+
+  check("The main menu opens each screen and leaves the editor and results cleanly", () => {
+    const d = deck("Nav", 3), tap = v => $(`#main-nav [data-go="${v}"]`).click();
+    const only = v => views.every(n => $("#view-" + n).classList.contains("hidden") === (n !== v));
+    openCards(d);
+    for (const v of ["stats", "shop", "settings", "library"]) {
+      tap(v);
+      assert(only(v), v + " did not open alone");
+      assert($("#main-nav [aria-current]").dataset.go === v, v + " is not marked as current");
+      assert(!editDeck, "editor still open behind " + v);
+    }
+    startDrill(d, "every");
+    tap("shop");
+    assert(S && only("drill"), "the menu interrupted a drill");
+    pick(); endDrill();
+    assert(only("summary"), "results missing");
+    tap("library");
+    assert(!S && only("library"), "results not cleared");
+  });
+  check("Settings holds the goal, retention, sync, backup and reset; the sync pill opens Sync", () => {
+    deck("Set", 2);
+    go("settings"); settingsTab("study");
+    $('#seg-goal [data-v="50"]').click(); $('#seg-ret [data-v="0.95"]').click();
+    assert(P.goal === 50 && P.retention === 0.95, "study settings not saved");
+    assert($('#seg-goal [data-v="50"]').getAttribute("aria-pressed") === "true", "goal not shown as picked");
+    for (const [tab, id] of [["study", "seg-goal"], ["study", "seg-ret"], ["sync", "sync-panel"], ["backup", "bk-save"], ["backup", "st-store"], ["reset", "reset-panel"]]) {
+      settingsTab(tab);
+      assert($("#" + id).offsetParent, `#${id} is not visible under ${tab}`);
+    }
+    go("library"); $("#store-pill").click();
+    assert($("#sync-panel").offsetParent, "the sync pill did not open Sync");
+  });
+  check("Every shop tab sits in one group and each group remembers its tab", () => {
+    const prev = shopTab;
+    try {
+      const ids = SHOP_TABS.map(t => t[0]);
+      assert(new Set(ids).size === ids.length && ids.every(id => SHOP_NOTES[id]), "a tab is repeated or has no note");
+      shopTab = "music"; renderShop();
+      const groups = () => [...$("#shop-groups").children];
+      assert(groups()[2].getAttribute("aria-pressed") === "true", "Music is not under Style");
+      groups()[0].click(); groups()[2].click();
+      assert(shopTab === "music", "Style forgot its tab");
+      shopTab = "upgrades"; renderShop();
+      assert($("#shop-body").children.length === UPGRADES.length, "Upgrades should list only upgrades");
+    } finally { shopTab = prev; }
   });
 
   const report = document.createElement("pre");
