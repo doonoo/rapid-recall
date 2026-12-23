@@ -296,17 +296,26 @@ body { background-color: var(--bg); background-image: radial-gradient(1100px 380
 .box-gold .box { background: linear-gradient(145deg, #f7d154, #b8860b); }
 .box-legend .box { background: linear-gradient(145deg, #7b4bd6, #ff3ea5, #f2b705); }
 .box-mythic .box { background: linear-gradient(145deg, #00c2ff, #7b4bd6, #ff3ea5, #3ef07a); }
+.box-vault .box { background: linear-gradient(145deg, #0f172a, #7c3aed, #f59e0b); }
 .count.gold { color: var(--coin); font-weight: 600; }
 .odds { font-size: 13px; color: var(--muted); text-align: left; margin: 0; padding-left: 18px; }
 .hud-title { font: 600 13px var(--font-mono); color: var(--accent); }
+.hud-title .monument { color: var(--good); font-family: var(--font-mono); font-size: .85em; margin-left: 6px; }
 .chest { min-height: 44px; }
-/* Pets, effects, trophies, prestige */
+/* Pets, effects, trophies, prestige, challenges, overclock, monument */
 .pet-face { font-size: 40px; line-height: 1; width: 58px; height: 58px; display: grid; place-items: center; border-radius: 14px; background: var(--bg); border: 1px solid var(--line); }
 .item.locked { opacity: .6; }
 .item.relic.r1 { border-color: #3b82f6; }
 .item.relic.r2 { border-color: var(--coin); background: linear-gradient(160deg, var(--surface), color-mix(in srgb, var(--coin) 12%, var(--surface))); }
 .item.relic.r3 { border-color: #ff2d95; background: linear-gradient(160deg, var(--surface), color-mix(in srgb, #ff2d95 14%, var(--surface))); }
 .item.relic.locked h3 { color: var(--muted); }
+.item.challenge.on { border-color: var(--accent); background: linear-gradient(160deg, var(--surface), color-mix(in srgb, var(--accent) 12%, var(--surface))); box-shadow: inset 0 0 0 1px var(--accent); }
+.item.overclock { border-color: color-mix(in srgb, var(--accent) 60%, var(--line)); background: linear-gradient(160deg, var(--surface), color-mix(in srgb, var(--accent) 8%, var(--surface))); }
+.item.monument { border-color: var(--coin); background: linear-gradient(160deg, var(--surface), color-mix(in srgb, var(--coin) 18%, var(--surface))); }
+.gate { font: 600 12px/1.35 var(--font-mono); color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--bg)); border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line)); border-radius: 8px; padding: 6px 8px; }
+.mod-banner { grid-column: 1 / -1; background: color-mix(in srgb, var(--accent) 10%, var(--surface)); border: 1px solid var(--accent); border-radius: 10px; padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.mod-banner b { font-family: var(--font-mono); color: var(--accent); }
+.power.mod { border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--surface)); }
 .hud-title .legend { color: var(--coin); font-family: var(--font-mono); font-size: .85em; margin-right: 6px; }
 .tokens { font-family: var(--font-mono); color: var(--coin); }
 .hud-pet { display: flex; gap: 8px; align-items: center; font: 500 12px/1.2 var(--font-mono); color: var(--muted); }
@@ -317,6 +326,9 @@ body { background-color: var(--bg); background-image: radial-gradient(1100px 380
 .trophy.done { border-color: var(--good); }
 .trophy .track { height: 6px; }
 .sub-chips { margin: 2px 0 6px; }
+.perks-list { margin: 0; padding-left: 18px; font-size: 13px; color: var(--muted); display: grid; gap: 2px; }
+.perks-list li.got { color: var(--good); }
+.donate-row { display: flex; gap: 6px; flex-wrap: wrap; }
 /* Kill streak callouts */
 .ks { position: fixed; left: 50%; top: 30%; transform: translate(-50%, -50%) scale(.6); z-index: 25; pointer-events: none; opacity: 0; text-align: center; display: grid; gap: 6px; }
 .ks.show { animation: ksSlam 2.1s cubic-bezier(.2,1.4,.4,1) forwards; }
@@ -549,6 +561,15 @@ html:root[data-skin="blackops"] { --bg: #0c0f0a; --surface: #151a12; --ink: #dfe
 html:root[data-skin="noir"] { --bg: #0a0a12; --surface: #13131f; --ink: #f0f0ff; --muted: #9a9ab8; --line: #262640; --accent: #00e5ff; --accent-ink: #001a1f; --good: #5cffb0; --bad: #ff3d7f; --good-soft: #0d3326; --bad-soft: #3a0e20; --coin: #ffd166; color-scheme: dark; }
 html:root[data-skin="mythicskin"] { --bg: #12060f; --surface: #1f0b1a; --ink: #ffe9f6; --muted: #c08fae; --line: #44193a; --accent: #ff2d95; --accent-ink: #ffffff; --good: #7cf5c8; --bad: #ff8a65; --good-soft: #123528; --bad-soft: #3a1414; --coin: #ffcf5a; color-scheme: dark; }
 html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e0; --muted: #c89fb0; --line: #4a2a50; --accent: #ff7849; --accent-ink: #1d0b05; --good: #7ee0b5; --bad: #ff5e7a; --good-soft: #173528; --bad-soft: #3d1522; --coin: #ffc94a; color-scheme: dark; }
+html:root[data-skin="emerald"] { --bg: #081510; --surface: #0f241c; --ink: #e7f8ef; --muted: #7eb099; --line: #1f4234; --accent: #f0c24b; --accent-ink: #141000; --good: #4fe39e; --bad: #ff6b72; --good-soft: #103324; --bad-soft: #3a1719; --coin: #ffd75e; color-scheme: dark; }
+html:root[data-skin="vaporwave"] { --bg: #140b24; --surface: #21123a; --ink: #f7ecff; --muted: #b49bd6; --line: #3c2263; --accent: #ff6ad5; --accent-ink: #18061a; --good: #5ef2f2; --bad: #ff5c8a; --good-soft: #0e323b; --bad-soft: #3d1629; --coin: #ffd866; color-scheme: dark; }
+html:root[data-skin="matcha"] { --bg: #f1f5ea; --surface: #fbfdf7; --ink: #253021; --muted: #65765c; --line: #d4e0c5; --accent: #5e8c3e; --accent-ink: #ffffff; --good: #3a7d44; --bad: #b9382c; --good-soft: #e1f0dc; --bad-soft: #f7dfd9; --coin: #9a6d10; color-scheme: light; }
+html:root[data-skin="crimson"] { --bg: #14090c; --surface: #221015; --ink: #fcecef; --muted: #bf8f9b; --line: #442029; --accent: #ff3b5c; --accent-ink: #ffffff; --good: #6be5a4; --bad: #ff8c5a; --good-soft: #113224; --bad-soft: #3d1b12; --coin: #ffcb52; color-scheme: dark; }
+html:root[data-skin="aether"] { --bg: #0c121a; --surface: #141e2b; --ink: #eaf6ff; --muted: #8ea9bf; --line: #27394d; --accent: #6ce5ff; --accent-ink: #031520; --good: #7df5c4; --bad: #ff758f; --good-soft: #0f3329; --bad-soft: #3a1724; --coin: #ffe082; color-scheme: dark; }
+html:root[data-skin="eclipse"] { --bg: #050507; --surface: #100f14; --ink: #fff7e0; --muted: #a69a7e; --line: #2e291e; --accent: #ffae2b; --accent-ink: #120b00; --good: #8ef0a8; --bad: #ff6252; --good-soft: #142f1c; --bad-soft: #3b1612; --coin: #ffd54f; color-scheme: dark; }
+html:root[data-skin="eclipse"] .btn.primary { background: linear-gradient(135deg, #ffd54f, #ff8f00); color: #120b00; border-color: transparent; }
+html:root[data-skin="celestial"] { --bg: #090818; --surface: #13112c; --ink: #f0edff; --muted: #9a94c9; --line: #2c275a; --accent: #a78bfa; --accent-ink: #0f0824; --good: #5eead4; --bad: #fb7185; --good-soft: #0f3234; --bad-soft: #3a1426; --coin: #fde047; color-scheme: dark; }
+html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5efe6; --muted: #a69784; --line: #362e26; --accent: #cd9b5b; --accent-ink: #140d04; --good: #8fd19e; --bad: #e86f51; --good-soft: #183020; --bad-soft: #3a1b14; --coin: #e5b869; color-scheme: dark; }
 
 /* Deck options: one column on narrow tiles, two when there's room; checkboxes sit beside the first line of their text */
 .more .opts { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
@@ -1992,18 +2013,28 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
   // ---------- Game layer: coins, combos, crates, shop, levels, daily streak ----------
   // Rewards sit on top of the SRS. Power-ups never change scheduling: a miss is still a miss, and a helped answer can't count as fast.
   const PROFILE_ID = "profile";
-  // Levels 1-5 are the original prices; levels 6-10 ("Tier 2") cost much more.
-  const COSTS = [150, 400, 1000, 2200, 4500, 8000, 13000, 20000, 30000, 45000];
+  // Levels 1-5 are base prices; levels 6-10 ("Tier 2") cost much more and require Mastery Gates.
+  const COSTS = [250, 650, 1500, 3200, 6500, 12000, 22000, 38000, 62000, 100000];
+  const upgradePrice = (lvl, pr = P.prestige || 0) => Math.round(COSTS[lvl] * (1 + 0.45 * pr) / 50) * 50;
+  const UPGRADE_GATES = {
+    5: { ok: () => (P.lifetime || 0) >= 150, text: () => `Gate: 150 lifetime cards (${Math.min(P.lifetime || 0, 150)}/150)` },
+    6: { ok: () => (P.lifetime || 0) >= 400 && (P.bestCombo || 0) >= 15, text: () => `Gate: 400 cards & 15 combo (${Math.min(P.lifetime || 0, 400)}/400, ${Math.min(P.bestCombo || 0, 15)}/15)` },
+    7: { ok: () => (P.lifetime || 0) >= 900 && ((P.stats && P.stats.drills90) || 0) >= 3, text: () => `Gate: 900 cards & 3 drills at 90%+ (${Math.min(P.lifetime || 0, 900)}/900, ${Math.min((P.stats && P.stats.drills90) || 0, 3)}/3)` },
+    8: { ok: () => (P.lifetime || 0) >= 1800 && ((P.stats && P.stats.perfect) || 0) >= 1, text: () => `Gate: 1,800 cards & 1 flawless drill (${Math.min(P.lifetime || 0, 1800)}/1800, ${Math.min((P.stats && P.stats.perfect) || 0, 1)}/1)` },
+    9: { ok: () => (P.lifetime || 0) >= 3500 && (P.bestCombo || 0) >= 30, text: () => `Gate: 3,500 cards & 30 combo (${Math.min(P.lifetime || 0, 3500)}/3500, ${Math.min(P.bestCombo || 0, 30)}/30)` }
+  };
+  const upgradeGate = lvl => { const g = UPGRADE_GATES[lvl]; return g ? { ok: g.ok(), text: g.text() } : { ok: true, text: "" }; };
   const UPGRADES = [
-    { id: "money", name: "Money per question", desc: "Coins for every right answer.", vals: [10, 15, 25, 40, 60, 90, 130, 180, 250, 350, 500], fmt: v => `$${v}` },
-    { id: "combo", name: "Combo cap", desc: "How high your streak multiplier can climb. Each answer in a row adds x0.2.", vals: [2, 3, 4, 5, 6, 8, 10, 12, 14, 17, 20], fmt: v => `x${v}` },
-    { id: "speed", name: "Speed bonus", desc: "Extra coins for fast answers (under 40% of the clock).", vals: [0, 25, 50, 75, 100, 150, 200, 250, 300, 400, 500], fmt: v => `+${v}%` },
-    { id: "insure", name: "Insurance", desc: "Cuts what a miss costs you.", vals: [40, 30, 20, 10, 5, 0], fmt: v => `miss costs ${v}%` },
-    { id: "luck", name: "Lucky crates", desc: "Chance of a loot crate on each right answer.", vals: [3, 5, 7, 9, 12, 15, 18, 21, 24, 28, 32], fmt: v => `${v}%` },
-    { id: "xp", name: "XP boost", desc: "Extra XP on every answer, so you level up faster.", vals: [0, 10, 20, 35, 50, 75, 100, 125, 150, 200, 250], fmt: v => `+${v}% XP` },
-    { id: "crateq", name: "Crate quality", desc: "Multiplies the coins inside loot crates.", vals: [1, 1.25, 1.5, 2, 2.5, 3, 4, 5], fmt: v => `x${v} crate coins` },
-    { id: "chest", name: "Bigger daily chest", desc: "More coins from the free daily chest.", vals: [0, 25, 50, 100, 150, 200, 300], fmt: v => `+${v}%` },
-    { id: "headstart", name: "Head start", desc: "Start every drill with a combo already going.", vals: [0, 1, 2, 3, 4, 5, 7, 10], fmt: v => `start at ${v} combo` }
+    { id: "money", name: "Money per question", desc: "Coins for every right answer.", vals: [10, 14, 19, 25, 32, 42, 54, 68, 85, 105, 130], fmt: v => `$${v}` },
+    { id: "combo", name: "Combo cap", desc: "How high your streak multiplier can climb. Each answer in a row adds x0.1.", vals: [1.5, 2, 2.5, 3, 3.5, 4.2, 5, 5.8, 6.6, 7.5, 8.5], fmt: v => `x${v}` },
+    { id: "speed", name: "Speed bonus", desc: "Extra coins for fast answers (under 40% of the clock).", vals: [0, 10, 20, 30, 45, 60, 75, 90, 110, 130, 150], fmt: v => `+${v}%` },
+    { id: "insure", name: "Insurance", desc: "Cuts what a wrong guess costs you (min 25%).", vals: [100, 85, 70, 55, 40, 25], fmt: v => `miss costs ${v}%` },
+    { id: "luck", name: "Lucky crates", desc: "Chance of a loot crate on each right answer.", vals: [2, 3, 4.5, 6, 7.5, 9, 11, 13, 15, 17.5, 20], fmt: v => `${v}%` },
+    { id: "xp", name: "XP boost", desc: "Extra XP on every answer, so you level up faster.", vals: [0, 10, 20, 30, 45, 60, 80, 100, 125, 150, 180], fmt: v => `+${v}% XP` },
+    { id: "crateq", name: "Crate quality", desc: "Multiplies the coins inside loot crates.", vals: [1, 1.15, 1.3, 1.5, 1.75, 2, 2.3, 2.6], fmt: v => `x${v} crate coins` },
+    { id: "chest", name: "Bigger daily chest", desc: "More coins from the free daily chest.", vals: [0, 20, 40, 65, 95, 130, 175], fmt: v => `+${v}%` },
+    { id: "headstart", name: "Head start", desc: "Start every drill with a combo already going.", vals: [0, 1, 2, 3, 4, 5], fmt: v => `start at ${v} combo` },
+    { id: "bounty", name: "Accuracy bounty", desc: "End-of-drill coin bonus when you finish 10+ cards at 90%+ accuracy (1.5x for 100%).", vals: [0, 15, 30, 50, 75, 105, 140, 180, 225, 275, 330], fmt: v => `+${v}% drill bounty` }
   ];
   const ITEMS = [
     { id: "fifty", name: "50/50", desc: "Removes two wrong answers.", price: 60, key: "5" },
@@ -2016,30 +2047,38 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     { id: "second", name: "Second chance", desc: "Pick wrong and you get one more try on that card. A save counts as Hard, not a miss.", price: 120, key: "" },
     { id: "timestop", name: "Time stop", desc: "Stops the clock completely for the card you're on.", price: 100, key: "" },
     { id: "xppotion", name: "XP potion", desc: "Double XP for your next 25 answers.", price: 180, key: "" },
-    { id: "streakfreeze", name: "Streak freeze", desc: "Saves your day streak if you miss a day. Used automatically. Hold up to 3.", price: 200, key: "", passive: true, max: 3 }
+    { id: "streakfreeze", name: "Streak freeze", desc: "Saves your day streak if you miss a day. Used automatically. Hold up to 3.", price: 400, key: "", passive: true, max: 3 }
   ];
   const POWER_KEYS = {}; // power-up keys retired: killstreaks fire on their own
   const SKINS = [
     { id: "classic", name: "Shop Floor (classic)", price: 0, colors: ["#eef1f4", "#16202a", "#d9530b"], desc: "The original look. Follows your light or dark setting." },
-    { id: "ocean", name: "Ocean", price: 500, colors: ["#e6f3f8", "#0c2a3a", "#0077b6"], desc: "Cool blues on bright white." },
-    { id: "forest", name: "Forest", price: 500, colors: ["#ecf3ea", "#1b2b1e", "#2f7d32"], desc: "Calm greens, easy on the eyes." },
-    { id: "arcade", name: "Midnight Arcade", price: 900, colors: ["#120d1f", "#f1eaff", "#ff3ea5"], desc: "Deep purple with neon pink." },
-    { id: "sunset", name: "Sunset Drive", price: 900, colors: ["#1d1020", "#ffe9e0", "#ff7849"], desc: "Dusky plum and hot orange." },
-    { id: "terminal", name: "Retro Terminal", price: 1500, colors: ["#050a05", "#8dff8d", "#39ff14"], desc: "Green-on-black, monospace everything." },
-    { id: "gold", name: "Gold Rush", price: 2500, colors: ["#16120a", "#fbefd5", "#f2b705"], desc: "Black and gold. For big spenders." },
-    { id: "sakura", name: "Sakura", price: 1200, colors: ["#fdf1f4", "#3a1f2b", "#d6457a"], desc: "Soft cherry-blossom pink." },
-    { id: "desert", name: "Desert Sand", price: 1200, colors: ["#f6efe3", "#3b2a1a", "#c2571a"], desc: "Warm sand and terracotta." },
-    { id: "nord", name: "Nordic Night", price: 1800, colors: ["#2e3440", "#eceff4", "#88c0d0"], desc: "Cool slate grays with icy blue." },
-    { id: "smoky", name: "Smoky Mountains", price: 1800, colors: ["#eef2ee", "#1e2a24", "#ff8200"], desc: "Forest green with Tennessee orange." },
-    { id: "royal", name: "Royal Navy", price: 3000, colors: ["#0f1630", "#eef1ff", "#e8b923"], desc: "Deep navy trimmed in gold." },
-    { id: "cyber", name: "Cyberpunk", price: 3500, colors: ["#0b0b10", "#f2f2f7", "#fcee0a"], desc: "Electric yellow and cyan on black." },
-    { id: "bloodmoon", name: "Blood Moon", price: 4500, colors: ["#0d0606", "#f5e6e6", "#e0242c"], desc: "Black and crimson. The rarest look." },
-    { id: "glacier", name: "Glacier", price: 5000, colors: ["#eef7fb", "#0d2633", "#0096c7"], desc: "Crisp ice blue on white." },
-    { id: "copper", name: "Copper Wire", price: 6000, colors: ["#f5ede6", "#2d1d14", "#b0532b"], desc: "Warm copper, like a fresh cable run." },
-    { id: "lavender", name: "Lavender Haze", price: 7000, colors: ["#f4f0fb", "#2a2140", "#7b4bd6"], desc: "Soft purple, calm for long sessions." },
-    { id: "server", name: "Server Room", price: 9000, colors: ["#0a0f14", "#dfe9f2", "#2fa8ff"], desc: "Dark racks with blue status LEDs." },
-    { id: "volcano", name: "Volcano", price: 12000, colors: ["#140a07", "#ffece2", "#ff4d12"], desc: "Black rock and molten orange." },
+    { id: "ocean", name: "Ocean", price: 800, colors: ["#e6f3f8", "#0c2a3a", "#0077b6"], desc: "Cool blues on bright white." },
+    { id: "forest", name: "Forest", price: 800, colors: ["#ecf3ea", "#1b2b1e", "#2f7d32"], desc: "Calm greens, easy on the eyes." },
+    { id: "arcade", name: "Midnight Arcade", price: 1500, colors: ["#120d1f", "#f1eaff", "#ff3ea5"], desc: "Deep purple with neon pink." },
+    { id: "sunset", name: "Sunset Drive", price: 1500, colors: ["#1d1020", "#ffe9e0", "#ff7849"], desc: "Dusky plum and hot orange." },
+    { id: "terminal", name: "Retro Terminal", price: 2500, colors: ["#050a05", "#8dff8d", "#39ff14"], desc: "Green-on-black, monospace everything." },
+    { id: "gold", name: "Gold Rush", price: 4000, colors: ["#16120a", "#fbefd5", "#f2b705"], desc: "Black and gold. For big spenders." },
+    { id: "sakura", name: "Sakura", price: 2000, colors: ["#fdf1f4", "#3a1f2b", "#d6457a"], desc: "Soft cherry-blossom pink." },
+    { id: "desert", name: "Desert Sand", price: 2000, colors: ["#f6efe3", "#3b2a1a", "#c2571a"], desc: "Warm sand and terracotta." },
+    { id: "nord", name: "Nordic Night", price: 3000, colors: ["#2e3440", "#eceff4", "#88c0d0"], desc: "Cool slate grays with icy blue." },
+    { id: "smoky", name: "Smoky Mountains", price: 3000, colors: ["#eef2ee", "#1e2a24", "#ff8200"], desc: "Forest green with Tennessee orange." },
+    { id: "royal", name: "Royal Navy", price: 5000, colors: ["#0f1630", "#eef1ff", "#e8b923"], desc: "Deep navy trimmed in gold." },
+    { id: "cyber", name: "Cyberpunk", price: 6000, colors: ["#0b0b10", "#f2f2f7", "#fcee0a"], desc: "Electric yellow and cyan on black." },
+    { id: "bloodmoon", name: "Blood Moon", price: 7500, colors: ["#0d0606", "#f5e6e6", "#e0242c"], desc: "Black and crimson." },
+    { id: "glacier", name: "Glacier", price: 8500, colors: ["#eef7fb", "#0d2633", "#0096c7"], desc: "Crisp ice blue on white." },
+    { id: "copper", name: "Copper Wire", price: 10000, colors: ["#f5ede6", "#2d1d14", "#b0532b"], desc: "Warm copper, like a fresh cable run." },
+    { id: "lavender", name: "Lavender Haze", price: 12000, colors: ["#f4f0fb", "#2a2140", "#7b4bd6"], desc: "Soft purple, calm for long sessions." },
+    { id: "server", name: "Server Room", price: 15000, colors: ["#0a0f14", "#dfe9f2", "#2fa8ff"], desc: "Dark racks with blue status LEDs." },
+    { id: "volcano", name: "Volcano", price: 20000, colors: ["#140a07", "#ffece2", "#ff4d12"], desc: "Black rock and molten orange." },
+    { id: "emerald", name: "Emerald Velvet", price: 26000, colors: ["#081510", "#e7f8ef", "#f0c24b"], desc: "Deep velvet green trimmed in warm gold." },
+    { id: "vaporwave", name: "Vaporwave", price: 32000, colors: ["#140b24", "#f7ecff", "#ff6ad5"], desc: "Indigo twilight with neon magenta and cyan." },
+    { id: "matcha", name: "Matcha Studio", price: 38000, colors: ["#f1f5ea", "#253021", "#5e8c3e"], desc: "Calm daylight matcha and dark espresso ink." },
+    { id: "crimson", name: "Crimson Forge", price: 48000, colors: ["#14090c", "#fcecef", "#ff3b5c"], desc: "Charcoal steel glowing with ruby crimson." },
     { id: "platinum", name: "Platinum", price: 0, prestige: 1, colors: ["#0e0f12", "#f4f5f8", "#d8dde8"], desc: "Prestige only. Unlocks at 1 prestige star." },
+    { id: "aether", name: "Aether", price: 0, excl: "prestige:3", colors: ["#0c121a", "#eaf6ff", "#6ce5ff"], desc: "Astral slate and glowing cyan. Prestige 3 reward." },
+    { id: "eclipse", name: "Eclipse", price: 0, excl: "trials:10", colors: ["#050507", "#fff7e0", "#ffae2b"], desc: "Pitch black and solar corona gold. Earn 10 Skill Trial tiers." },
+    { id: "celestial", name: "Celestial", price: 0, excl: "bm:celestial", colors: ["#090818", "#f0edff", "#a78bfa"], desc: "Deep cosmos and starlight violet. Black Market only." },
+    { id: "monolith", name: "Monolith", price: 0, excl: "monument:5", colors: ["#0a0908", "#f5efe6", "#cd9b5b"], desc: "Obsidian stone and antique bronze. Reach Monument Tier 5." },
     // Earned, not bought (see exclOk)
     { id: "obsidian", name: "Obsidian", price: 0, excl: "legend:5", colors: ["#0b0b0d", "#ecebf2", "#8b5cf6"], desc: "Volcanic glass with a violet edge." },
     { id: "diamond", name: "Diamond", price: 0, excl: "legend:30", colors: ["#f2f8ff", "#0c1d33", "#1f8fff"], desc: "Ice-white and brilliant blue." },
@@ -2123,7 +2162,22 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
       melB: "C6:6 B5:2 A5:4 E5:4 | F#5:4 A5:4 C6:6 B5:2 | B5:6 A5:2 G5:4 D5:4 | F#5:4 A5:4 D#6:8 | E6:2 D6:2 C6:2 A5:2 E6:8 | F#6:2 E6:2 D6:2 C6:2 A5:8 | B5:2 D6:2 F#6:4 G6:4 D6:4 | D#6:4 F#6:4 B6:8" },
     { id: "mythic", name: "Mythbreaker", price: 0, excl: "set:myth", oct: -12, desc: "Dark, fast and huge. Finish the Mythic relic set to unlock it.", style: "mythic", A: "Cm Ab Eb Bb", B: "Fm Ab G G", scale: "harmonic", bpm: [116, 132, 148], lead: "synlead",
       melA: "G5:4 C6:4 Eb6:6 D6:2 | C6:4 Ab5:4 Eb5:8 | G5:4 Bb5:4 Eb6:4 G6:4 | F6:8 D6:4 Bb5:4 | C6:2 D6:2 Eb6:4 G6:4 Eb6:4 | Ab6:6 G6:2 Eb6:4 C6:4 | Bb5:4 G5:4 Eb6:4 D6:4 | D6:12 -:4",
-      melB: "F6:6 Eb6:2 C6:4 Ab5:4 | Eb6:6 C6:2 Ab5:8 | B5:4 D6:4 G6:8 | F6:4 D6:4 B5:4 G5:4 | Ab5:2 C6:2 F6:4 Ab6:4 F6:4 | Ab6:2 G6:2 Ab6:2 Eb6:2 C6:8 | D6:2 Eb6:2 D6:2 B5:2 G5:4 B5:4 | D6:4 F6:4 G6:8" }
+      melB: "F6:6 Eb6:2 C6:4 Ab5:4 | Eb6:6 C6:2 Ab5:8 | B5:4 D6:4 G6:8 | F6:4 D6:4 B5:4 G5:4 | Ab5:2 C6:2 F6:4 Ab6:4 F6:4 | Ab6:2 G6:2 Ab6:2 Eb6:2 C6:8 | D6:2 Eb6:2 D6:2 B5:2 G5:4 B5:4 | D6:4 F6:4 G6:8" },
+    { id: "bossa", name: "Midnight Bossa", price: 5500, desc: "Smooth vibraphone chords and a laid-back coastal swing.", style: "jazz2", A: "Fmaj7 G7 Em7 Am7", B: "Dm7 G7 Cmaj7 Cmaj7", bpm: [104, 114, 124], lead: "vibes", leadVol: 1.5,
+      melA: "A5:3 C6:1 E6:4 D6:2 C6:2 A5:4 | B5:3 D6:1 G6:4 F6:4 -:4 | G5:3 B5:1 D6:4 C6:2 B5:2 G5:4 | A5:6 E5:2 C5:8 | F5:2 A5:2 D6:4 C6:2 A5:2 F5:4 | G5:3 B5:1 F6:4 E6:4 D6:4 | E5:2 G5:2 B5:2 D6:2 C6:8 | C6:12 -:4",
+      melB: "F6:4 E6:2 D6:2 C6:4 A5:4 | B5:4 D6:4 F6:4 G6:4 | E6:6 D6:2 C6:4 G5:4 | E5:8 -:8 | D6:3 C6:1 A5:4 F5:4 A5:4 | G5:3 A5:1 B5:4 D6:4 B5:4 | C6:4 E6:4 G6:4 E6:4 | E6:12 -:4" },
+    { id: "chiptune_boss", name: "Pixel Citadel", price: 7500, desc: "High-speed arcade boss theme with relentless arpeggios.", style: "boss2", A: "Am F G E", B: "Dm Am E E", scale: "harmonic", bpm: [138, 152, 166], lead: "pulse",
+      melA: "A5:2 E6:2 C6:2 A5:2 B5:2 C6:2 E6:4 | F5:2 A5:2 C6:2 F6:2 E6:2 D6:2 C6:4 | G5:2 B5:2 D6:2 G6:2 F6:2 E6:2 D6:4 | E6:4 G#5:4 B5:4 E6:4 | A5:2 E6:2 C6:2 A5:2 D6:2 E6:2 F6:4 | F6:2 E6:2 D6:2 C6:2 A5:4 F5:4 | G5:2 B5:2 D6:2 E6:2 G6:4 F6:4 | E6:8 G#6:4 B6:4",
+      melB: "D6:4 F6:4 A6:4 F6:4 | C6:4 E6:4 A6:4 E6:4 | B5:4 D6:4 E6:4 G#6:4 | E6:2 D6:2 C6:2 B5:2 A5:8 | D6:2 F6:2 A6:2 F6:2 C6:2 E6:2 A6:4 | B5:2 E6:2 G#6:2 E6:2 A5:4 E5:4 | F6:4 E6:4 D6:4 C6:4 | E6:12 -:4" },
+    { id: "vapor", name: "Neon Horizon", price: 9500, desc: "Dreamy 80s synths cruising through an endless violet skyline.", style: "synth2", A: "Cmaj7 Am7 Fmaj7 G", B: "Em7 Am7 Dm7 G", bpm: [88, 98, 108], lead: "synlead", leadVol: 1.3,
+      melA: "G5:4 E5:2 G5:2 B5:4 C6:4 | A5:6 E5:2 C5:8 | A5:4 C6:4 E6:4 F6:4 | D6:8 B5:4 G5:4 | G5:2 A5:2 B5:4 E6:4 D6:4 | C6:6 B5:2 A5:8 | F5:2 A5:2 C6:4 E6:4 D6:4 | D6:12 -:4",
+      melB: "B5:6 G5:2 E5:8 | C6:6 A5:2 E5:8 | D6:4 F6:4 A6:4 F6:4 | G6:8 D6:4 B5:4 | E6:4 D6:2 C6:2 B5:4 G5:4 | A5:4 C6:4 E6:8 | F6:4 E6:4 D6:4 C6:4 | G6:12 -:4" },
+    { id: "starlight", name: "Starlight Overdrive", price: 0, excl: "prestige:7", oct: -12, desc: "Euphoric anthem built for Prestige 7 legends.", style: "anthem", A: "Fmaj7 G Am7 Em7", B: "Fmaj7 G Cmaj7 Am7", bpm: [118, 128, 138], lead: "synlead",
+      melA: "A5:2 C6:2 F6:4 E6:2 D6:2 C6:4 | B5:2 D6:2 G6:4 F6:2 E6:2 D6:4 | C6:4 E6:4 A6:4 G6:4 | E6:8 B5:4 G5:4 | A5:2 C6:2 F6:4 G6:4 F6:4 | G6:2 F6:2 E6:2 D6:2 G6:8 | E6:4 A6:4 G6:4 E6:4 | E6:12 -:4",
+      melB: "F6:4 E6:2 D6:2 C6:4 A5:4 | G6:4 F6:2 E6:2 D6:4 B5:4 | E6:4 G6:4 C7:6 B6:2 | A6:8 E6:8 | F6:2 A6:2 C7:4 B6:4 A6:4 | G6:4 B6:4 D7:4 G6:4 | C7:8 G6:4 E6:4 | A6:12 -:4" },
+    { id: "gauntlet", name: "The Gauntlet", price: 0, excl: "trials:15", oct: -12, desc: "Relentless orchestral synth war march. Earn 15 Skill Trial tiers.", style: "mythic", A: "Dm Bb Gm A", B: "Gm Dm Bb A", scale: "harmonic", bpm: [126, 140, 154], lead: "brass", leadVol: 1.25,
+      melA: "D5:4 A5:4 F5:4 D5:4 | Bb5:6 A5:2 G5:4 F5:4 | G5:4 Bb5:4 D6:4 Bb5:4 | A5:8 C#6:4 E6:4 | D6:4 C6:2 Bb5:2 A5:4 F5:4 | Bb5:4 A5:2 G5:2 F5:4 D5:4 | G5:2 A5:2 Bb5:4 D6:4 F6:4 | E6:12 -:4",
+      melB: "G5:4 Bb5:4 D6:4 G6:4 | F6:6 E6:2 D6:4 A5:4 | Bb5:4 D6:4 F6:4 Bb6:4 | A6:8 E6:4 C#6:4 | G6:4 F6:4 E6:4 D6:4 | F6:4 E6:4 D6:4 A5:4 | Bb5:4 D6:4 G6:4 F6:4 | A6:12 -:4" }
   ];
   // Tracks from before the new soundtrack: if you bought one, its price comes back to you once.
   const OLD_TRACKS = { island: 400, arcade: 1800, caravan: 2200, night: 2600, victory: 3500, rock: 1200, rap: 1200, dubstep: 1800, dnb: 1800, bluegrass: 4000, trap: 5000, neon: 6000, metal: 8000, starpop: 2000, reggae: 2000, salsa: 2400, afro: 2400, house: 2800, klezmer: 3000 };
@@ -2256,81 +2310,129 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
 
   const TITLE_RENAMES = {"Packet Pusher": "Quick Learner", "Grease Monkey": "Card Shark", "Root Bridge": "Rising Star", "Polyglot": "Bookworm", "Subnet Sorcerer": "Know-It-All", "Quiz Wizard": "Know-It-All", "Torque Master": "Brain Builder", "Data Center Legend": "Study Legend", "Cable Whisperer": "Flashcard Fiend", "Spanish Speedrunner": "Speedrunner", "Root Access": "Total Recall", "BGP Boss": "Streak Boss", "Shop Floor Legend": "Midnight Scholar", "GB300 Whisperer": "Knowledge Seeker", "Polyglot Prodigy": "Prodigy", "Fiber Splicer": "Mind Reader", "NOC Night Owl": "Sharpshooter", "Wrench Wizard": "Grandmaster", "Port 443 Guardian": "Keeper of Knowledge", "Rack & Stack Pro": "Ace Student", "Diesel Doctor": "Professor", "Packet Prophet": "Oracle", "Zero Packet Loss": "Zero Misses", "Five Nines": "Perfectionist", "Network Architect": "Pathfinder", "Master Mechanic": "Craftsman", "Rack Royalty": "Architect", "Living Library": "Scholar", "Night Shift Legend": "Shadow Legend", "Contract Killer": "The Closer"};
   const TITLES = [
-    ["Quick Learner", 150], ["Card Shark", 150], ["Rising Star", 250], ["Bookworm", 300], ["Know-It-All", 400], ["Brain Builder", 500], ["Study Legend", 800], ["Rapid Recall Champion", 1500], ["Flashcard Fiend", 600], ["Speedrunner", 700], ["Total Recall", 900], ["Combo King", 1000], ["Leech Slayer", 1200], ["Streak Boss", 1500], ["Midnight Scholar", 2000], ["Knowledge Seeker", 2500], ["Memory Palace Architect", 3000], ["Prodigy", 3500], ["The Unforgettable", 5000], ["Hall of Fame", 8000],
-    ["Mind Reader", 4000], ["Sharpshooter", 4500], ["Grandmaster", 5000], ["Keeper of Knowledge", 6000], ["Ace Student", 7000], ["Professor", 8000], ["Oracle", 10000], ["Zero Misses", 12000], ["Perfectionist", 15000], ["The Final Boss", 25000]
+    ["Quick Learner", 250], ["Card Shark", 250], ["Rising Star", 400], ["Bookworm", 500], ["Know-It-All", 650], ["Brain Builder", 800], ["Study Legend", 1200], ["Rapid Recall Champion", 2500], ["Flashcard Fiend", 900], ["Speedrunner", 1100], ["Total Recall", 1500], ["Combo King", 1800], ["Leech Slayer", 2000], ["Streak Boss", 2500], ["Midnight Scholar", 3200], ["Knowledge Seeker", 4000], ["Memory Palace Architect", 5000], ["Prodigy", 6000], ["The Unforgettable", 8500], ["Hall of Fame", 12000],
+    ["Mind Reader", 6500], ["Sharpshooter", 7500], ["Grandmaster", 8500], ["Keeper of Knowledge", 10000], ["Ace Student", 12000], ["Professor", 14000], ["Oracle", 18000], ["Zero Misses", 22000], ["Perfectionist", 28000], ["The Final Boss", 40000],
+    ["Ironclad Mind", 15000], ["Streak Weaver", 18000], ["Vault Keeper", 22000], ["Timebender", 26000], ["Apex Challenger", 30000], ["Obsidian Scholar", 35000], ["Golden Memory", 42000], ["Storm Caller", 48000], ["Relic Seeker", 55000], ["Grand Strategist", 62000], ["Eternal Student", 68000], ["The Sovereign", 75000]
   ];
-  // Pets: equip one. Each levels up as you study (or with treats), and its perk grows with it. Perks only touch coins and XP, never scheduling.
+  // Pets: equip one (plus a 50% support pet at Prestige 5). Each levels up as you study (or with treats), and its perk grows with it. Perks never change scheduling.
   const PETS = [
-    { id: "cat", face: "\u{1F408}", name: "Shop Cat", price: 2000, perk: "coins", per: 2, desc: "More coins on every right answer.", fmt: v => `+${v}% coins` },
-    { id: "owl", face: "\u{1F989}", name: "Night Owl", price: 2500, perk: "xp", per: 3, desc: "More XP on every answer.", fmt: v => `+${v}% XP` },
-    { id: "fox", face: "\u{1F98A}", name: "Lucky Fox", price: 4000, perk: "luck", per: 0.6, desc: "Better loot crate chance.", fmt: v => `+${v} crate chance` },
-    { id: "turtle", face: "\u{1F422}", name: "Iron Turtle", price: 5000, perk: "chest", per: 15, desc: "Bigger daily chest.", fmt: v => `+${v}% chest` },
-    { id: "robot", face: "\u{1F916}", name: "Robo Pup", price: 8000, perk: "jackpot", per: 1, desc: "Chance any right answer pays 5x.", fmt: v => `${v}% chance of 5x` },
-    { id: "eagle", face: "\u{1F985}", name: "Combo Eagle", price: 15000, perk: "combo", per: 0.3, desc: "Raises your combo cap.", fmt: v => `+x${v} combo cap` },
-    { id: "dragon", face: "\u{1F409}", name: "Data Dragon", price: 25000, perk: "both", per: 2, desc: "More coins and more XP.", fmt: v => `+${v}% coins and XP` },
-    { id: "unicorn", face: "\u{1F981}", name: "Legendary Lion", price: 50000, perk: "legend", per: 1, desc: "Every perk at once, smaller.", fmt: v => `+${v}% coins, XP and chest, +${(v * 0.2).toFixed(1)} crate chance` },
-    { id: "phoenix", face: "\u{1F525}", name: "Phoenix", price: 0, excl: "bm:phoenix", perk: "relic", per: 4, desc: "The only pet that helps you find relics.", fmt: v => `+${v}% relic find` }
+    { id: "cat", face: "\u{1F408}", name: "Shop Cat", price: 3000, perk: "coins", per: 2, desc: "More coins on every right answer.", fmt: v => `+${v}% coins` },
+    { id: "owl", face: "\u{1F989}", name: "Night Owl", price: 3500, perk: "xp", per: 3, desc: "More XP on every answer.", fmt: v => `+${v}% XP` },
+    { id: "fox", face: "\u{1F98A}", name: "Lucky Fox", price: 5500, perk: "luck", per: 0.6, desc: "Better loot crate chance.", fmt: v => `+${v} crate chance` },
+    { id: "turtle", face: "\u{1F422}", name: "Iron Turtle", price: 7000, perk: "chest", per: 15, desc: "Bigger daily chest.", fmt: v => `+${v}% chest` },
+    { id: "robot", face: "\u{1F916}", name: "Robo Pup", price: 10000, perk: "jackpot", per: 0.8, desc: "Chance any right answer pays 2.5x.", fmt: v => `${v}% chance of 2.5x` },
+    { id: "crow", face: "\u{1F426}\u200D\u2B1B", name: "Storm Crow", price: 12000, perk: "bounty", per: 3, desc: "Bigger end-of-drill Accuracy Bounty.", fmt: v => `+${v}% drill bounty` },
+    { id: "eagle", face: "\u{1F985}", name: "Combo Eagle", price: 18000, perk: "combo", per: 0.25, desc: "Raises your combo cap.", fmt: v => `+x${v} combo cap` },
+    { id: "wolf", face: "\u{1F43A}", name: "Clockwork Wolf", price: 22000, perk: "speed", per: 4, desc: "Bigger bonus on fast answers.", fmt: v => `+${v}% speed bonus` },
+    { id: "dragon", face: "\u{1F409}", name: "Data Dragon", price: 30000, perk: "both", per: 2, desc: "More coins and more XP.", fmt: v => `+${v}% coins and XP` },
+    { id: "octopus", face: "\u{1F419}", name: "Abyssal Octo", price: 38000, perk: "crateq", per: 0.08, desc: "Boosts coins inside loot crates.", fmt: v => `+x${v} crate quality` },
+    { id: "unicorn", face: "\u{1F981}", name: "Legendary Lion", price: 65000, perk: "legend", per: 1, desc: "Coins, XP, chest and crate chance at once.", fmt: v => `+${v}% coins, XP and chest, +${(v * 0.2).toFixed(1)} crate chance` },
+    { id: "griffin", face: "\u{1F985}\u2728", name: "Gilded Griffin", price: 0, excl: "prestige:5", perk: "all", per: 1.5, desc: "Prestige 5 guardian: boosts coins, XP, speed, bounty, chest, crates and relic find.", fmt: v => `+${v}% core perks & ${(v * 1.5).toFixed(1)}% relic find` },
+    { id: "phoenix", face: "\u{1F525}", name: "Phoenix", price: 0, excl: "bm:phoenix", perk: "relic", per: 4, desc: "Helps you find relics on unassisted answers.", fmt: v => `+${v}% relic find` },
+    { id: "sphinx", face: "\u{1F30C}", name: "Astral Sphinx", price: 0, excl: "bm:sphinx", perk: "token", per: 1.5, desc: "Chance for +1 Black Market token on right answers at a 15+ streak.", fmt: v => `${v}% token chance (15+ streak)` }
   ];
   // Pets level to 10 with study or treats. Past 10 they "ascend" to 25: study only (no treats), steeper, and each level adds half as much.
   const PET_MAX = 10, PET_ASC = 25, TREAT_PRICE = 500, TREAT_XP = 60;
+  const treatPrice = lvl => 400 * Math.max(1, lvl) * Math.max(1, lvl);
   const petNeed = lvl => lvl < PET_MAX ? 100 * lvl : 300 * lvl; // pet XP to go from lvl to lvl+1
   const EFFECTS = [
     { id: "classic", name: "Classic confetti", price: 0, desc: "The original burst." },
-    { id: "coins", name: "Coin rain", price: 2000, desc: "Gold coins pour down the screen." },
-    { id: "snow", name: "Snowfall", price: 2500, desc: "A slow, calm flurry." },
-    { id: "fireworks", name: "Fireworks", price: 4000, desc: "Bursts all over the screen." },
-    { id: "sparks", name: "Welding sparks", price: 5000, desc: "Hot sparks fly from the middle." },
-    { id: "emoji", name: "Emoji blast", price: 6000, desc: "Fire, stars, diamonds and trophies." },
+    { id: "coins", name: "Coin rain", price: 3000, desc: "Gold coins pour down the screen." },
+    { id: "snow", name: "Snowfall", price: 3500, desc: "A slow, calm flurry." },
+    { id: "fireworks", name: "Fireworks", price: 5500, desc: "Bursts all over the screen." },
+    { id: "sparks", name: "Welding sparks", price: 7000, desc: "Hot sparks fly from the middle." },
+    { id: "emoji", name: "Emoji blast", price: 9000, desc: "Fire, stars, diamonds and trophies." },
+    { id: "matrix", name: "Matrix Rain", price: 14000, desc: "Cascading neon green glyphs." },
+    { id: "lightning", name: "Storm Surge", price: 18000, desc: "Electric arcs flash across the viewport." },
+    { id: "petals", name: "Sakura Petals", price: 22000, desc: "Drifting pink blossom petals in the wind." },
     { id: "aurora", name: "Aurora", price: 0, excl: "legend:15", desc: "Ribbons of colored light drift up the screen." },
-    { id: "starfall", name: "Starfall", price: 0, excl: "bm:starfall", desc: "Shooting stars streak across the screen." }
+    { id: "starfall", name: "Starfall", price: 0, excl: "bm:starfall", desc: "Shooting stars streak across the screen." },
+    { id: "ascendant", name: "Ascendant Nova", price: 0, excl: "prestige:10", desc: "Expanding solar rings and starlight. Prestige 10 only." }
   ];
   const SOUNDS = [
     { id: "classic", name: "Classic blips", price: 0, desc: "The original sounds." },
-    { id: "chime", name: "Soft chimes", price: 1500, desc: "Gentle bells, easy on the ears." },
-    { id: "arcade", name: "Arcade 8-bit", price: 2500, desc: "Coin-op bleeps." },
-    { id: "garage", name: "Garage tools", price: 3500, desc: "Ratchet clicks and an air-wrench buzz." },
-    { id: "laser", name: "Laser", price: 4500, desc: "Sci-fi zaps that climb with your combo." }
+    { id: "chime", name: "Soft chimes", price: 2000, desc: "Gentle bells, easy on the ears." },
+    { id: "arcade", name: "Arcade 8-bit", price: 3500, desc: "Coin-op bleeps." },
+    { id: "garage", name: "Garage tools", price: 5000, desc: "Ratchet clicks and an air-wrench buzz." },
+    { id: "laser", name: "Laser", price: 6500, desc: "Sci-fi zaps that climb with your combo." },
+    { id: "piano", name: "Grand Piano", price: 11000, desc: "Warm harmonic chords that climb cleanly." },
+    { id: "synth", name: "Retro Synth", price: 14000, desc: "Detuned 80s analog sweeps and hits." },
+    { id: "orchestra", name: "Brass Fanfare", price: 18000, desc: "Crisp brass stabs and triumphant chords." }
   ];
-  const PRESTIGE_PRICE = 50000, PRESTIGE_MAX = 10;
-  // Killstreaks, COD style: unlock them, equip 3, and they fire on their own when you hit that many right in a row in a drill.
+  const PRESTIGE_PRICE = 150000, PRESTIGE_MAX = 10;
+  const prestigeCost = (pr = P.prestige || 0) => Math.round(PRESTIGE_PRICE * Math.pow(1.6, pr) / 1000) * 1000;
+  const prestigeNeedCards = (pr = P.prestige || 0) => 250 * (pr + 1);
+  const PRESTIGE_PERKS = [
+    [1, "Platinum theme, Overclock nodes & The Monument"],
+    [2, "Relic Vault mystery box"],
+    [3, "4th Killstreak loadout slot & Aether theme"],
+    [5, "2nd Support Pet slot (50% perk & XP) & Gilded Griffin pet"],
+    [7, "Starlight Overdrive music track"],
+    [10, "Legend Ranks, Ascendant Nova effect & Prestige Crown title"]
+  ];
+  // Killstreaks, COD style: unlock them, equip 3 (4 at Prestige 3+), and they fire on their own when you hit that many right in a row in a drill.
   // Ones marked help make that card "helped" (it can't count as fast), same as the old power-ups.
   const STREAKS = [
     { id: "uav", name: "UAV", cost: 3, price: 0, help: true, desc: "Crosses out one wrong answer on your next multiple-choice card." },
-    { id: "care", name: "Care Package", cost: 4, price: 0, desc: "A random drop: a coin bundle, double coins, a shield or double XP." },
+    { id: "care", name: "Care Package", cost: 4, price: 0, desc: "A random drop: a coin bundle, 1.75x coins, a shield or double XP." },
+    { id: "overclock", name: "Overclock", cost: 4, price: 3500, desc: "+25% speed bonus and +50% pet XP for your next 8 answers." },
     { id: "trophy", name: "Trophy System", cost: 5, price: 0, desc: "Blocks your next miss from breaking the streak." },
-    { id: "cash", name: "Cash Drop", cost: 5, price: 2000, desc: "2x coins on your next 10 right answers." },
-    { id: "emp", name: "EMP", cost: 6, price: 3000, help: true, desc: "Knocks out the clock on your next card." },
-    { id: "jugg", name: "Juggernaut", cost: 7, price: 4000, help: true, desc: "Pick wrong on your next multiple-choice card and you get one more try. A save counts as Hard, not a miss." },
-    { id: "chopper", name: "Loot Chopper", cost: 8, price: 5000, desc: "Triple loot crate chance for 10 answers, plus a crate right now." },
-    { id: "gunship", name: "Gunship", cost: 10, price: 7000, desc: "Double XP on your next 25 answers." },
-    { id: "airstrike", name: "Precision Airstrike", cost: 12, price: 9000, desc: "50x your per-answer coins." },
-    { id: "vtol", name: "VTOL Warship", cost: 15, price: 15000, desc: "3x coins on your next 15 right answers." },
-    { id: "chopgun", name: "Chopper Gunner", cost: 20, price: 25000, desc: "150x your per-answer coins and +500 XP." }
+    { id: "cash", name: "Cash Drop", cost: 5, price: 3000, desc: "1.75x coins on your next 8 right answers." },
+    { id: "emp", name: "EMP", cost: 6, price: 4500, help: true, desc: "Knocks out the clock on your next card." },
+    { id: "jugg", name: "Juggernaut", cost: 7, price: 6000, help: true, desc: "Pick wrong on your next multiple-choice card and you get one more try. A save counts as Hard, not a miss." },
+    { id: "chopper", name: "Loot Chopper", cost: 8, price: 8000, desc: "Triple loot crate chance for 10 answers, plus a crate right now." },
+    { id: "scanner", name: "Relic Scanner", cost: 9, price: 12000, desc: "2x relic find chance for your next 12 right answers." },
+    { id: "gunship", name: "Gunship", cost: 10, price: 10000, desc: "Double XP on your next 25 answers." },
+    { id: "airstrike", name: "Precision Airstrike", cost: 12, price: 14000, desc: "25x your per-answer coins." },
+    { id: "vtol", name: "VTOL Warship", cost: 15, price: 22000, desc: "2.5x coins on your next 10 right answers." },
+    { id: "orbital", name: "Orbital Uplink", cost: 16, price: 35000, desc: "+25% Accuracy Bounty bonus for this drill and +150 XP." },
+    { id: "chopgun", name: "Chopper Gunner", cost: 20, price: 45000, desc: "60x your per-answer coins and +250 XP." },
+    { id: "supernova", name: "Supernova", cost: 25, price: 75000, desc: "+1 Black Market token, +400 XP, and 35x coins." }
   ];
   const NUKE_AT = 30, LOADOUT_MAX = 3;
+  const loadoutMax = () => (P.prestige || 0) >= 3 ? 4 : LOADOUT_MAX;
   const loadout = () => (P.loadout || []).map(id => STREAKS.find(k => k.id === id)).filter(Boolean).sort((a, b) => a.cost - b.cost);
   const BOXES = [
-    { id: "basic", name: "Mystery box", price: 300, odds: ["Coins: $100 to $900", "Supply drop: $400", "A streak freeze", "A title you don't own", "Rare: a music track you don't own", "Very rare: a theme you don't own"] },
-    { id: "gold", name: "Gold box", price: 1500, odds: ["Coins: $1,000 to $4,000", "A $800 supply drop and a streak freeze", "Good odds of a title you don't own", "Better odds of a track or theme you don't own"] },
-    { id: "legend", name: "Legendary box", price: 6000, odds: ["Guaranteed: a theme or music track you don't own", "If you own them all: a title, or $10,000"] },
-    { id: "mythic", name: "Mythic box", price: 20000, odds: ["Guaranteed: a pet, effect or sound pack you don't own", "Bonus: 3 pet treats for your equipped pet", "If you own them all: $35,000"] }
+    { id: "basic", name: "Mystery box", price: 600, odds: ["Coins: $200 to $1,100", "Supply drop: $350", "5 relic dust or a streak freeze", "A title you don't own", "Rare: a music track or theme you don't own"] },
+    { id: "gold", name: "Gold box", price: 3000, odds: ["Coins: $1,200 to $4,500", "A $1,200 supply drop + streak freeze", "15 relic dust", "Good odds of a title, track, or theme you don't own"] },
+    { id: "legend", name: "Legendary box", price: 15000, odds: ["Guaranteed: a theme, track, or killstreak you don't own", "If you own them all: $7,500 + 15 relic dust"] },
+    { id: "mythic", name: "Mythic box", price: 45000, odds: ["Guaranteed: a pet, effect or sound pack you don't own", "Bonus: 3 pet treats for your equipped pet", "If you own them all: $22,500 + 45 relic dust"] },
+    { id: "vault", name: "Relic Vault", price: 30000, prestige: 2, odds: ["Prestige 2+ only", "Guaranteed: a Common, Rare, or Legendary relic", "Duplicates pay double dust + 15 bonus dust"] }
   ];
   const money = n => "$" + Math.round(n).toLocaleString();
   const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   const yesterdayKey = () => { const d = new Date(); d.setDate(d.getDate() - 1); return dayKey(d); };
   function defaultProfile() {
-    return { coins: 0, xp: 0, lifetime: 0, bestCombo: 0, streakDays: 0, lastGoalDay: "", goal: 30, today: { day: "", count: 0 }, sound: true, sfx: true, music: true, autoNext: true, handsFree: false, handsFreeSec: 5, lastBackup: 0,
-      upgrades: { money: 0, combo: 0, speed: 0, insure: 0, luck: 0, xp: 0 }, items: { streakfreeze: 0 },
+    return { coins: 0, xp: 0, lifetime: 0, runCards: 0, bestCombo: 0, streakDays: 0, lastGoalDay: "", goal: 30, today: { day: "", count: 0 }, sound: true, sfx: true, music: true, autoNext: true, handsFree: false, handsFreeSec: 5, lastBackup: 0,
+      upgrades: { money: 0, combo: 0, speed: 0, insure: 0, luck: 0, xp: 0, bounty: 0 }, items: { streakfreeze: 0 },
+      overclock: { bounty: 0, relic: 0, pet: 0, token: 0, xp: 0 },
+      monument: { tier: 0, donated: 0 },
+      challenges: { sudden: false, speed: false, strict: false, ironman: false, wager: false },
+      trials: {},
       skins: ["classic"], skin: "classic", tracks: ["shop"], track: "shop", titles: [], title: "", luckyLeft: 0, xpPotionLeft: 0, lastChest: "", musicVol: 70, sfxVol: 80,
-      pets: [], pet: "", petXp: {}, fxs: ["classic"], fx: "classic", sounds: ["classic"], soundPack: "classic", claimed: [], prestige: 0, legendXp: 0, relics: {}, dust: 0, tokens: 0, bm: [], stats: { crates: 0, boxes: 0, treats: 0, perfect: 0, studyDays: 0, contracts: 0, relicsFound: 0, blitzBest: 0, timeMs: 0, timeN: 0, modes: {}, speed: {} }, ksOwned: ["uav", "care", "trophy"], loadout: ["uav", "care", "trophy"] };
+      pets: [], pet: "", pet2: "", petXp: {}, fxs: ["classic"], fx: "classic", sounds: ["classic"], soundPack: "classic", claimed: [], prestige: 0, legendXp: 0, relics: {}, dust: 0, tokens: 0, bm: [],
+      stats: { crates: 0, boxes: 0, treats: 0, perfect: 0, studyDays: 0, contracts: 0, relicsFound: 0, blitzBest: 0, drills90: 0, challengeDrills: 0, flawlessMax: 0, fastTotal: 0, wagersWon: 0, bounties: 0, overclocks: 0, timeMs: 0, timeN: 0, modes: {}, speed: {} },
+      ksOwned: ["uav", "care", "trophy"], loadout: ["uav", "care", "trophy"] };
   }
   let P = defaultProfile();
-  P.ksMig = P.musicV2 = P.petAscV1 = P.titlesV2 = true; // a brand-new profile has nothing to migrate
+  P.ksMig = P.musicV2 = P.petAscV1 = P.titlesV2 = P.econV2 = true; // a brand-new profile has nothing to migrate
   function loadProfileData(data) {
     if (!data || typeof data !== "object") return;
     data = JSON.parse(JSON.stringify(data)); // saved data comes back read-only: work on a copy
     const d = defaultProfile();
-    P = { ...d, ...data, upgrades: { ...d.upgrades, ...(data.upgrades || {}) }, items: { ...d.items, ...(data.items || {}) }, petXp: { ...(data.petXp || {}) }, stats: { ...d.stats, ...(data.stats || {}) }, today: data.today && typeof data.today === "object" ? data.today : d.today };
+    P = { ...d, ...data,
+      upgrades: { ...d.upgrades, ...(data.upgrades || {}) },
+      items: { ...d.items, ...(data.items || {}) },
+      overclock: { ...d.overclock, ...(data.overclock || {}) },
+      monument: { ...d.monument, ...(data.monument || {}) },
+      challenges: { ...d.challenges, ...(data.challenges || {}) },
+      trials: { ...(data.trials || {}) },
+      petXp: { ...(data.petXp || {}) },
+      stats: { ...d.stats, ...(data.stats || {}) },
+      today: data.today && typeof data.today === "object" ? data.today : d.today
+    };
+    for (const u of UPGRADES) if (P.upgrades[u.id] > u.vals.length - 1) P.upgrades[u.id] = u.vals.length - 1;
+    if ((P.prestige || 0) >= 5 && !(P.pets || []).includes("griffin")) { P.pets = [...(P.pets || []), "griffin"]; }
     if (data.sfx === undefined && data.fx === false) P.sfx = false;
     if (typeof P.fx !== "string" || !EFFECTS.some(x => x.id === P.fx)) P.fx = "classic";
     // Power-ups became killstreaks: pay back whatever was still in the bag, once.
@@ -2356,31 +2458,125 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     P.stats.studyDays = Math.max(P.stats.studyDays || 0, Object.keys(P.days || {}).length);
     // Pets can now ascend past level 10. XP piled up while a pet sat at 10 doesn't count: ascension starts from level 10.
     if (!P.petAscV1) { const cap = 50 * PET_MAX * (PET_MAX - 1); for (const id of Object.keys(P.petXp || {})) P.petXp[id] = Math.min(P.petXp[id], cap); P.petAscV1 = true; }
+    P.econV2 = true;
     refreshCoins();
   }
   const upv = id => { const u = UPGRADES.find(x => x.id === id); return u.vals[Math.min(P.upgrades[id] || 0, u.vals.length - 1)]; };
   const petLevel = id => { let xp = (P.petXp || {})[id] || 0, lvl = 1; while (lvl < PET_ASC && xp >= petNeed(lvl)) { xp -= petNeed(lvl); lvl++; } return { lvl, into: xp, need: lvl < PET_ASC ? petNeed(lvl) : 0 }; };
-  const petVal = (pet, lvl) => Math.round(pet.per * (Math.min(lvl, PET_MAX) + 0.5 * Math.max(0, lvl - PET_MAX)) * 10) / 10;
-  // Bonus from the equipped pet for one kind of perk.
-  function perk(kind) { return petPerk(kind) + relicPerk(kind); }
-  function petPerk(kind) {
-    const pet = PETS.find(x => x.id === P.pet); if (!pet || !(P.pets || []).includes(pet.id)) return 0;
+  const petVal = (pet, lvl) => Math.round(pet.per * (Math.min(lvl, PET_MAX) + 0.5 * Math.max(0, lvl - PET_MAX)) * 100) / 100;
+  function singlePetPerk(petId, kind) {
+    const pet = PETS.find(x => x.id === petId); if (!pet || !(P.pets || []).includes(pet.id)) return 0;
     const v = petVal(pet, petLevel(pet.id).lvl);
     if (pet.perk === kind) return v;
     if (pet.perk === "both" && (kind === "coins" || kind === "xp")) return v;
     if (pet.perk === "legend") return kind === "luck" ? v * 0.2 : (kind === "coins" || kind === "xp" || kind === "chest") ? v : 0;
+    if (pet.perk === "all") return kind === "luck" ? v * 0.2 : kind === "relic" ? v * 1.5 : (kind === "coins" || kind === "xp" || kind === "chest" || kind === "speed" || kind === "bounty") ? v : 0;
     return 0;
   }
-  const prestigeMult = () => (1 + 0.1 * (P.prestige || 0)) * (1 + 0.005 * legendRank());
-  const comboMult = streak => Math.min(upv("combo") + perk("combo"), 1 + 0.2 * streak);
-  function feedPet(n) {
-    if (!P.pet || !(P.pets || []).includes(P.pet)) return;
-    const before = petLevel(P.pet).lvl; P.petXp = P.petXp || {}; P.petXp[P.pet] = (P.petXp[P.pet] || 0) + n;
-    const after = petLevel(P.pet).lvl;
-    if (after > before) { const pet = PETS.find(x => x.id === P.pet); toast(`${pet.face} ${pet.name} reached level ${after}!`, "gold"); }
+  // Bonus from equipped pet(s) + relic sets for one kind of perk.
+  function perk(kind) { return petPerk(kind) + relicPerk(kind); }
+  function petPerk(kind) {
+    let total = singlePetPerk(P.pet, kind);
+    if ((P.prestige || 0) >= 5 && P.pet2 && P.pet2 !== P.pet) total += singlePetPerk(P.pet2, kind) * 0.5;
+    return Math.round(total * 100) / 100;
+  }
+  const monumentTier = () => (P.monument && P.monument.tier) || 0;
+  const monumentMult = () => 1 + 0.01 * monumentTier();
+  const prestigeMult = () => (1 + 0.12 * (P.prestige || 0)) * (1 + 0.005 * legendRank()) * monumentMult();
+  const comboMult = streak => Math.min(upv("combo") + perk("combo"), 1 + 0.1 * streak);
+  function feedOnePet(id, n) {
+    if (!id || !(P.pets || []).includes(id)) return;
+    const before = petLevel(id).lvl; P.petXp = P.petXp || {}; P.petXp[id] = (P.petXp[id] || 0) + n;
+    const after = petLevel(id).lvl;
+    if (after > before) { const pet = PETS.find(x => x.id === id); if (pet) toast(`${pet.face} ${pet.name} reached level ${after}!`, "gold"); }
+  }
+  function feedPet(n, fromTreat = false) {
+    const mult = fromTreat ? 1 : (1 + overclockVal("pet") / 100 + (S && S.overclockLeft > 0 ? 0.5 : 0));
+    const amt = Math.max(1, Math.round(n * mult));
+    if (P.pet && (P.pets || []).includes(P.pet)) feedOnePet(P.pet, amt);
+    if (!fromTreat && (P.prestige || 0) >= 5 && P.pet2 && P.pet2 !== P.pet && (P.pets || []).includes(P.pet2)) {
+      feedOnePet(P.pet2, Math.max(1, Math.round(amt * 0.5)));
+    }
   }
   function levelInfo(xp) { let lvl = 1, need = 100, rest = xp; while (rest >= need) { rest -= need; lvl++; need = 100 + (lvl - 1) * 50; } return { lvl, into: rest, need }; }
   function todayTick() { const k = dayKey(); if (!P.today || P.today.day !== k) P.today = { day: k, count: 0 }; }
+  // ---------- Infinite Endgame: Overclock Nodes & The Monument (Prestige 1+, survive Prestige) ----------
+  const OVERCLOCKS = [
+    { id: "bounty", name: "Vault Interest", base: 25000, mult: 1.45, per: 4, desc: "Permanent Accuracy Bounty bonus on every 90%+ drill.", fmt: v => `+${v}% bounty` },
+    { id: "relic", name: "Relic Magnet", base: 30000, mult: 1.45, per: 4, desc: "Permanent boost to relic drop rates.", fmt: v => `+${v}% relic find` },
+    { id: "pet", name: "Pet Bond", base: 20000, mult: 1.45, per: 6, desc: "Extra pet XP from studying (primary and support pets).", fmt: v => `+${v}% pet XP` },
+    { id: "token", name: "Token Forge", base: 45000, mult: 1.5, per: 1.5, cap: 30, desc: "Chance per right answer (15+ streak) to mint +1 Black Market token.", fmt: v => `${v}% token chance` },
+    { id: "xp", name: "XP Singularity", base: 35000, mult: 1.45, per: 4, desc: "Permanent boost to Level and Legend XP.", fmt: v => `+${v}% XP` }
+  ];
+  const overclockLvl = id => (P.overclock && P.overclock[id]) || 0;
+  const overclockPrice = (oc, lvl = overclockLvl(oc.id)) => Math.round(oc.base * Math.pow(oc.mult, lvl) / 500) * 500;
+  const overclockVal = id => { const oc = OVERCLOCKS.find(x => x.id === id); if (!oc) return 0; const raw = Math.round(overclockLvl(id) * oc.per * 10) / 10; return oc.cap ? Math.min(oc.cap, raw) : raw; };
+  function buyOverclock(id) {
+    if ((P.prestige || 0) < 1) return;
+    const oc = OVERCLOCKS.find(x => x.id === id); if (!oc) return;
+    const price = overclockPrice(oc);
+    if (P.coins < price) return;
+    P.coins -= price; P.overclock = P.overclock || {}; P.overclock[id] = overclockLvl(id) + 1;
+    P.stats.overclocks = (P.stats.overclocks || 0) + 1;
+    sfx("crate"); confetti(70); toast(`${oc.name} Overclock Lv ${P.overclock[id]}!`, "gold"); saveProfile(); renderShop();
+  }
+  const MONUMENT_NAMES = ["Unbuilt", "Bronze", "Silver", "Gold", "Platinum", "Obsidian", "Astral", "Cosmic", "Mythic", "Eternal"];
+  const romanNum = n => { const map = [[10, "X"], [9, "IX"], [5, "V"], [4, "IV"], [1, "I"]]; let out = ""; for (const [v, s] of map) while (n >= v) { out += s; n -= v; } return out; };
+  const monumentName = (t = monumentTier()) => t < MONUMENT_NAMES.length ? MONUMENT_NAMES[t] : `Eternal ${romanNum(t - 8)}`;
+  const monumentNeed = (t = monumentTier()) => Math.round(50000 * Math.pow(1.65, t) / 1000) * 1000;
+  function donateMonument(amount) {
+    if ((P.prestige || 0) < 1) return;
+    P.monument = P.monument || { tier: 0, donated: 0 };
+    const take = Math.min(Math.floor(P.coins), Math.floor(amount));
+    if (take <= 0) return;
+    P.coins -= take; P.monument.donated = (P.monument.donated || 0) + take;
+    let gained = 0;
+    while (P.monument.donated >= monumentNeed(P.monument.tier)) {
+      P.monument.donated -= monumentNeed(P.monument.tier);
+      P.monument.tier++; gained++;
+    }
+    if (gained) {
+      sfx("level"); confetti(200);
+      toast(`Monument reached Tier ${P.monument.tier} (${monumentName()})! +${P.monument.tier}% coins & XP`, "gold");
+    } else { sfx("power"); toast(`Donated ${money(take)} to the Monument`); }
+    saveProfile(); renderShop();
+  }
+  // ---------- Challenge Modifiers & Skill Trials ----------
+  const CHALLENGES = [
+    { id: "sudden", name: "Sudden Death", coins: 35, xp: 25, relic: 25, desc: "Misses cost 2x coins and disable UAV, Juggernaut and EMP assists." },
+    { id: "speed", name: "Speed Demon", coins: 40, xp: 30, relic: 0, desc: "Clock runs 40% shorter (enforces a 5s timer if deck has no timer)." },
+    { id: "strict", name: "Strict Recall", coins: 30, xp: 35, relic: 50, desc: "Forces Type it (or Flip for long answers) on every card." },
+    { id: "ironman", name: "Ironman", coins: 50, xp: 40, relic: 50, desc: "Disables Undo, hides I'm guessing, and disables all killstreak assists." },
+    { id: "wager", name: "High Roller", coins: 0, xp: 0, relic: 0, desc: "Stakes 15% of coins ($100–$25k) per drill. Score 90%+ on 10+ cards to double it (+1 token on 20+)." }
+  ];
+  const modCount = (m = P.challenges) => m ? CHALLENGES.filter(c => !!m[c.id]).length : 0;
+  function challengeMults(m = P.challenges) {
+    let coins = 0, xp = 0, relic = 0, active = 0;
+    for (const c of CHALLENGES) if (m && m[c.id]) { active++; coins += c.coins; xp += c.xp; relic += c.relic; }
+    const syn = active >= 2 ? (active - 1) * 10 : 0;
+    return { active, syn, coins: coins + syn, xp: xp + syn, relic: relic + syn };
+  }
+  const TRIAL_REWARDS = [[1000, 2, 5], [3000, 4, 12], [8000, 8, 25], [20000, 15, 50], [50000, 30, 100]];
+  const TRIALS = [
+    { id: "marathon", name: "Flawless Marathon", desc: "Best single flawless drill length (no misses).", goals: [15, 30, 50, 75, 100], have: () => (P.stats && P.stats.flawlessMax) || 0 },
+    { id: "blitz", name: "Blitz Champion", desc: "Best score in Blitz 60s.", goals: [15, 30, 50, 75, 100], have: () => (P.stats && P.stats.blitzBest) || 0 },
+    { id: "survival", name: "Survivalist", desc: "Best score in Survival.", goals: [15, 30, 50, 80, 120], have: () => (P.stats && P.stats.survivalBest) || 0 },
+    { id: "ironwill", name: "Iron Will", desc: "Drills at 90%+ (10+ cards) with 2+ Challenge Modifiers.", goals: [1, 5, 15, 35, 75], have: () => (P.stats && P.stats.challengeDrills) || 0 },
+    { id: "speedster", name: "Speedster", desc: "Fast unassisted right answers.", goals: [50, 200, 600, 1500, 4000], have: () => (P.stats && P.stats.fastTotal) || 0 },
+    { id: "nuker", name: "Nuke Commander", desc: "Tactical Nukes called in.", goals: [1, 5, 15, 40, 100], have: () => (P.stats && P.stats.nukes) || 0 }
+  ];
+  const trialClaimed = id => (P.trials && P.trials[id]) || 0;
+  const totalTrialTiers = () => TRIALS.reduce((s, t) => s + trialClaimed(t.id), 0);
+  function claimTrial(id) {
+    const t = TRIALS.find(x => x.id === id); if (!t) return;
+    const tier = trialClaimed(id);
+    if (tier >= t.goals.length || t.have() < t.goals[tier]) return;
+    const [coins, tokens, dust] = TRIAL_REWARDS[tier];
+    P.trials = P.trials || {}; P.trials[id] = tier + 1;
+    P.coins += coins; P.tokens = (P.tokens || 0) + tokens; P.dust = (P.dust || 0) + dust;
+    sfx("level"); confetti(160); toast(`Trial Tier ${tier + 1}: ${t.name} · +${money(coins)}, +${tokens} tokens, +${dust} dust`, "gold");
+    saveProfile(); renderShop();
+  }
   // ---------- Endgame: Legend ranks, relics, contracts and the Black Market ----------
   // All of it is earned by studying. Coins can't buy any of it, so maxing it out takes months.
   // Legend ranks: after the last prestige star, XP also fills a Legend bar. Each rank is steeper than the last.
@@ -2399,21 +2595,27 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     { id: "garage", name: "Master Mechanic", bonus: "+5% XP", title: "Craftsman", relics: [["Torque Wrench", 0], ["Socket Set", 0], ["Feeler Gauge", 0], ["OBD-II Scanner", 1], ["V8 Crankshaft", 1], ["Golden Wrench", 2]] },
     { id: "dc", name: "Data Center", bonus: "+2 loot crate chance", title: "Architect", relics: [["Server Rail Kit", 0], ["Thermal Paste", 0], ["Hot-Swap Drive", 0], ["Liquid Cooling Loop", 1], ["GPU Tray", 1], ["The Superchip", 2]] },
     { id: "lang", name: "Polyglot", bonus: "+25% daily chest", title: "Scholar", relics: [["Pocket Dictionary", 0], ["Flash Card Deck", 0], ["Phrasebook", 0], ["Rosetta Fragment", 1], ["Ancient Scroll", 1], ["Babel Brick", 2]] },
-    { id: "myth", name: "Mythic", mythic: true, bonus: "+x2 combo cap, plus the Mythbreaker track and the Mythic theme", title: "Mythbreaker", relics: [["Infinite Loop", 3], ["Zero-Day Feather", 3], ["Quantum Bit", 3], ["Phoenix Ember", 3], ["Dragon Scale", 3], ["Crown of Recall", 3]] }
+    { id: "chrono", name: "Chronomaster", bonus: "+15% speed bonus", title: "Timekeeper", relics: [["Brass Stopwatch", 0], ["Sand Timer", 0], ["Quartz Crystal", 0], ["Atomic Oscillator", 1], ["Astral Sundial", 1], ["Heart of Seconds", 2]] },
+    { id: "alch", name: "Alchemist", bonus: "+10% Accuracy Bounty", title: "Transmuter", relics: [["Glass Alembic", 0], ["Mortar & Pestle", 0], ["Mercury Vial", 0], ["Lead Ingot", 1], ["Emerald Tablet", 1], ["Philosopher's Shard", 2]] },
+    { id: "myth", name: "Mythic", mythic: true, bonus: "+x2 combo cap, plus the Mythbreaker track and the Mythic theme", title: "Mythbreaker", relics: [["Infinite Loop", 3], ["Zero-Day Feather", 3], ["Quantum Bit", 3], ["Phoenix Ember", 3], ["Dragon Scale", 3], ["Crown of Recall", 3]] },
+    { id: "cosmos", name: "Celestial", challenge: true, bonus: "+10% coins & XP, +15% relic find", title: "Starborn", relics: [["Nebula Prism", 3], ["Void Compass", 3], ["Pulsar Core", 3], ["Eclipse Signet", 3], ["Comet Fragment", 3], ["Astral Crown", 3]] }
   ];
   const RARITY = [{ name: "Common", dust: 2, craft: 30 }, { name: "Rare", dust: 5, craft: 80 }, { name: "Legendary", dust: 15, craft: 250 }, { name: "Mythic", dust: 40, craft: 800 }];
-  const RELIC_CHANCE = 0.4, MYTHIC_COMBO = 50, MYTHIC_CHANCE = 0.08; // percent per right answer
+  const RELIC_CHANCE = 0.4, MYTHIC_COMBO = 50, MYTHIC_CHANCE = 0.08, COSMOS_COMBO = 20, COSMOS_CHANCE = 0.1; // percent per right answer
   const relicId = (set, i) => set.id + i;
   const relicCount = id => (P.relics || {})[id] || 0;
   function relicSetDone(id) {
-    if (id === "all") return RELIC_SETS.filter(z => !z.mythic).every(z => relicSetDone(z.id));
+    if (id === "all") return RELIC_SETS.filter(z => !z.mythic && !z.challenge).every(z => relicSetDone(z.id));
     const set = RELIC_SETS.find(z => z.id === id); return !!set && set.relics.every((_, i) => relicCount(relicId(set, i)) > 0);
   }
   function relicPerk(kind) {
-    if (kind === "coins") return relicSetDone("net") ? 5 : 0;
-    if (kind === "xp") return relicSetDone("garage") ? 5 : 0;
+    if (kind === "coins") return (relicSetDone("net") ? 5 : 0) + (relicSetDone("cosmos") ? 10 : 0);
+    if (kind === "xp") return (relicSetDone("garage") ? 5 : 0) + (relicSetDone("cosmos") ? 10 : 0);
     if (kind === "luck") return relicSetDone("dc") ? 2 : 0;
     if (kind === "chest") return relicSetDone("lang") ? 25 : 0;
+    if (kind === "speed") return relicSetDone("chrono") ? 15 : 0;
+    if (kind === "bounty") return relicSetDone("alch") ? 10 : 0;
+    if (kind === "relic") return relicSetDone("cosmos") ? 15 : 0;
     if (kind === "combo") return relicSetDone("myth") ? 2 : 0;
     return 0;
   }
@@ -2425,12 +2627,16 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     toast(`${r.name.toUpperCase()} RELIC: ${name} (${set.name} set)`, "gold"); confetti(tier >= 2 ? 260 : 140); sfx("level");
     if (relicSetDone(set.id)) toast(`Set complete: ${set.name}! ${set.bonus}, and the title ${set.title}`, "gold");
   }
-  function relicRoll() {
-    const boost = 1 + perk("relic") / 100;
+  function relicRoll(extraPct = 0) {
+    const scanMult = (S && S.scanLeft > 0) ? 2 : 1;
+    const boost = (1 + (perk("relic") + overclockVal("relic") + extraPct) / 100) * scanMult;
+    if (S && S.mods && modCount(S.mods) >= 1 && (S.streak || 0) >= COSMOS_COMBO && Math.random() * 100 < COSMOS_CHANCE * boost) {
+      const set = RELIC_SETS.find(z => z.challenge); if (set) { giveRelic(set, Math.floor(Math.random() * set.relics.length)); return; }
+    }
     if ((S && S.streak || 0) >= MYTHIC_COMBO && Math.random() * 100 < MYTHIC_CHANCE * boost) { const set = RELIC_SETS.find(z => z.mythic); giveRelic(set, Math.floor(Math.random() * set.relics.length)); return; }
     if (Math.random() * 100 >= RELIC_CHANCE * boost) return;
     const r = Math.random(), tier = r < 0.05 ? 2 : r < 0.32 ? 1 : 0, pool = [];
-    for (const set of RELIC_SETS) if (!set.mythic) set.relics.forEach((x, i) => { if (x[1] === tier) pool.push([set, i]); });
+    for (const set of RELIC_SETS) if (!set.mythic && !set.challenge) set.relics.forEach((x, i) => { if (x[1] === tier) pool.push([set, i]); });
     const [set, i] = pool[Math.floor(Math.random() * pool.length)]; giveRelic(set, i);
   }
   function craftRelic(setId, i) {
@@ -2449,7 +2655,9 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     { id: "crates", text: n => `Open ${n} loot crates in drills`, tiers: [10, 25, 50] },
     { id: "drills90", text: n => `Finish ${n} drills at 90%+ (15+ answers each)`, tiers: [2, 4, 7] },
     { id: "perfect", text: n => `Finish ${n} perfect drill${n > 1 ? "s" : ""} (20+ answers, no misses)`, tiers: [1, 2, 3] },
-    { id: "nukes", text: n => `Call in ${n} Tactical Nuke${n > 1 ? "s" : ""}`, tiers: [1, 2, 4] }
+    { id: "nukes", text: n => `Call in ${n} Tactical Nuke${n > 1 ? "s" : ""}`, tiers: [1, 2, 4] },
+    { id: "challengeDrills", text: n => `Finish ${n} 90%+ drill${n > 1 ? "s" : ""} with 2+ Challenges`, tiers: [1, 2, 4] },
+    { id: "bounties", text: n => `Earn ${n} Accuracy Bount${n > 1 ? "ies" : "y"}`, tiers: [1, 3, 6] }
   ];
   const CT_TIER = ["Easy", "Medium", "Hard"], CT_PAY = [[1, 1500], [2, 4000], [4, 10000]];
   const WEEKLY = [
@@ -2458,19 +2666,22 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     { id: "nukes", text: "Call in 5 Tactical Nukes this week", goal: 5 },
     { id: "drills90", text: "Finish 15 drills at 90%+ this week", goal: 15 },
     { id: "fast", text: "Get 800 fast right answers this week", goal: 800 },
-    { id: "perfect", text: "Finish 6 perfect drills this week", goal: 6 }
+    { id: "perfect", text: "Finish 6 perfect drills this week", goal: 6 },
+    { id: "challengeDrills", text: "Finish 10 90%+ drills with 2+ Challenges", goal: 10 },
+    { id: "bounties", text: "Earn 12 Accuracy Bounties this week", goal: 12 }
   ];
-  const WEEKLY_PAY = { tokens: 15, coins: 50000, dust: 10 };
+  const WEEKLY_PAY = { tokens: 15, coins: 40000, dust: 15 };
   const weekKey = (d = new Date()) => { const x = new Date(d); x.setHours(12, 0, 0, 0); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return dayKey(x); };
   function contractsToday() {
-    const rnd = seeded("ct:" + dayKey()), pool = CT_KINDS.slice(), out = [];
-    for (let tier = 0; tier < 3; tier++) { const k = pool.splice(Math.floor(rnd() * pool.length), 1)[0]; out.push({ key: k.id + tier, kind: k.id, tier, goal: k.tiers[tier], text: k.text(k.tiers[tier]) }); }
+    const rr = (P.ct && P.ct.day === dayKey() && P.ct.reroll) || 0;
+    const rnd = seeded("ct:" + dayKey() + (rr ? ":" + rr : "")), pool = CT_KINDS.slice(), out = [];
+    for (let tier = 0; tier < 3; tier++) { const k = pool.splice(Math.floor(rnd() * pool.length), 1)[0]; out.push({ key: k.id + tier + (rr ? "r" + rr : ""), kind: k.id, tier, goal: k.tiers[tier], text: k.text(k.tiers[tier]) }); }
     return out;
   }
   const weeklyNow = () => WEEKLY[Math.floor(seeded("wk:" + weekKey())() * WEEKLY.length)];
   function ctState() {
     const k = dayKey(), w = weekKey();
-    if (!P.ct || P.ct.day !== k) P.ct = { day: k, n: {}, done: [] };
+    if (!P.ct || P.ct.day !== k) P.ct = { day: k, n: {}, done: [], reroll: 0 };
     if (!P.cw || P.cw.wk !== w) P.cw = { wk: w, n: {}, done: false };
   }
   function ctBump(kind, amt = 1, isMax) {
@@ -2491,35 +2702,59 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     }
   }
   const BM = [
+    { id: "reroll", name: "Contract reroll", price: 15, repeat: true, desc: "Rotate today's daily contracts for a fresh set." },
     { id: "dust", name: "Relic dust pouch", price: 60, repeat: true, desc: "25 relic dust, for crafting the relics luck won't give you." },
+    { id: "reliccache", name: "Relic Cache", price: 120, repeat: true, desc: "Guarantees a standard relic you don't own yet (or +40 dust if you own them all)." },
     { id: "t-contract", name: "Title: The Closer", price: 120, desc: "For people who actually finish their contracts." },
+    { id: "t-iron", name: "Title: Ironclad", price: 180, desc: "Worn by players who thrive with Challenge Modifiers on." },
     { id: "t-night", name: "Title: Shadow Legend", price: 200, desc: "Some people study in the dark. They get results anyway." },
     { id: "blackops", name: "Black Ops theme", price: 250, desc: "Night-vision green on matte black, monospace everything." },
     { id: "starfall", name: "Starfall effect", price: 300, desc: "Shooting stars streak across the screen when you win." },
     { id: "t-ghost", name: "Title: Ghost Protocol", price: 300, desc: "Nobody saw you study. The results speak for themselves." },
     { id: "spy", name: "Smoke & Mirrors (music)", price: 350, desc: "A spy-jazz track you can't get anywhere else." },
     { id: "noir", name: "Neon Noir theme", price: 400, desc: "Cyan on near-black. A rain-soaked city at 3 a.m." },
-    { id: "phoenix", name: "Phoenix (pet)", price: 600, desc: "The only pet that finds relics: +4% relic find a level, and like every pet it can ascend to level 25." }
+    { id: "t-apex", name: "Title: Apex Scholar", price: 450, desc: "Proof you conquered the Black Market." },
+    { id: "celestial", name: "Celestial theme", price: 500, desc: "Deep cosmos and starlight violet. Black Market only." },
+    { id: "phoenix", name: "Phoenix (pet)", price: 600, desc: "Helps you find relics: +4% relic find a level, and can ascend to level 25." },
+    { id: "sphinx", name: "Astral Sphinx (pet)", price: 850, desc: "Chance to mint +1 Black Market token on right answers at a 15+ streak." }
   ];
-  const BM_TITLES = { "t-contract": "The Closer", "t-night": "Shadow Legend", "t-ghost": "Ghost Protocol" };
+  const BM_TITLES = { "t-contract": "The Closer", "t-iron": "Ironclad", "t-night": "Shadow Legend", "t-ghost": "Ghost Protocol", "t-apex": "Apex Scholar" };
   function buyBM(id) {
     const it = BM.find(x => x.id === id); P.bm = P.bm || [];
     if (!it || (P.tokens || 0) < it.price || (!it.repeat && P.bm.includes(id))) return;
     P.tokens -= it.price;
-    if (it.repeat) P.dust = (P.dust || 0) + 25; else P.bm.push(id);
-    if (id === "phoenix") { P.pets = P.pets || []; if (!P.pets.includes(id)) P.pets.push(id); if (!P.pet) P.pet = id; }
-    if (id === "spy") { P.tracks = P.tracks || []; if (!P.tracks.includes(id)) P.tracks.push(id); }
-    if (BM_TITLES[id]) { P.titles = P.titles || []; if (!P.titles.includes(BM_TITLES[id])) P.titles.push(BM_TITLES[id]); }
-    sfx("crate"); confetti(120); toast(`Black Market: ${it.name}`, "gold"); saveProfile(); renderShop();
+    if (id === "reroll") { ctState(); P.ct.reroll = (P.ct.reroll || 0) + 1; toast("Today's contracts rerolled!", "gold"); }
+    else if (id === "dust") { P.dust = (P.dust || 0) + 25; toast("Black Market: +25 relic dust", "gold"); }
+    else if (id === "reliccache") {
+      const missing = [];
+      for (const set of RELIC_SETS) if (!set.mythic && !set.challenge) set.relics.forEach((_, i) => { if (!relicCount(relicId(set, i))) missing.push([set, i]); });
+      if (missing.length) { const [set, i] = missing[Math.floor(Math.random() * missing.length)]; giveRelic(set, i); }
+      else { P.dust = (P.dust || 0) + 40; toast("All standard relics owned: +40 dust", "gold"); }
+    } else {
+      P.bm.push(id);
+      if (id === "phoenix" || id === "sphinx") { P.pets = P.pets || []; if (!P.pets.includes(id)) P.pets.push(id); if (!P.pet) P.pet = id; }
+      if (id === "spy") { P.tracks = P.tracks || []; if (!P.tracks.includes(id)) P.tracks.push(id); }
+      if (BM_TITLES[id]) { P.titles = P.titles || []; if (!P.titles.includes(BM_TITLES[id])) P.titles.push(BM_TITLES[id]); }
+      toast(`Black Market: ${it.name}`, "gold");
+    }
+    sfx("crate"); confetti(120); saveProfile(); renderShop();
   }
   // Titles you earn instead of buy.
-  const EXCL_TITLES = [["Legend", "legend:1"], ["Living Legend", "legend:10"], ["Mythic Mind", "legend:40"], ["Beyond Prestige", "legend:75"], ["Immortal", "legend:100"],
-    ...RELIC_SETS.map(z => [z.title, "set:" + z.id]), ["Grand Curator", "set:all"], ["The Closer", "bm:t-contract"], ["Shadow Legend", "bm:t-night"], ["Ghost Protocol", "bm:t-ghost"]];
-  // Is an earned-only item unlocked? "legend:20", "set:net" (or "set:all"), "bm:<black market id>".
+  const EXCL_TITLES = [
+    ["Legend", "legend:1"], ["Living Legend", "legend:10"], ["Mythic Mind", "legend:40"], ["Beyond Prestige", "legend:75"], ["Immortal", "legend:100"],
+    ["Prestige Crown", "prestige:10"], ["Trialmaster", "trials:10"], ["Unbreakable", "trials:20"],
+    ["Monumental", "monument:3"], ["Architect of Ages", "monument:10"],
+    ...RELIC_SETS.map(z => [z.title, "set:" + z.id]), ["Grand Curator", "set:all"],
+    ["The Closer", "bm:t-contract"], ["Ironclad", "bm:t-iron"], ["Shadow Legend", "bm:t-night"], ["Ghost Protocol", "bm:t-ghost"], ["Apex Scholar", "bm:t-apex"]
+  ];
+  // Is an earned-only item unlocked? "legend:20", "set:net" (or "set:all"), "bm:<id>", "prestige:<n>", "trials:<n>", "monument:<n>".
   function exclOk(x) {
     if (!x) return true;
     const [k, v] = String(x).split(":");
     if (k === "legend") return legendRank() >= Number(v);
+    if (k === "prestige") return (P.prestige || 0) >= Number(v);
+    if (k === "trials") return totalTrialTiers() >= Number(v);
+    if (k === "monument") return monumentTier() >= Number(v);
     if (k === "set") return relicSetDone(v);
     if (k === "bm") return (P.bm || []).includes(v);
     return false;
@@ -2527,7 +2762,10 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
   function exclText(x) {
     const [k, v] = String(x).split(":");
     if (k === "legend") return `Legend rank ${v}`;
-    if (k === "set") { const z = RELIC_SETS.find(q => q.id === v); return v === "all" ? "Finish all four relic sets" : `Finish the ${z ? z.name : v} relic set`; }
+    if (k === "prestige") return `Prestige ${v}`;
+    if (k === "trials") return `${v} Skill Trial tiers`;
+    if (k === "monument") return `Monument Tier ${v}`;
+    if (k === "set") { const z = RELIC_SETS.find(q => q.id === v); return v === "all" ? "Finish all standard relic sets" : `Finish the ${z ? z.name : v} relic set`; }
     if (k === "bm") { const it = BM.find(q => q.id === v); return `Black Market${it ? ` · ${it.price} tokens` : ""}`; }
     return "Locked";
   }
@@ -2632,6 +2870,18 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
       if (kind === "right") { sweep(1800 * up, 600 * up, 0.15, "sawtooth", 0, 0.04); return; }
       if (kind === "wrong") { sweep(300, 60, 0.35, "sawtooth", 0, 0.05); return; }
       if (kind === "crate" || kind === "level") { [0, 0.1, 0.2].forEach((w, i) => sweep(600 + i * 400, 2400 + i * 400, 0.18, "square", w, 0.03)); return; }
+    } else if (pack === "piano") {
+      if (kind === "right") { [523.25, 659.25, 783.99].forEach((f, i) => tone(f * up, 0.38, "triangle", i * 0.035, 0.065)); return; }
+      if (kind === "wrong") { tone(261.63, 0.35, "triangle", 0, 0.06); tone(246.94, 0.4, "triangle", 0.08, 0.05); return; }
+      if (kind === "crate" || kind === "level") { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, 0.55, "triangle", i * 0.09, 0.06)); return; }
+    } else if (pack === "synth") {
+      if (kind === "right") { sweep(440 * up, 880 * up, 0.12, "sawtooth", 0, 0.035); tone(660 * up, 0.18, "triangle", 0.04, 0.05); return; }
+      if (kind === "wrong") { sweep(220, 75, 0.35, "sawtooth", 0, 0.05); sweep(208, 70, 0.35, "sawtooth", 0, 0.04); return; }
+      if (kind === "crate" || kind === "level") { [261, 329, 392, 523, 659].forEach((f, i) => { tone(f, 0.28, "sawtooth", i * 0.06, 0.03); tone(f * 1.01, 0.28, "triangle", i * 0.06, 0.04); }); return; }
+    } else if (pack === "orchestra") {
+      if (kind === "right") { [392, 523.25, 659.25].forEach((f, i) => tone(f * up, 0.22, "sawtooth", i * 0.02, 0.03)); return; }
+      if (kind === "wrong") { tone(130.8, 0.38, "sawtooth", 0, 0.055); tone(123.5, 0.38, "sawtooth", 0.1, 0.045); return; }
+      if (kind === "crate" || kind === "level") { [392, 523.25, 659.25, 783.99, 1046.5].forEach((f, i) => { tone(f, 0.4, "sawtooth", i * 0.075, 0.032); tone(f / 2, 0.4, "triangle", i * 0.075, 0.04); }); return; }
     }
     if (kind === "right") { const f = 520 * Math.pow(2, Math.min(streak, 12) / 12); tone(f, 0.12, "triangle"); tone(f * 1.5, 0.12, "triangle", 0.06); }
     else if (kind === "wrong") tone(150, 0.25, "sawtooth", 0, 0.05);
@@ -2662,6 +2912,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     const colors = ["--accent", "--coin", "--good", "--ink"].map(v => cs.getPropertyValue(v).trim() || "#d9530b");
     const style = fxOwned(P.fx) ? P.fx : "classic", W = innerWidth, H = innerHeight, rnd = Math.random;
     const EMO = ["\u{1F525}", "\u2B50", "\u{1F48E}", "\u{1F3C6}", "\u26A1", "\u{1F4B0}"];
+    const GLYPHS = ["0", "1", "A", "F", "7", "X", "9", "#"];
     for (let i = 0; i < n; i++) {
       const c = colors[i % colors.length];
       if (style === "coins") fxParts.push({ k: "coin", x: rnd() * W, y: -20 - rnd() * H * 0.5, vx: (rnd() - 0.5) * 1.5, vy: 2 + rnd() * 4, r: rnd() * 6.28, vr: 0.15 + rnd() * 0.2, s: 7 + rnd() * 5, c: colors[1], life: 0, g: 0.12, max: 200 });
@@ -2670,6 +2921,13 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
       else if (style === "sparks") { const a = -Math.PI * rnd(), sp = 6 + rnd() * 12; fxParts.push({ k: "spark", x: W / 2, y: H * 0.55, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: 0, vr: 0, s: 2, c: i % 3 ? "#ffd24a" : "#ff7a1a", life: 0, g: 0.45, max: 70 }); }
       else if (style === "aurora") fxParts.push({ k: "dot", x: rnd() * W, y: H + 10 - rnd() * 40, vx: (rnd() - 0.5) * 0.8, vy: -(1.5 + rnd() * 2.5), r: 0, vr: 0, s: 2 + rnd() * 3, c: `hsl(${130 + rnd() * 170},90%,65%)`, life: -Math.floor(rnd() * 30), g: -0.01, max: 200 });
       else if (style === "starfall") fxParts.push({ k: "spark", x: rnd() * W * 0.8 - W * 0.1, y: -20 - rnd() * H * 0.3, vx: 6 + rnd() * 4, vy: 4 + rnd() * 3, r: 0, vr: 0, s: 2, c: i % 4 ? "#ffffff" : colors[1], life: -Math.floor(rnd() * 40), g: 0.02, max: 110 });
+      else if (style === "matrix") fxParts.push({ k: "glyph", t: GLYPHS[i % GLYPHS.length], x: Math.floor(rnd() * Math.max(1, W / 18)) * 18, y: -20 - rnd() * H * 0.4, vx: 0, vy: 5 + rnd() * 6, r: 0, vr: 0, s: 14, c: i % 5 === 0 ? "#c8ffd0" : "#39ff14", life: -Math.floor(rnd() * 20), g: 0, max: 140 });
+      else if (style === "lightning") { const a = (rnd() - 0.5) * 2.4, sp = 7 + rnd() * 11; fxParts.push({ k: "spark", x: W * (0.2 + rnd() * 0.6), y: rnd() * H * 0.4, vx: Math.sin(a) * sp, vy: Math.abs(Math.cos(a)) * sp + 3, r: 0, vr: 0, s: 3, c: i % 3 ? "#6ce5ff" : "#ffffff", life: -Math.floor(rnd() * 12), g: 0.1, max: 45 }); }
+      else if (style === "petals") fxParts.push({ k: "petal", x: rnd() * W, y: -15 - rnd() * H * 0.4, vx: 1 + rnd() * 2, vy: 1.5 + rnd() * 2, r: rnd() * 6.28, vr: 0.06 + rnd() * 0.08, s: 5 + rnd() * 4, c: i % 3 ? "#ff9ec4" : "#ffd6e7", life: 0, g: 0.01, max: 240 });
+      else if (style === "ascendant") {
+        if (i < 4) fxParts.push({ k: "ring", x: W / 2, y: H * 0.45, vx: 0, vy: 0, r: 0, vr: 0, s: 18 + i * 16, c: i % 2 ? "#ffd54f" : "#6ce5ff", life: -i * 12, g: 0, max: 65 });
+        else { const a = rnd() * 6.28, sp = 3 + rnd() * 9; fxParts.push({ k: "spark", x: W / 2, y: H * 0.45, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: 0, vr: 0, s: 2, c: i % 3 ? "#ffe082" : "#ffffff", life: 0, g: 0.02, max: 85 }); }
+      }
       else if (style === "emoji") { if (i % 3) continue; fxParts.push({ k: "emoji", t: EMO[i % EMO.length], x: W / 2, y: H * 0.45, vx: (rnd() - 0.5) * 14, vy: -rnd() * 13 - 4, r: 0, vr: (rnd() - 0.5) * 0.2, s: 22 + rnd() * 12, c, life: 0, g: 0.35, max: 130 }); }
       else fxParts.push({ x: W / 2, y: H * 0.45, vx: (rnd() - 0.5) * 14, vy: -rnd() * 13 - 4, r: rnd() * 6.28, vr: (rnd() - 0.5) * 0.4, s: 5 + rnd() * 6, c, life: 0 });
     }
@@ -2681,11 +2939,14 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     fxParts = fxParts.filter(p => p.life < (p.max || 120) && p.y < innerHeight + 30);
     for (const p of fxParts) {
       p.life++; if (p.life < 0) continue;
-      p.vy += p.g ?? 0.35; p.vx *= 0.99; p.x += p.vx + (p.k === "snow" ? Math.sin(p.life / 18 + p.r) * 0.6 : 0); p.y += p.vy; p.r += p.vr;
+      p.vy += p.g ?? 0.35; p.vx *= 0.99; p.x += p.vx + (p.k === "snow" || p.k === "petal" ? Math.sin(p.life / 18 + p.r) * 0.8 : 0); p.y += p.vy; p.r += p.vr;
       const fade = p.max ? Math.max(0, 1 - p.life / p.max) : 1;
-      ctx.save(); ctx.globalAlpha = p.k === "dot" || p.k === "spark" ? fade : 1; ctx.translate(p.x, p.y); ctx.fillStyle = p.c; ctx.strokeStyle = p.c;
+      ctx.save(); ctx.globalAlpha = p.k === "dot" || p.k === "spark" || p.k === "glyph" || p.k === "ring" ? fade : 1; ctx.translate(p.x, p.y); ctx.fillStyle = p.c; ctx.strokeStyle = p.c;
       if (p.k === "coin") { ctx.scale(Math.abs(Math.cos(p.r)) + 0.1, 1); ctx.beginPath(); ctx.arc(0, 0, p.s, 0, 6.28); ctx.fill(); ctx.globalAlpha = 0.35; ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(-p.s * 0.3, -p.s * 0.3, p.s * 0.35, 0, 6.28); ctx.fill(); }
       else if (p.k === "snow") { ctx.globalAlpha = 0.85; ctx.beginPath(); ctx.arc(0, 0, p.s, 0, 6.28); ctx.fill(); ctx.strokeStyle = "rgba(0,0,0,.25)"; ctx.lineWidth = 1; ctx.stroke(); }
+      else if (p.k === "petal") { ctx.rotate(p.r); ctx.globalAlpha = 0.9; ctx.beginPath(); ctx.ellipse(0, 0, p.s, p.s * 0.52, 0, 0, 6.28); ctx.fill(); }
+      else if (p.k === "glyph") { ctx.font = `700 ${p.s}px "IBM Plex Mono", monospace`; ctx.textAlign = "center"; ctx.fillText(p.t, 0, 0); }
+      else if (p.k === "ring") { ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, p.s + p.life * 6, 0, 6.28); ctx.stroke(); }
       else if (p.k === "dot") { ctx.beginPath(); ctx.arc(0, 0, p.s, 0, 6.28); ctx.fill(); }
       else if (p.k === "spark") { ctx.lineWidth = 2; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-p.vx * 2, -p.vy * 2); ctx.stroke(); }
       else if (p.k === "emoji") { ctx.rotate(p.r); const sp = emojiSprite(p.t), z = p.s * 1.35; ctx.drawImage(sp, -z / 2, -z / 2, z, z); }
@@ -2712,7 +2973,8 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
 
   // fromAnswer: XP for answering a card. Only that fills the Legend bar; bonus XP from killstreaks and nukes doesn't.
   function addXp(n, fromAnswer) {
-    n = Math.round(n * (1 + upv("xp") / 100 + perk("xp") / 100) * prestigeMult());
+    const mods = (S && S.mods) ? challengeMults(S.mods) : { xp: 0 };
+    n = Math.round(n * (1 + (upv("xp") + perk("xp") + overclockVal("xp") + mods.xp) / 100) * prestigeMult());
     if ((P.xpPotionLeft || 0) > 0) { n *= 2; P.xpPotionLeft--; }
     if (fromAnswer && (P.prestige || 0) >= PRESTIGE_MAX) {
       const r0 = legendRank(); P.legendXp = (P.legendXp || 0) + n; const r1 = legendRank();
@@ -2727,11 +2989,11 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
   }
   function openCrate() {
     if (!S) return;
-    const base = upv("money"), r = Math.random(); let text;
-    const giveItem = () => { const c = Math.round(base * 8 * upv("crateq")); P.coins += c; S.coinsEarned += c; return `supply drop +${money(c)}`; };
-    if (r < 0.5) { const c = Math.round(base * (5 + Math.floor(Math.random() * 11)) * upv("crateq")); P.coins += c; S.coinsEarned += c; text = `Loot crate: +${money(c)}`; }
+    const base = upv("money"), q = upv("crateq") + perk("crateq"), r = Math.random(); let text;
+    const giveItem = () => { const c = Math.round(base * 6 * q); P.coins += c; S.coinsEarned += c; return `supply drop +${money(c)}`; };
+    if (r < 0.5) { const c = Math.round(base * (4 + Math.floor(Math.random() * 9)) * q); P.coins += c; S.coinsEarned += c; text = `Loot crate: +${money(c)}`; }
     else if (r < 0.8) text = `Loot crate: free ${giveItem()}`;
-    else if (r < 0.95) { const c = Math.round(base * 30 * upv("crateq")); P.coins += c; S.coinsEarned += c; text = `JACKPOT crate: +${money(c)}`; }
+    else if (r < 0.95) { const c = Math.round(base * 20 * q); P.coins += c; S.coinsEarned += c; text = `JACKPOT crate: +${money(c)}`; }
     else text = `Rare crate: ${giveItem()} + ${giveItem()}`;
     S.crates++; P.stats.crates = (P.stats.crates || 0) + 1; ctBump("crates"); toast(text, "gold"); confetti(80); sfx("crate"); saveProfile(); updateGauges(); renderPowers();
   }
@@ -2739,10 +3001,11 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     const n = S.ksCount || 0; if (!n) return;
     const base = upv("money") * prestigeMult();
     const pay = c => { c = Math.round(c); P.coins += c; S.coinsEarned += c; return money(c); };
-    const fired = loadout().filter(k => k.cost === n).map(k => [k, fireStreak(k, base, pay)]);
+    const noAssist = !!(S.mods && (S.mods.sudden || S.mods.ironman));
+    const fired = loadout().filter(k => k.cost === n && !(noAssist && k.help)).map(k => [k, fireStreak(k, base, pay)]);
     if (n >= NUKE_AT && n % 10 === 0) {
       const nukes = (n - 20) / 10;
-      fired.push([{ id: "nuke", name: nukes > 1 ? `Tactical Nuke x${nukes}` : "Tactical Nuke", cost: n }, "+" + pay(base * 100 * nukes) + ` and +${100 * nukes} XP`]);
+      fired.push([{ id: "nuke", name: nukes > 1 ? `Tactical Nuke x${nukes}` : "Tactical Nuke", cost: n }, "+" + pay(base * 50 * nukes) + ` and +${100 * nukes} XP`]);
       addXp(100 * nukes); P.stats.nukes = (P.stats.nukes || 0) + 1; ctBump("nukes");
     }
     if (!fired.length) return;
@@ -2765,20 +3028,24 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
       case "uav": S.pendUav = true; return "Next card: one wrong answer crossed out";
       case "care": {
         const r = Math.random();
-        if (r < 0.35) return "Care package: +" + pay(base * 20);
-        if (r < 0.6) { S.doubleLeft = (S.doubleLeft || 0) + 5; return "Care package: 2x coins for 5 answers"; }
+        if (r < 0.35) return "Care package: +" + pay(base * 12);
+        if (r < 0.6) { S.doubleLeft = (S.doubleLeft || 0) + 5; return "Care package: 1.75x coins for 5 answers"; }
         if (r < 0.8 && !S.shield) { S.shield = true; return "Care package: combo shield"; }
         P.xpPotionLeft = (P.xpPotionLeft || 0) + 10; return "Care package: double XP for 10 answers";
       }
-      case "trophy": if (S.shield) return "Shield already up: +" + pay(base * 10); S.shield = true; return "Your next miss won't break the streak";
-      case "cash": S.doubleLeft = (S.doubleLeft || 0) + 10; return "2x coins for 10 answers";
+      case "overclock": S.overclockLeft = (S.overclockLeft || 0) + 8; return "+25% speed bonus & +50% pet XP (8 answers)";
+      case "trophy": if (S.shield) return "Shield already up: +" + pay(base * 6); S.shield = true; return "Your next miss won't break the streak";
+      case "cash": S.doubleLeft = (S.doubleLeft || 0) + 8; return "1.75x coins for 8 answers";
       case "emp": S.pendEmp = true; return "Next card: no clock";
       case "jugg": S.pendJugg = true; return "Next card: one free retry";
       case "chopper": P.luckyLeft = (P.luckyLeft || 0) + 10; openCrate(); return "Triple crate chance x10 + a crate";
+      case "scanner": S.scanLeft = (S.scanLeft || 0) + 12; return "2x relic find chance for 12 answers";
       case "gunship": P.xpPotionLeft = (P.xpPotionLeft || 0) + 25; return "Double XP for 25 answers";
-      case "airstrike": return "+" + pay(base * 50);
-      case "vtol": S.tripleLeft = (S.tripleLeft || 0) + 15; return "3x coins for 15 answers";
-      case "chopgun": addXp(500); return "+" + pay(base * 150) + " and +500 XP";
+      case "airstrike": return "+" + pay(base * 25);
+      case "vtol": S.tripleLeft = (S.tripleLeft || 0) + 10; return "2.5x coins for 10 answers";
+      case "orbital": S.bountyBonus = (S.bountyBonus || 0) + 25; addXp(150); return "+25% drill bounty and +150 XP";
+      case "chopgun": addXp(250); return "+" + pay(base * 60) + " and +250 XP";
+      case "supernova": P.tokens = (P.tokens || 0) + 1; addXp(400); return "+1 token, +400 XP and +" + pay(base * 35);
     }
     return "";
   }
@@ -2789,15 +3056,21 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     notes.forEach((f, i) => tone(f, 0.16, "square", i * 0.07, 0.04));
   }
   function gameOnAnswer(correct, fast) {
-    todayTick(); P.lifetime = (P.lifetime || 0) + 1; P.today.count++;
+    todayTick(); P.lifetime = (P.lifetime || 0) + 1; P.runCards = (P.runCards || 0) + 1; P.today.count++;
     const base = upv("money"); let delta = 0;
+    const mods = (S && S.mods) ? challengeMults(S.mods) : { coins: 0, xp: 0, relic: 0 };
     if (correct) {
-      const bonus = fast ? base * upv("speed") / 100 : 0;
+      const ocBonus = (S && S.overclockLeft > 0) ? 25 : 0;
+      const bonus = fast ? base * (upv("speed") + perk("speed") + ocBonus) / 100 : 0;
       S.ksCount = (S.ksCount || 0) + 1;
-      delta = Math.round((base + bonus) * comboMult(S.streak) * (S.doubleLeft > 0 ? 2 : 1) * (S.tripleLeft > 0 ? 3 : 1) * (1 + perk("coins") / 100) * prestigeMult());
+      const ksCoinMult = S.tripleLeft > 0 ? 2.5 : S.doubleLeft > 0 ? 1.75 : 1;
       if (S.tripleLeft > 0) S.tripleLeft--;
-      if (Math.random() * 100 < perk("jackpot")) { delta *= 5; toast("Robo Pup jackpot: 5x coins!", "gold"); }
-      if (S.doubleLeft > 0) S.doubleLeft--;
+      else if (S.doubleLeft > 0) S.doubleLeft--;
+      if (S.overclockLeft > 0) S.overclockLeft--;
+      const modeMult = (S.cram || S.practice) ? 0.6 : 1;
+      const matureMult = (!S.cram && !S.practice && S.card && (S.card.stab || 0) >= 21) ? 1.2 : 1;
+      delta = Math.round((base + bonus) * comboMult(S.streak) * ksCoinMult * (1 + (perk("coins") + mods.coins) / 100) * prestigeMult() * modeMult * matureMult);
+      if (Math.random() * 100 < perk("jackpot")) { delta = Math.round(delta * 2.5); toast("Robo Pup jackpot: 2.5x coins!", "gold"); }
       P.coins += delta; S.coinsEarned += delta; pop("+" + money(delta));
       P.bestCombo = Math.max(P.bestCombo || 0, S.streak);
       sfx("right", S.streak);
@@ -2805,17 +3078,26 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
       if (lucky) P.luckyLeft--;
       // Credit the crate as part of this answer, before Undo or the end-of-drill summary.
       if (Math.random() * 100 < (upv("luck") + perk("luck")) * (lucky ? 3 : 1)) openCrate();
-      if (!S.assisted) relicRoll();
-      if (fast) ctBump("fast");
+      if (!S.assisted) relicRoll(mods.relic);
+      if (S.scanLeft > 0) S.scanLeft--;
+      const tokChance = overclockVal("token") + perk("token");
+      if (S.streak >= 15 && tokChance > 0 && Math.random() * 100 < tokChance) {
+        P.tokens = (P.tokens || 0) + 1;
+        toast("Token forged! +1 Black Market token", "gold");
+      }
+      if (fast) { P.stats.fastTotal = (P.stats.fastTotal || 0) + 1; ctBump("fast"); }
       ctBump("combo", S.streak, true);
       try { killstreakCheck(); } catch (e) { console.error(e); }
     } else {
       // "I don't know" is honest: it breaks the combo but costs no coins, so it never pays to guess instead.
-      const loss = S.idk ? 0 : Math.min(P.coins, Math.round(base * upv("insure") / 100));
+      const riskMult = 1 + Math.min(2, (S.prevStreak || 0) * 0.1);
+      const suddenMult = (S.mods && S.mods.sudden) ? 2 : 1;
+      const loss = S.idk ? 0 : Math.min(P.coins, Math.round(base * riskMult * suddenMult * upv("insure") / 100));
       P.coins -= loss; S.coinsLost += loss; delta = -loss;
       if (loss) pop("-" + money(loss), true);
       if (S.shieldSaved) { S.shieldSaved = false; toast(`Trophy System saved your streak (${S.ksCount || 0} in a row)`); }
       else S.ksCount = 0;
+      if (S.overclockLeft > 0) S.overclockLeft--;
       sfx("wrong");
     }
     ctBump("answers");
@@ -2835,12 +3117,17 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
   // The bar under the timer now tracks your killstreaks: lit when earned this run, plus anything still running.
   function renderPowers() {
     const box = $("#d-powers"); if (!box || !S) return; box.textContent = "";
-    const n = S.ksCount || 0, chip = (text, on, title) => el("span", { class: "power" + (on ? " on" : ""), title: title || "" }, [el("span", { text })]);
+    const n = S.ksCount || 0, chip = (text, on, title, extraCls = "") => el("span", { class: "power" + (on ? " on" : "") + (extraCls ? " " + extraCls : ""), title: title || "" }, [el("span", { text })]);
     box.append(chip(`${n} in a row`, n > 0));
+    if (S.mods) {
+      for (const c of CHALLENGES) if (S.mods[c.id]) box.append(chip(c.id === "wager" && S.wager > 0 ? `Wager ${money(S.wager)}` : c.name, true, c.desc, "mod"));
+    }
     for (const k of loadout()) box.append(chip(`${k.name} \u00b7 ${k.cost}`, n >= k.cost, k.desc));
-    box.append(chip(`Nuke \u00b7 ${n < NUKE_AT ? NUKE_AT : Math.floor(n / 10) * 10 + 10}`, n >= NUKE_AT, "100x coins. Every 10 after 30 drops another."));
+    box.append(chip(`Nuke \u00b7 ${n < NUKE_AT ? NUKE_AT : Math.floor(n / 10) * 10 + 10}`, n >= NUKE_AT, "50x coins. Every 10 after 30 drops another."));
     const act = [];
-    if (S.shield) act.push("Shield up"); if (S.doubleLeft > 0) act.push(`2x coins (${S.doubleLeft})`); if (S.tripleLeft > 0) act.push(`3x coins (${S.tripleLeft})`);
+    if (S.shield) act.push("Shield up"); if (S.doubleLeft > 0) act.push(`1.75x coins (${S.doubleLeft})`); if (S.tripleLeft > 0) act.push(`2.5x coins (${S.tripleLeft})`);
+    if (S.overclockLeft > 0) act.push(`Overclock (${S.overclockLeft})`); if (S.scanLeft > 0) act.push(`Scanner (${S.scanLeft})`);
+    if (S.bountyBonus > 0) act.push(`+${S.bountyBonus}% bounty`);
     if (P.luckyLeft > 0) act.push(`Lucky (${P.luckyLeft})`); if (P.xpPotionLeft > 0) act.push(`2x XP (${P.xpPotionLeft})`);
     if (S.second) act.push("Retry ready"); if (S.frozen) act.push("EMP: no clock"); if (S.pendUav) act.push("UAV next card"); if (S.pendEmp) act.push("EMP next card"); if (S.pendJugg) act.push("Juggernaut next card");
     for (const t of act) box.append(chip(t, true));
@@ -2882,18 +3169,21 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     useStreakFreezes();
     const L = levelInfo(P.xp), streak = displayStreak(), goalPct = Math.min(1, P.today.count / P.goal);
     const stat = (label, value, cls) => el("div", { class: "hud-stat" + (cls ? " " + cls : "") }, [el("small", { text: label }), el("b", { text: value })]);
+    const petBadge = (id, tag) => { const pet = PETS.find(x => x.id === id && (P.pets || []).includes(x.id)); if (!pet) return null; const L2 = petLevel(pet.id); return el("div", { class: "hud-pet", title: `${tag ? tag + ": " : ""}${pet.name}: ${pet.fmt(petVal(pet, L2.lvl))}${tag ? " (50%)" : ""}` }, [el("b", { text: pet.face }), el("span", { text: `${pet.name}${tag ? " (50%)" : ""}\nLv ${L2.lvl}` + (L2.need ? ` \u00b7 ${L2.into}/${L2.need}` : " MAX") })]); };
+    const monT = monumentTier();
     hud.textContent = "";
     hud.append(
       el("div", { class: "hud-lvl" }, [el("small", { text: "Level" }), el("b", { text: String(L.lvl) })]),
       el("div", { class: "hud-xp" }, [
-        P.title || P.prestige ? el("div", { class: "hud-title" }, [P.prestige ? el("span", { class: "stars", text: "\u2605".repeat(P.prestige) + " " }) : null, legendRank() ? el("span", { class: "legend", text: `Legend ${legendRank()}` }) : null, P.title || ""]) : null,
+        P.title || P.prestige || monT ? el("div", { class: "hud-title" }, [P.prestige ? el("span", { class: "stars", text: "\u2605".repeat(P.prestige) + " " }) : null, legendRank() ? el("span", { class: "legend", text: `Legend ${legendRank()}` }) : null, P.title || "", monT ? el("span", { class: "monument", text: `${monumentName(monT)} T${monT}` }) : null]) : null,
         el("div", { class: "hud-row" }, [el("span", { text: `${L.into} / ${L.need} XP` }), el("span", { class: "muted", text: `Today ${P.today.count}/${P.goal} cards` })]),
         el("div", { class: "track", "aria-hidden": "true" }, [el("div", { class: "fill xp", style: `transform:scaleX(${L.into / L.need})` })]),
         el("div", { class: "track thin", "aria-hidden": "true" }, [el("div", { class: "fill" + (goalPct >= 1 ? " done" : ""), style: `transform:scaleX(${goalPct})` })])
       ]),
       el("div", { class: "hud-stats" }, [
         P.lastChest !== dayKey() ? el("button", { class: "btn primary small chest", type: "button", onclick: openDailyChest }, "Open daily chest") : null,
-        (() => { const pet = PETS.find(x => x.id === P.pet && (P.pets || []).includes(x.id)); if (!pet) return null; const L2 = petLevel(pet.id); return el("div", { class: "hud-pet", title: `${pet.name}: ${pet.fmt(petVal(pet, L2.lvl))}` }, [el("b", { text: pet.face }), el("span", { text: `${pet.name}\nLv ${L2.lvl}` + (L2.need ? ` \u00b7 ${L2.into}/${L2.need}` : " MAX") })]); })(),
+        petBadge(P.pet, ""),
+        (P.prestige || 0) >= 5 && P.pet2 && P.pet2 !== P.pet ? petBadge(P.pet2, "Support") : null,
         stat("Coins", money(P.coins), "gold"), stat("Day streak", String(streak) + (P.items.streakfreeze ? ` (+${P.items.streakfreeze} freeze)` : ""), streak ? "hot" : ""), stat("Best combo", String(P.bestCombo || 0))
       ])
     );
@@ -2903,16 +3193,17 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
   }
 
   let shopTab = "upgrades";
-  const SHOP_TABS = [["upgrades", "Upgrades"], ["contracts", "Contracts"], ["relics", "Relics"], ["powerups", "Killstreaks"], ["mystery", "Mystery boxes"], ["pets", "Pets"], ["effects", "Effects"], ["themes", "Themes"], ["music", "Music"], ["titles", "Titles"], ["trophies", "Trophies"]];
+  const SHOP_TABS = [["upgrades", "Upgrades"], ["challenges", "Challenges"], ["contracts", "Contracts"], ["relics", "Relics"], ["powerups", "Killstreaks"], ["mystery", "Mystery boxes"], ["pets", "Pets"], ["effects", "Effects"], ["themes", "Themes"], ["music", "Music"], ["titles", "Titles"], ["trophies", "Trophies"]];
   const SHOP_NOTES = {
-    upgrades: "Permanent boosts. Max them all to unlock Prestige.",
-    pets: `Equip one pet. It levels up as you answer cards (2 pet XP for a right answer, 1 for a miss). Treats skip ahead to level ${PET_MAX}; after that a pet ascends to level ${PET_ASC} by studying only, and each level is steeper. Perks only add coins, XP and finds; your review schedule never changes.`,
+    upgrades: "Permanent boosts for this Prestige run. Tier 2 upgrades require Mastery Gates, and prices scale up each Prestige star. Overclock nodes and The Monument unlock at Prestige 1 and survive resets.",
+    challenges: "Toggle high-risk Challenge Modifiers for bonus coins, XP, and relic drops (plus a +10% synergy bonus per extra modifier). Complete escalating Skill Trials to earn coins, tokens, dust, and exclusive unlocks.",
+    pets: `Equip one pet (plus a 50% support pet at Prestige 5). It levels up as you answer cards (2 pet XP for a right answer, 1 for a miss). Treats skip ahead to level ${PET_MAX} and cost more at higher levels; past ${PET_MAX} pets ascend to ${PET_ASC} by studying only.`,
     contracts: "Three new contracts every day and one every week. They pay tokens, and tokens are the only currency the Black Market takes. Coins can't buy tokens.",
-    relics: `About 1 in 250 right answers you get without help drops a relic. Mythic relics only drop during a ${MYTHIC_COMBO}+ combo, and they're far rarer. Duplicates become dust; dust crafts what's missing. Finish a set for a permanent bonus and a title.`,
+    relics: `About 1 in 250 right answers without help drops a relic. Mythic relics drop at ${MYTHIC_COMBO}+ combo; Celestial relics drop at ${COSMOS_COMBO}+ combo with a Challenge Modifier active. Duplicates become dust; dust crafts what's missing.`,
     effects: "How your wins look and sound: the celebration burst on crates, level-ups and goals, and the sounds for right and wrong answers.",
-    trophies: "Earned, not bought. Hit a milestone, then claim the coins.",
-    powerups: `Pick ${LOADOUT_MAX} for your loadout. They fire on their own when you get that many right in a row in a drill. A miss resets the count unless a Trophy System or shield saves it. The Tactical Nuke is always on at ${NUKE_AT}.`,
-    mystery: "A random prize every time. Bigger boxes cost more but pay out better, and the Legendary box always gives a theme or track you don't own yet.",
+    trophies: "Earned, not bought. Hit a milestone, then claim the reward.",
+    powerups: `Pick 3 for your loadout (4 at Prestige 3+). They fire on their own when you get that many right in a row in a drill. A miss resets the count unless a Trophy System or shield saves it. The Tactical Nuke is always on at ${NUKE_AT}.`,
+    mystery: "A random prize every time. Bigger boxes cost more and offer better prizes. If you own everything in a guaranteed box, you get half the cost back plus relic dust. The Relic Vault unlocks at Prestige 2.",
     themes: "Change the whole look of the app. Buy once, switch any time.",
     music: "A new soundtrack: every song has a written melody, verse and chorus over a real band. Garage Funk is untouched. Preview any track for 20 seconds, even locked ones. In a drill the band comes in and speeds up, and a 5+ combo adds a harmony line.",
     titles: "Show off a title under your level."
@@ -2927,18 +3218,23 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     const buyBtn = (price, onclick, label) => el("button", { class: "btn primary small", type: "button", disabled: P.coins < price, onclick }, label || `Buy \u00b7 ${money(price)}`);
     if (shopTab === "upgrades") {
       const allMax = UPGRADES.every(u => (P.upgrades[u.id] || 0) >= u.vals.length - 1), pr = P.prestige || 0;
+      const pCost = prestigeCost(pr), pCardsNeed = prestigeNeedCards(pr), pCardsHave = P.runCards || 0;
+      const maxCount = UPGRADES.filter(u => (P.upgrades[u.id] || 0) >= u.vals.length - 1).length;
+      const canPrestige = pr < PRESTIGE_MAX && allMax && pCardsHave >= pCardsNeed && P.coins >= pCost;
       body.append(shopCard("prestige", [
         el("div", { class: "item-top" }, [el("h3", { text: "Prestige" }), el("span", { class: "stars", text: pr ? "\u2605".repeat(pr) : "No stars yet" })]),
-        el("p", { class: "muted", text: `Max every upgrade, then prestige: your upgrades reset to level 0, and you earn a permanent star worth +10% coins and +10% XP. Everything else stays: coins, items, pets, themes, music, titles. Up to ${PRESTIGE_MAX} stars. Your first star unlocks the Platinum theme.` }),
-        el("p", { class: "effect mono", text: `Now: +${pr * 10}% coins and XP` + (pr < PRESTIGE_MAX ? ` \u2192 +${(pr + 1) * 10}%` : " (max)") }),
+        el("p", { class: "muted", text: `Max every upgrade and answer ${pCardsNeed.toLocaleString()} cards this run, then prestige: your coins, run upgrades, and run card counter reset to 0, and you earn a permanent star worth +12% coins & XP. Permanent unlocks, relics, pets, tokens, Overclock, and Monument stay.` }),
+        el("p", { class: "effect mono", text: `Now: +${pr * 12}% coins & XP` + (pr < PRESTIGE_MAX ? ` \u2192 +${(pr + 1) * 12}%` : " (max)") }),
+        el("ul", { class: "perks-list" }, PRESTIGE_PERKS.map(([n, txt]) => el("li", { class: pr >= n ? "got" : "", text: `Star ${n}: ${txt}` }))),
         pr >= PRESTIGE_MAX ? el("span", { class: "badge on", text: "Max prestige" })
-          : !allMax ? el("button", { class: "btn small", type: "button", disabled: true }, `Max all upgrades first (${UPGRADES.filter(u => (P.upgrades[u.id] || 0) >= u.vals.length - 1).length}/${UPGRADES.length})`)
-          : el("button", { class: "btn primary small", type: "button", disabled: P.coins < PRESTIGE_PRICE, onclick: doPrestige }, `Prestige \u00b7 ${money(PRESTIGE_PRICE)}`)
+          : !allMax ? el("button", { class: "btn small", type: "button", disabled: true }, `Max all upgrades first (${maxCount}/${UPGRADES.length})`)
+          : pCardsHave < pCardsNeed ? el("button", { class: "btn small", type: "button", disabled: true }, `Need ${pCardsNeed.toLocaleString()} run cards (${pCardsHave.toLocaleString()}/${pCardsNeed.toLocaleString()})`)
+          : el("button", { class: "btn primary small", type: "button", disabled: !canPrestige, onclick: doPrestige }, `Prestige \u00b7 ${money(pCost)} (resets coins)`)
       ]));
       const LI = legendInfo(), nextU = LEGEND_UNLOCKS.find(u => u[0] > LI.rank);
       body.append(shopCard("prestige" + (pr < PRESTIGE_MAX ? " locked" : ""), [
         el("div", { class: "item-top" }, [el("h3", { text: "Legend rank" }), el("span", { class: "count gold", text: `${LI.rank} / ${LEGEND_MAX}` })]),
-        el("p", { class: "muted", text: `After Prestige ${PRESTIGE_MAX}, the XP you earn from answering cards also fills a Legend bar (killstreak and nuke XP doesn't). Each rank adds +0.5% coins and XP for good and pays ${money(2500)} times the rank. Every rank is steeper than the last: rank 20 takes about half a million XP, rank 100 about 21.6 million.` }),
+        el("p", { class: "muted", text: `After Prestige ${PRESTIGE_MAX}, the XP you earn from answering cards also fills a Legend bar (killstreak and nuke XP doesn't). Each rank adds +0.5% coins and XP for good and pays ${money(2500)} times the rank.` }),
         el("p", { class: "effect mono", text: `Now: +${(LI.rank * 0.5).toFixed(1)}% coins and XP` }),
         pr < PRESTIGE_MAX ? el("span", { class: "badge", text: `Locked: reach Prestige ${PRESTIGE_MAX}` })
           : LI.need ? el("div", { class: "track", "aria-hidden": "true" }, [el("div", { class: "fill xp", style: `transform:scaleX(${LI.into / LI.need})` })]) : el("span", { class: "badge on", text: "Rank 100. You did it." }),
@@ -2946,12 +3242,75 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
         el("p", { class: "muted", text: nextU ? `Next unlock, rank ${nextU[0]}: ${nextU[1]}.` : "Every Legend unlock earned." })
       ]));
       for (const u of UPGRADES) {
-        const lvl = P.upgrades[u.id] || 0, maxed = lvl >= u.vals.length - 1, price = maxed ? 0 : COSTS[lvl];
+        const lvl = P.upgrades[u.id] || 0, maxed = lvl >= u.vals.length - 1, price = maxed ? 0 : upgradePrice(lvl);
+        const gate = maxed ? { ok: true, text: "" } : upgradeGate(lvl);
         body.append(shopCard("", [
           el("div", { class: "item-top" }, [el("h3", { text: u.name }), el("div", { class: "pips", role: "img", "aria-label": `Level ${lvl} of ${u.vals.length - 1}` }, u.vals.slice(1).map((_, i) => el("i", { class: i < lvl ? "on" : "" })))]),
           el("p", { class: "muted", text: u.desc }),
           el("p", { class: "effect mono", text: maxed ? `Maxed: ${u.fmt(u.vals[lvl])}` : `${u.fmt(u.vals[lvl])} \u2192 ${u.fmt(u.vals[lvl + 1])}` }),
-          maxed ? el("button", { class: "btn small", type: "button", disabled: true }, "Maxed") : buyBtn(price, () => buyUpgrade(u.id), `Upgrade \u00b7 ${money(price)}`)
+          !maxed && !gate.ok ? el("p", { class: "gate", text: gate.text }) : null,
+          maxed ? el("button", { class: "btn small", type: "button", disabled: true }, "Maxed")
+            : !gate.ok ? el("button", { class: "btn small", type: "button", disabled: true }, "Gate locked")
+            : buyBtn(price, () => buyUpgrade(u.id), `Upgrade \u00b7 ${money(price)}`)
+        ]));
+      }
+      // Infinite Endgame: Overclock Nodes & The Monument (Prestige 1+, survive Prestige resets)
+      body.append(el("h3", { style: "grid-column:1/-1;margin:14px 0 0", text: pr < 1 ? "Infinite Overclock (unlocks at Prestige 1)" : "Infinite Overclock (survives Prestige)" }));
+      for (const oc of OVERCLOCKS) {
+        const lvl = overclockLvl(oc.id), price = overclockPrice(oc, lvl), val = overclockVal(oc.id);
+        const atCap = oc.cap && val >= oc.cap;
+        body.append(shopCard("overclock" + (pr < 1 ? " locked" : ""), [
+          el("div", { class: "item-top" }, [el("h3", { text: oc.name }), el("span", { class: "count gold", text: `Lv ${lvl}` })]),
+          el("p", { class: "muted", text: oc.desc }),
+          el("p", { class: "effect mono", text: atCap ? `Capped: ${oc.fmt(val)}` : `Now: ${oc.fmt(val)}` }),
+          pr < 1 ? el("span", { class: "badge", text: "Locked: Prestige 1" })
+            : atCap ? el("button", { class: "btn small", type: "button", disabled: true }, "Capped")
+            : buyBtn(price, () => buyOverclock(oc.id), `Overclock \u00b7 ${money(price)}`)
+        ]));
+      }
+      const mTier = monumentTier(), mDon = (P.monument && P.monument.donated) || 0, mNeed = monumentNeed(mTier), mRem = Math.max(0, mNeed - mDon);
+      body.append(el("h3", { style: "grid-column:1/-1;margin:14px 0 0", text: pr < 1 ? "The Monument (unlocks at Prestige 1)" : "The Monument (endless coin sink)" }));
+      body.append(shopCard("monument" + (pr < 1 ? " locked" : ""), [
+        el("div", { class: "item-top" }, [el("h3", { text: `Tier ${mTier} \u00b7 ${monumentName(mTier)}` }), el("span", { class: "count gold", text: `+${mTier}% coins & XP` })]),
+        el("p", { class: "muted", text: "Pour surplus coins into your Monument for permanent +1% coins & XP per tier. Tier 3 unlocks title Monumental, Tier 5 unlocks the Monolith theme, Tier 10 unlocks title Architect of Ages." }),
+        el("div", { class: "track", "aria-hidden": "true" }, [el("div", { class: "fill xp", style: `transform:scaleX(${Math.min(1, mDon / mNeed)})` })]),
+        el("p", { class: "effect mono", text: `${money(mDon)} / ${money(mNeed)} to Tier ${mTier + 1}` }),
+        pr < 1 ? el("span", { class: "badge", text: "Locked: Prestige 1" })
+          : el("div", { class: "donate-row" }, [
+              el("button", { class: "btn small", type: "button", disabled: P.coins < 1, onclick: () => donateMonument(Math.max(1, Math.floor(P.coins * 0.1))) }, "Donate 10%"),
+              el("button", { class: "btn small", type: "button", disabled: P.coins < 1, onclick: () => donateMonument(Math.max(1, Math.floor(P.coins * 0.5))) }, "Donate 50%"),
+              el("button", { class: "btn primary small", type: "button", disabled: P.coins < 1, onclick: () => donateMonument(Math.min(P.coins, mRem)) }, P.coins >= mRem ? `Finish tier (${money(mRem)})` : `Donate all (${money(P.coins)})`)
+            ])
+      ]));
+    } else if (shopTab === "challenges") {
+      P.challenges = P.challenges || {};
+      const cm = challengeMults();
+      body.append(el("div", { class: "mod-banner" }, [
+        el("div", {}, [el("strong", { text: `Active modifiers: ${cm.active}` }), el("span", { class: "muted", text: cm.syn ? ` (includes +${cm.syn}% synergy bonus!)` : " (enable 2+ for synergy bonus!)" })]),
+        el("b", { text: `+${cm.coins}% coins \u00b7 +${cm.xp}% XP \u00b7 +${cm.relic}% relic find` })
+      ]));
+      for (const c of CHALLENGES) {
+        const on = !!P.challenges[c.id];
+        const tag = c.id === "wager" ? "2x stake + token" : `+${c.coins}% coins / +${c.xp}% XP`;
+        body.append(shopCard("challenge" + (on ? " on" : ""), [
+          el("div", { class: "item-top" }, [el("h3", { text: c.name }), el("span", { class: "count gold", text: tag })]),
+          el("p", { class: "muted", text: c.desc }),
+          el("button", { class: "btn small" + (on ? " primary" : ""), type: "button", "aria-pressed": String(on), onclick: () => { P.challenges[c.id] = !P.challenges[c.id]; saveProfile(); renderShop(); } }, on ? "Active (tap to disable)" : "Enable modifier")
+        ]));
+      }
+      body.append(el("h3", { style: "grid-column:1/-1;margin:14px 0 0", text: `Skill Trials \u00b7 ${totalTrialTiers()} / ${TRIALS.length * 5} tiers claimed` }));
+      body.append(el("p", { class: "muted", style: "grid-column:1/-1;margin:0", text: "10 tiers unlock the Eclipse theme & title Trialmaster. 15 tiers unlock The Gauntlet music track. 20 tiers unlock title Unbreakable." }));
+      for (const t of TRIALS) {
+        const tier = trialClaimed(t.id), maxed = tier >= t.goals.length, have = t.have(), goal = maxed ? t.goals[t.goals.length - 1] : t.goals[tier];
+        const ready = !maxed && have >= goal;
+        const [rc, rt, rd] = maxed ? [0, 0, 0] : TRIAL_REWARDS[tier];
+        body.append(shopCard("trophy" + (maxed ? " done" : ""), [
+          el("div", { class: "item-top" }, [el("h3", { text: t.name }), el("span", { class: "count gold", text: maxed ? "5/5 Complete" : `Tier ${tier + 1} \u00b7 ${money(rc)} + ${rt}t + ${rd}d` })]),
+          el("p", { class: "muted", text: t.desc }),
+          el("div", { class: "track", "aria-hidden": "true" }, [el("div", { class: "fill" + (have >= goal ? " done" : ""), style: `transform:scaleX(${Math.min(1, have / goal)})` })]),
+          el("p", { class: "effect mono", text: `${Math.min(have, goal).toLocaleString()} / ${goal.toLocaleString()}` }),
+          maxed ? el("span", { class: "badge on", text: "All tiers claimed" })
+            : el("button", { class: "btn primary small", type: "button", disabled: !ready, onclick: () => claimTrial(t.id) }, ready ? `Claim Tier ${tier + 1}` : "In progress")
         ]));
       }
     } else if (shopTab === "contracts") {
@@ -2983,7 +3342,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
         const owned = !it.repeat && P.bm.includes(it.id);
         body.append(shopCard(owned ? "owned" : "", [
           el("div", { class: "item-top" }, [el("h3", { text: it.name }), el("span", { class: "count gold", text: `${it.price} tokens` })]),
-          el("p", { class: "muted", text: it.desc + (it.repeat ? ` You have ${P.dust || 0} dust.` : "") }),
+          el("p", { class: "muted", text: it.desc + (it.id === "dust" ? ` You have ${P.dust || 0} dust.` : "") }),
           owned ? el("span", { class: "badge on", text: "Yours" }) : el("button", { class: "btn primary small", type: "button", disabled: (P.tokens || 0) < it.price, onclick: () => buyBM(it.id) }, `Buy \u00b7 ${it.price} tokens`)
         ]));
       }
@@ -2993,7 +3352,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
       for (const set of RELIC_SETS) {
         const have = set.relics.filter((_, i) => relicCount(relicId(set, i))).length, done = have === set.relics.length;
         body.append(el("h3", { style: "grid-column:1/-1;margin:12px 0 0", text: `${set.name} set \u00b7 ${have}/${set.relics.length}` + (done ? " \u00b7 complete" : "") }));
-        body.append(el("p", { class: "muted", style: "grid-column:1/-1;margin:0", text: `Set bonus: ${set.bonus}. Title: ${set.title}.` + (set.mythic ? ` Drops only during a ${MYTHIC_COMBO}+ combo.` : "") }));
+        body.append(el("p", { class: "muted", style: "grid-column:1/-1;margin:0", text: `Set bonus: ${set.bonus}. Title: ${set.title}.` + (set.mythic ? ` Drops only during a ${MYTHIC_COMBO}+ combo.` : "") + (set.challenge ? ` Drops only with a Challenge Modifier active at ${COSMOS_COMBO}+ combo.` : "") }));
         set.relics.forEach(([name, tier], i) => {
           const cnt = relicCount(relicId(set, i)), r = RARITY[tier];
           body.append(shopCard(`relic r${tier}` + (cnt ? " owned" : " locked"), [
@@ -3006,20 +3365,21 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     } else if (shopTab === "powerups") {
       P.ksOwned = P.ksOwned || ["uav", "care", "trophy"]; P.loadout = P.loadout || [];
       $("#shop-note").textContent = `${SHOP_NOTES.powerups} Best run: ${P.stats.bestKs || 0} in a row \u00b7 nukes: ${P.stats.nukes || 0}.`;
-      body.append(el("h3", { style: "grid-column:1/-1;margin:4px 0 0", text: `Loadout: ${P.loadout.length} of ${LOADOUT_MAX} equipped` }));
+      const lMax = loadoutMax();
+      body.append(el("h3", { style: "grid-column:1/-1;margin:4px 0 0", text: `Loadout: ${P.loadout.length} of ${lMax} equipped` + ((P.prestige || 0) < 3 ? " (4th slot at Prestige 3)" : "") }));
       for (const k of STREAKS) {
-        const owned = !k.price || P.ksOwned.includes(k.id), on = P.loadout.includes(k.id), full = P.loadout.length >= LOADOUT_MAX;
+        const owned = !k.price || P.ksOwned.includes(k.id), on = P.loadout.includes(k.id), full = P.loadout.length >= lMax;
         body.append(shopCard((owned ? "owned" : "") + (on ? " equipped" : ""), [
           el("div", { class: "item-top" }, [el("h3", { text: k.name }), el("span", { class: "count gold", text: `${k.cost} in a row` })]),
           el("p", { class: "muted", text: k.desc + (k.help ? " That card counts as helped." : "") }),
-          !owned ? buyBtn(k.price, () => { if (P.coins < k.price) return; P.coins -= k.price; P.ksOwned.push(k.id); if (P.loadout.length < LOADOUT_MAX) P.loadout.push(k.id); sfx("crate"); confetti(60); saveProfile(); renderShop(); }, `Unlock \u00b7 ${money(k.price)}`)
+          !owned ? buyBtn(k.price, () => { if (P.coins < k.price) return; P.coins -= k.price; P.ksOwned.push(k.id); if (P.loadout.length < lMax) P.loadout.push(k.id); sfx("crate"); confetti(60); saveProfile(); renderShop(); }, `Unlock \u00b7 ${money(k.price)}`)
             : on ? el("button", { class: "btn small", type: "button", onclick: () => { P.loadout = P.loadout.filter(x => x !== k.id); saveProfile(); renderShop(); } }, "Unequip")
-            : el("button", { class: "btn primary small", type: "button", disabled: full, onclick: () => { if (P.loadout.length >= LOADOUT_MAX) return; P.loadout.push(k.id); sfx("power"); saveProfile(); renderShop(); } }, full ? `Loadout full (${LOADOUT_MAX})` : "Equip")
+            : el("button", { class: "btn primary small", type: "button", disabled: full, onclick: () => { if (P.loadout.length >= lMax) return; P.loadout.push(k.id); sfx("power"); saveProfile(); renderShop(); } }, full ? `Loadout full (${lMax})` : "Equip")
         ]));
       }
       body.append(shopCard("owned equipped", [
         el("div", { class: "item-top" }, [el("h3", { text: "Tactical Nuke" }), el("span", { class: "count gold", text: `${NUKE_AT} in a row` })]),
-        el("p", { class: "muted", text: "Always on. 100x coins and a screen flash. Every 10 more in a row drops another, and each one pays more." }),
+        el("p", { class: "muted", text: "Always on. 50x coins and a screen flash. Every 10 more in a row drops another, and each one pays more." }),
         el("span", { class: "badge on", text: "Always equipped" })
       ]));
       body.append(el("h3", { style: "grid-column:1/-1;margin:10px 0 0", text: "Extras" }));
@@ -3032,12 +3392,16 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
         ]));
       }
     } else if (shopTab === "mystery") {
-      for (const bx of BOXES) body.append(shopCard("mystery box-" + bx.id, [
-        el("div", { class: "box", id: "mbox-" + bx.id, "aria-hidden": "true", text: "?" }),
-        el("h3", { text: bx.name }),
-        el("ul", { class: "odds" }, bx.odds.map(o => el("li", { text: o }))),
-        buyBtn(bx.price, () => openMystery(bx.id), `Open \u00b7 ${money(bx.price)}`)
-      ]));
+      for (const bx of BOXES) {
+        const locked = bx.prestige && (P.prestige || 0) < bx.prestige;
+        body.append(shopCard("mystery box-" + bx.id + (locked ? " locked" : ""), [
+          el("div", { class: "box", id: "mbox-" + bx.id, "aria-hidden": "true", text: "?" }),
+          el("h3", { text: bx.name }),
+          el("ul", { class: "odds" }, bx.odds.map(o => el("li", { text: o }))),
+          locked ? el("span", { class: "badge", text: `Locked: Prestige ${bx.prestige}` })
+            : buyBtn(bx.price, () => openMystery(bx.id), `Open \u00b7 ${money(bx.price)}`)
+        ]));
+      }
     } else if (shopTab === "themes") {
       for (const k of SKINS) {
         const locked = (k.prestige && (P.prestige || 0) < k.prestige) || (k.excl && !exclOk(k.excl));
@@ -3067,10 +3431,13 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
         ]));
       }
     } else if (shopTab === "pets") {
+      const hasSup = (P.prestige || 0) >= 5;
       for (const pet of PETS) {
-        const owned = (P.pets || []).includes(pet.id), on = P.pet === pet.id, L2 = petLevel(pet.id), maxed = L2.lvl >= PET_ASC, asc = L2.lvl >= PET_MAX;
-        body.append(shopCard((owned ? "owned" : "") + (on ? " equipped" : ""), [
-          el("div", { class: "item-top" }, [el("div", { class: "pet-face", "aria-hidden": "true", text: pet.face }), el("span", { class: "count", text: owned ? (maxed ? `Level ${PET_ASC} (max)` : asc ? `Ascended \u00b7 Level ${L2.lvl}` : `Level ${L2.lvl}`) : pet.excl ? "Black Market" : money(pet.price) })]),
+        const owned = (P.pets || []).includes(pet.id), on = P.pet === pet.id, on2 = hasSup && P.pet2 === pet.id && !on;
+        const L2 = petLevel(pet.id), maxed = L2.lvl >= PET_ASC, asc = L2.lvl >= PET_MAX, tp = treatPrice(L2.lvl);
+        const lockLabel = pet.excl && pet.excl.startsWith("bm:") ? "Black Market" : pet.excl ? "Prestige" : money(pet.price);
+        body.append(shopCard((owned ? "owned" : "") + (on || on2 ? " equipped" : ""), [
+          el("div", { class: "item-top" }, [el("div", { class: "pet-face", "aria-hidden": "true", text: pet.face }), el("span", { class: "count", text: owned ? (maxed ? `Level ${PET_ASC} (max)` : asc ? `Ascended \u00b7 Level ${L2.lvl}` : `Level ${L2.lvl}`) : lockLabel })]),
           el("h3", { text: pet.name }),
           el("p", { class: "muted", text: pet.desc }),
           el("p", { class: "effect mono", text: owned ? (maxed ? `Maxed: ${pet.fmt(petVal(pet, PET_ASC))}` : `${pet.fmt(petVal(pet, L2.lvl))} \u2192 ${pet.fmt(petVal(pet, L2.lvl + 1))}`) : `Level 1: ${pet.fmt(petVal(pet, 1))} \u00b7 Level ${PET_ASC}: ${pet.fmt(petVal(pet, PET_ASC))}` }),
@@ -3079,8 +3446,10 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
           !owned && pet.excl ? el("span", { class: "badge", text: `Locked: ${exclText(pet.excl)}` })
           : !owned ? buyBtn(pet.price, () => buyCosmetic("pets", pet.id, pet.price, () => { P.pet = pet.id; }), `Adopt \u00b7 ${money(pet.price)}`)
             : el("div", { class: "row", style: "display:flex;gap:8px;flex-wrap:wrap" }, [
-                on ? el("span", { class: "badge on", text: "With you" }) : el("button", { class: "btn small", type: "button", onclick: () => { P.pet = pet.id; saveProfile(); renderShop(); } }, "Bring this pet"),
-                asc ? null : buyBtn(TREAT_PRICE, () => giveTreat(pet.id), `Treat +${TREAT_XP} XP \u00b7 ${money(TREAT_PRICE)}`)
+                on ? el("span", { class: "badge on", text: "Primary" }) : el("button", { class: "btn small", type: "button", onclick: () => { if (P.pet2 === pet.id) P.pet2 = ""; P.pet = pet.id; saveProfile(); renderShop(); } }, "Set primary"),
+                hasSup && !on ? (on2 ? el("button", { class: "btn small", type: "button", onclick: () => { P.pet2 = ""; saveProfile(); renderShop(); } }, "Remove support")
+                  : el("button", { class: "btn small", type: "button", onclick: () => { P.pet2 = pet.id; saveProfile(); renderShop(); } }, "Set support (50%)")) : null,
+                asc ? null : buyBtn(tp, () => giveTreat(pet.id), `Treat +${TREAT_XP} XP \u00b7 ${money(tp)}`)
               ])
         ]));
       }
@@ -3091,7 +3460,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
         body.append(shopCard((owned ? "owned" : "") + (on ? " equipped" : "") + (locked ? " locked" : ""), [
           el("h3", { text: fx.name }), el("p", { class: "muted", text: fx.desc }),
           el("div", { style: "display:flex;gap:8px;flex-wrap:wrap" }, [
-            el("button", { class: "btn small", type: "button", onclick: () => { const was = P.fx, had = P.fxs, hadBm = P.bm, rank = P.legendXp; P.fx = fx.id; P.fxs = [...(P.fxs || []), fx.id]; P.bm = [...(P.bm || []), String(fx.excl || "").split(":")[1]]; P.legendXp = 1e9; legendCache = [-1, null]; try { confetti(120); } finally { P.fx = was; P.fxs = had; P.bm = hadBm; P.legendXp = rank; legendCache = [-1, null]; } } }, "Preview"),
+            el("button", { class: "btn small", type: "button", onclick: () => { const was = P.fx, had = P.fxs, hadBm = P.bm, rank = P.legendXp, wasPr = P.prestige; P.fx = fx.id; P.fxs = [...(P.fxs || []), fx.id]; P.bm = [...(P.bm || []), String(fx.excl || "").split(":")[1]]; P.legendXp = 1e9; P.prestige = PRESTIGE_MAX; legendCache = [-1, null]; try { confetti(120); } finally { P.fx = was; P.fxs = had; P.bm = hadBm; P.legendXp = rank; P.prestige = wasPr; legendCache = [-1, null]; } } }, "Preview"),
             on ? el("span", { class: "badge on", text: "In use" })
               : locked ? el("span", { class: "badge", text: `Locked: ${exclText(fx.excl)}` })
               : owned ? el("button", { class: "btn small", type: "button", onclick: () => { P.fx = fx.id; saveProfile(); renderShop(); confetti(120); } }, "Use this")
@@ -3118,7 +3487,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
       for (const t of list) {
         const claimed = (P.claimed || []).includes(t.id), ready = !claimed && t.have >= t.goal;
         body.append(shopCard("trophy" + (claimed ? " done" : ""), [
-          el("div", { class: "item-top" }, [el("h3", { text: t.name }), el("span", { class: "count gold", text: money(t.reward) })]),
+          el("div", { class: "item-top" }, [el("h3", { text: t.name }), el("span", { class: "count gold", text: money(t.reward) + (t.tokens ? ` + ${t.tokens}t` : "") + (t.dust ? ` + ${t.dust}d` : "") })]),
           el("p", { class: "muted", text: t.desc }),
           el("div", { class: "track", "aria-hidden": "true" }, [el("div", { class: "fill" + (t.have >= t.goal ? " done" : ""), style: `transform:scaleX(${Math.min(1, t.have / t.goal)})` })]),
           el("p", { class: "effect mono", text: `${Math.min(t.have, t.goal).toLocaleString()} / ${t.goal.toLocaleString()}` }),
@@ -3154,19 +3523,25 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     P.coins -= price; equip(); sfx("crate"); confetti(90); saveProfile(); renderShop();
   }
   function giveTreat(id) {
-    if (P.coins < TREAT_PRICE || !(P.pets || []).includes(id) || petLevel(id).lvl >= PET_MAX) return;
-    P.coins -= TREAT_PRICE; P.stats.treats = (P.stats.treats || 0) + 1;
-    const was = P.pet; P.pet = id; feedPet(TREAT_XP); P.pet = was;
+    if (!(P.pets || []).includes(id)) return;
+    const lvl = petLevel(id).lvl;
+    if (lvl >= PET_MAX) return;
+    const price = treatPrice(lvl);
+    if (P.coins < price) return;
+    P.coins -= price; P.stats.treats = (P.stats.treats || 0) + 1;
+    feedOnePet(id, TREAT_XP);
     sfx("power"); saveProfile(); renderShop();
   }
   let prestigeArmed = 0;
   function doPrestige() {
+    const pr = P.prestige || 0, cost = prestigeCost(pr), needCards = prestigeNeedCards(pr);
     const allMax = UPGRADES.every(u => (P.upgrades[u.id] || 0) >= u.vals.length - 1);
-    if (!allMax || P.coins < PRESTIGE_PRICE || (P.prestige || 0) >= PRESTIGE_MAX) return;
-    if (Date.now() - prestigeArmed > 4000) { prestigeArmed = Date.now(); toast("Tap Prestige again to confirm: upgrades go back to level 0"); return; }
-    prestigeArmed = 0; P.coins -= PRESTIGE_PRICE; P.prestige = (P.prestige || 0) + 1;
+    if (!allMax || P.coins < cost || (P.runCards || 0) < needCards || pr >= PRESTIGE_MAX) return;
+    if (Date.now() - prestigeArmed > 4000) { prestigeArmed = Date.now(); toast("Tap Prestige again to confirm: coins & upgrades reset to 0"); return; }
+    prestigeArmed = 0; P.coins = 0; P.runCards = 0; P.prestige = pr + 1;
     for (const u of UPGRADES) P.upgrades[u.id] = 0;
-    sfx("level"); confetti(260); toast(`Prestige ${P.prestige}! Now +${P.prestige * 10}% coins and XP for good`, "gold");
+    if (P.prestige >= 5 && !(P.pets || []).includes("griffin")) { P.pets = [...(P.pets || []), "griffin"]; toast("Unlocked Gilded Griffin pet + 2nd support slot!", "gold"); }
+    sfx("level"); confetti(260); toast(`Prestige ${P.prestige}! Now +${P.prestige * 12}% coins and XP for good`, "gold");
     saveProfile(); renderShop();
   }
   function trophyList() {
@@ -3174,7 +3549,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     const skinsOwned = SKINS.filter(k => k.price && (P.skins || []).includes(k.id)).length, skinsAll = SKINS.filter(k => k.price).length;
     const tracksOwned = TRACKS.filter(t => t.price && (P.tracks || []).includes(t.id)).length, tracksAll = TRACKS.filter(t => t.price).length;
     const T = [];
-    const add = (id, name, desc, have, goal, reward) => T.push({ id, name, desc, have, goal, reward });
+    const add = (id, name, desc, have, goal, reward, tokens = 0, dust = 0) => T.push({ id, name, desc, have, goal, reward, tokens, dust });
     [[100, 500], [1000, 2500], [5000, 8000], [10000, 15000], [25000, 30000], [50000, 60000]].forEach(([g, r]) => add("cards" + g, `${g.toLocaleString()} cards`, `Answer ${g.toLocaleString()} cards, all time.`, P.lifetime || 0, g, r));
     [[10, 500], [25, 2000], [50, 6000], [100, 15000], [200, 40000]].forEach(([g, r]) => add("combo" + g, `Combo ${g}`, `Hit a ${g}-answer combo.`, P.bestCombo || 0, g, r));
     [[3, 500], [7, 2000], [14, 5000], [30, 12000], [60, 25000], [100, 50000]].forEach(([g, r]) => add("streak" + g, `${g}-day streak`, `Hit your daily goal ${g} days in a row.`, P.streakDays || 0, g, r));
@@ -3213,60 +3588,86 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     add("relicmyth", "Mythbreaker", "Finish the Mythic relic set.", RELIC_SETS.find(z => z.mythic).relics.filter((_, i) => relicCount("myth" + i)).length, 6, 1000000);
     [[25, 10000], [100, 50000], [500, 300000]].forEach(([g, r]) => add("contracts" + g, `${g} contracts`, `Finish ${g} contracts, daily or weekly.`, P.stats.contracts || 0, g, r));
     const ascPets = (P.pets || []).filter(id => petLevel(id).lvl >= PET_ASC).length;
-    add("petasc1", "Ascended", `Raise a pet to level ${PET_ASC}.`, ascPets, 1, 100000);
-    add("petascall", "Beastmaster", `Raise every pet, the Phoenix included, to level ${PET_ASC}.`, ascPets, PETS.length, 1000000);
+    add("petasc1", "Ascended", `Raise a pet to level ${PET_ASC}.`, ascPets, 1, 50000, 15, 25);
+    add("petascall", "Beastmaster", `Raise every pet to level ${PET_ASC}.`, ascPets, PETS.length, 250000, 100, 100);
+    [[1, 2000, 2, 5], [10, 12000, 8, 15], [30, 35000, 20, 40]].forEach(([g, r, tk, du]) => add("chd" + g, `Challenger ${g}`, `Finish ${g} drill${g > 1 ? "s" : ""} at 90%+ with 2+ Challenge Modifiers.`, P.stats.challengeDrills || 0, g, r, tk, du));
+    [[5, 5000, 5, 10], [15, 20000, 15, 30], [30, 75000, 40, 75]].forEach(([g, r, tk, du]) => add("trials" + g, `${g} trial tiers`, `Claim ${g} Skill Trial tiers.`, totalTrialTiers(), g, r, tk, du));
+    [[1, 10000, 5, 10], [5, 40000, 15, 30], [10, 120000, 40, 75]].forEach(([g, r, tk, du]) => add("mon" + g, `Monument T${g}`, `Build the Monument to Tier ${g}.`, monumentTier(), g, r, tk, du));
+    const ocTotal = OVERCLOCKS.reduce((sum, o) => sum + overclockLvl(o.id), 0);
+    [[5, 10000, 5, 10], [20, 35000, 15, 25], [50, 100000, 35, 60]].forEach(([g, r, tk, du]) => add("oc" + g, `Overclock ${g}`, `Reach ${g} total Overclock levels.`, ocTotal, g, r, tk, du));
+    [[15, 4000, 3, 5], [40, 18000, 10, 20]].forEach(([g, r, tk, du]) => add("blitz" + g, `Blitz ${g}`, `Score ${g} in Blitz 60s.`, P.stats.blitzBest || 0, g, r, tk, du));
+    [[15, 4000, 3, 5], [40, 18000, 10, 20]].forEach(([g, r, tk, du]) => add("surv" + g, `Survivor ${g}`, `Score ${g} in Survival.`, P.stats.survivalBest || 0, g, r, tk, du));
+    add("reliccosmos", "Starborn", "Finish the Celestial relic set.", RELIC_SETS.find(z => z.challenge).relics.filter((_, i) => relicCount("cosmos" + i)).length, 6, 150000, 50, 80);
     return T;
   }
   function claimTrophy(t) {
     P.claimed = P.claimed || [];
     if (P.claimed.includes(t.id) || t.have < t.goal) return;
     P.claimed.push(t.id); P.coins += t.reward;
-    sfx("level"); confetti(160); toast(`Trophy: ${t.name} \u00b7 +${money(t.reward)}`, "gold"); saveProfile(); renderShop();
+    if (t.tokens) P.tokens = (P.tokens || 0) + t.tokens;
+    if (t.dust) P.dust = (P.dust || 0) + t.dust;
+    const extra = (t.tokens ? ` + ${t.tokens} tokens` : "") + (t.dust ? ` + ${t.dust} dust` : "");
+    sfx("level"); confetti(160); toast(`Trophy: ${t.name} \u00b7 +${money(t.reward)}${extra}`, "gold"); saveProfile(); renderShop();
   }
   function openMystery(boxId) {
     const bx = BOXES.find(x => x.id === boxId) || BOXES[0];
+    if (bx.prestige && (P.prestige || 0) < bx.prestige) return;
     if (P.coins < bx.price) return;
     P.coins -= bx.price; P.stats.boxes = (P.stats.boxes || 0) + 1;
-    P.skins = P.skins || []; P.tracks = P.tracks || []; P.titles = P.titles || [];
+    P.skins = P.skins || []; P.tracks = P.tracks || []; P.titles = P.titles || []; P.ksOwned = P.ksOwned || ["uav", "care", "trophy"];
     const pick = a => a[Math.floor(Math.random() * a.length)];
     const newTitles = TITLES.map(t => t[0]).filter(n => !P.titles.includes(n));
     const newTracks = TRACKS.filter(t => t.price && !P.tracks.includes(t.id));
     const newSkins = SKINS.filter(k => k.price && !P.skins.includes(k.id));
+    const newStreaks = STREAKS.filter(k => k.price && !P.ksOwned.includes(k.id));
     P.pets = P.pets || []; P.fxs = P.fxs || ["classic"]; P.sounds = P.sounds || ["classic"];
     const newMythic = [...PETS.filter(x => !x.excl && !P.pets.includes(x.id)).map(x => ["pets", x]), ...EFFECTS.filter(x => x.price && !P.fxs.includes(x.id)).map(x => ["fxs", x]), ...SOUNDS.filter(x => x.price && !P.sounds.includes(x.id)).map(x => ["sounds", x])];
-    const giveItems = n => { const c = n * 200; P.coins += c; return `supply drop +${money(c)}`; };
     const coins = (lo, hi, step) => { const c = lo + Math.floor(Math.random() * ((hi - lo) / step + 1)) * step; P.coins += c; return `${bx.name}: +${money(c)}`; };
     const skin = () => { const k = pick(newSkins); P.skins.push(k.id); return `JACKPOT! New theme: ${k.name}. Turn it on in Themes.`; };
     const track = () => { const t = pick(newTracks); P.tracks.push(t.id); return `New music: ${t.name}. Play it in Music.`; };
+    const streak = () => { const k = pick(newStreaks); P.ksOwned.push(k.id); return `New killstreak: ${k.name}. Equip it in Killstreaks.`; };
     const title = () => { const n = pick(newTitles); P.titles.push(n); return `New title: ${n}`; };
     const r = Math.random(); let text;
-    if (bx.id === "mythic") {
+    if (bx.id === "vault") {
+      const pool = [];
+      for (const set of RELIC_SETS) if (!set.mythic && !set.challenge) set.relics.forEach((x, i) => pool.push([set, i]));
+      const [set, i] = pick(pool), id = relicId(set, i), [name, tier] = set.relics[i], had = relicCount(id);
+      if (had) {
+        const d = RARITY[tier].dust * 2 + 15; P.relics[id] = had + 1; P.dust = (P.dust || 0) + d;
+        text = `Relic Vault: duplicate ${name} \u00b7 +${d} dust`;
+      } else { giveRelic(set, i); text = `Relic Vault: ${name} (${set.name} set)`; }
+    } else if (bx.id === "mythic") {
       if (newMythic.length) {
         const [list, x] = pick(newMythic); P[list].push(x.id);
         text = list === "pets" ? `MYTHIC! New pet: ${x.face} ${x.name}. Bring it along in Pets.` : `MYTHIC! New ${list === "fxs" ? "effect" : "sound pack"}: ${x.name}. Turn it on in Effects.`;
         if (list === "pets" && !P.pet) P.pet = x.id;
-      } else { P.coins += 35000; text = `${bx.name}: +${money(35000)}`; }
-      if (P.pet && petLevel(P.pet).lvl < PET_MAX) { feedPet(TREAT_XP * 3); text += " + 3 pet treats"; }
+      } else { const refund = Math.round(bx.price * 0.5); P.coins += refund; P.dust = (P.dust || 0) + 45; text = `${bx.name}: all owned \u00b7 +${money(refund)} & +45 dust`; }
+      if (P.pet && petLevel(P.pet).lvl < PET_MAX) { feedPet(TREAT_XP * 3, true); text += " + 3 pet treats"; }
     } else if (bx.id === "legend") {
-      if (newSkins.length || newTracks.length) text = (newSkins.length && (!newTracks.length || Math.random() < 0.5)) ? skin() : track();
-      else if (newTitles.length) text = title();
-      else { P.coins += 10000; text = `${bx.name}: +${money(10000)}`; }
+      const pool = [];
+      if (newSkins.length) pool.push(skin);
+      if (newTracks.length) pool.push(track);
+      if (newStreaks.length) pool.push(streak);
+      if (pool.length) text = pick(pool)();
+      else { const refund = Math.round(bx.price * 0.5); P.coins += refund; P.dust = (P.dust || 0) + 15; text = `${bx.name}: all owned \u00b7 +${money(refund)} & +15 dust`; }
     } else if (bx.id === "gold") {
-      if (r < 0.10 && newSkins.length) text = skin();
-      else if (r < 0.30 && newTracks.length) text = track();
-      else if (r < 0.55 && newTitles.length) text = title();
-      else if (r < 0.75) { text = `${bx.name}: ${giveItems(4)}`; if ((P.items.streakfreeze || 0) < 3) { P.items.streakfreeze = (P.items.streakfreeze || 0) + 1; text += " + a streak freeze"; } }
-      else text = coins(1000, 4000, 250);
+      if (r < 0.08 && newSkins.length) text = skin();
+      else if (r < 0.24 && newTracks.length) text = track();
+      else if (r < 0.44 && newTitles.length) text = title();
+      else if (r < 0.62) { P.dust = (P.dust || 0) + 15; text = `${bx.name}: +15 relic dust`; }
+      else if (r < 0.78) { P.coins += 1200; text = `${bx.name}: supply drop +$1,200`; if ((P.items.streakfreeze || 0) < 3) { P.items.streakfreeze = (P.items.streakfreeze || 0) + 1; text += " + a streak freeze"; } }
+      else text = coins(1200, 4500, 300);
     } else {
       if (r < 0.03 && newSkins.length) text = skin();
-      else if (r < 0.10 && newTracks.length) text = track();
-      else if (r < 0.20 && newTitles.length) text = title();
-      else if (r < 0.35 && (P.items.streakfreeze || 0) < 3) { P.items.streakfreeze = (P.items.streakfreeze || 0) + 1; text = `${bx.name}: a streak freeze`; }
-      else if (r < 0.65) text = `${bx.name}: ${giveItems(2)}`;
-      else text = coins(100, 900, 100);
+      else if (r < 0.08 && newTracks.length) text = track();
+      else if (r < 0.18 && newTitles.length) text = title();
+      else if (r < 0.30) { P.dust = (P.dust || 0) + 5; text = `${bx.name}: +5 relic dust`; }
+      else if (r < 0.42 && (P.items.streakfreeze || 0) < 3) { P.items.streakfreeze = (P.items.streakfreeze || 0) + 1; text = `${bx.name}: a streak freeze`; }
+      else if (r < 0.65) { P.coins += 350; text = `${bx.name}: supply drop +$350`; }
+      else text = coins(200, 1100, 100);
     }
     const box = $("#mbox-" + bx.id); if (box) { box.classList.remove("shake"); void box.offsetWidth; box.classList.add("shake"); }
-    sfx("crate"); confetti(bx.id === "legend" || bx.id === "mythic" ? 220 : 120); saveProfile();
+    sfx("crate"); confetti(bx.id === "legend" || bx.id === "mythic" || bx.id === "vault" ? 220 : 120); saveProfile();
     setTimeout(() => { toast(text, "gold"); renderShop(); }, 450);
   }
   // Free once a day; bigger with a longer streak.
@@ -3292,8 +3693,10 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
   }
   function buyUpgrade(id) {
     const lvl = P.upgrades[id] || 0, u = UPGRADES.find(x => x.id === id);
-    if (lvl >= u.vals.length - 1 || P.coins < COSTS[lvl]) return;
-    P.coins -= COSTS[lvl]; P.upgrades[id] = lvl + 1; sfx("crate"); confetti(50); saveProfile(); renderShop();
+    if (!u || lvl >= u.vals.length - 1 || !upgradeGate(lvl).ok) return;
+    const price = upgradePrice(lvl);
+    if (P.coins < price) return;
+    P.coins -= price; P.upgrades[id] = lvl + 1; sfx("crate"); confetti(50); saveProfile(); renderShop();
   }
   function buyItem(id) {
     const it = ITEMS.find(x => x.id === id); if (P.coins < it.price) return;
@@ -7101,13 +7504,13 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
   // ---------- Reset: start any part over, or everything ----------
   const SETTING_KEYS = ["sound", "sfx", "music", "autoNext", "handsFree", "handsFreeSec", "musicVol", "sfxVol", "quiet", "goal", "retention"];
   const HISTORY_KEYS = ["days", "streakDays", "lastGoalDay", "today"];
-  const MIGRATED = ["ksMig", "musicV2", "petAscV1", "titlesV2"];
+  const MIGRATED = ["ksMig", "musicV2", "petAscV1", "titlesV2", "econV2"];
   const PROGRESS_FIELDS = ["stab", "diff", "last", "reps", "lapses", "lastFail", "buriedUntil", "leech", "focusLeft"];
   const RESET_PARTS = [
     { id: "progress", name: "Card progress", info: () => { const n = realDecks().reduce((s, d) => s + d.cards.filter(c => c.seen).length, 0); return `Every card goes back to new: due dates, intervals, right and wrong counts, buried cards, today's new-card count. Your decks and cards stay. (${plural(n, "card")} studied now.)`; } },
     { id: "marks", name: "Flags, stars and suspended cards", info: () => { const cs = realDecks().flatMap(d => d.cards), n = cs.filter(c => c.flag || c.starred || c.suspended).length; return `Takes every flag and star off and brings suspended cards back. (${plural(n, "card")} marked now.)`; } },
     { id: "history", name: "Study history and streak", info: () => `The study-days calendar, your daily streak and today's count. (${plural(Object.keys(P.days || {}).length, "study day")}, ${P.streakDays || 0}-day streak.)` },
-    { id: "game", name: "Game progress", info: () => `Coins, XP and level, upgrades, killstreaks, pets, themes, music, effects, titles, relics, contracts, prestige stars and Legend ranks. You start as a new player. (${money(P.coins || 0)} now.)` },
+    { id: "game", name: "Game progress", info: () => `Coins, XP and level, upgrades, Overclock, Monument, challenges, trials, killstreaks, pets, themes, music, effects, titles, relics, contracts, prestige stars and Legend ranks. You start as a new player. (${money(P.coins || 0)} now.)` },
     { id: "settings", name: "Settings", info: () => "Sound, music, volumes, effects on/off, auto-next, Quiet mode, daily goal and target retention go back to their defaults." },
     { id: "folders", name: "Folders", info: () => `Your folders, names, colors and icons go back to the starting set, and each deck goes back to the folder it started in. (${plural(cats().length, "folder")} now.)` },
     { id: "device", name: "Layout on this device", info: () => "Collapsed folders and groups, and the last Custom quiz size." },
@@ -7607,10 +8010,20 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
   }
   function mergeProfile(localP, remoteP, baseP) {
     const d0 = defaultProfile();
-    const l = { ...d0, ...cloneJson(localP || {}), upgrades: { ...d0.upgrades, ...cloneJson((localP && localP.upgrades) || {}) }, items: { ...d0.items, ...cloneJson((localP && localP.items) || {}) }, petXp: cloneJson((localP && localP.petXp) || {}), stats: { ...d0.stats, ...cloneJson((localP && localP.stats) || {}) } };
-    const r = { ...d0, ...cloneJson(remoteP || {}), upgrades: { ...d0.upgrades, ...cloneJson((remoteP && remoteP.upgrades) || {}) }, items: { ...d0.items, ...cloneJson((remoteP && remoteP.items) || {}) }, petXp: cloneJson((remoteP && remoteP.petXp) || {}), stats: { ...d0.stats, ...cloneJson((remoteP && remoteP.stats) || {}) } };
+    const normP = p => ({
+      ...d0, ...cloneJson(p || {}),
+      upgrades: { ...d0.upgrades, ...cloneJson((p && p.upgrades) || {}) },
+      items: { ...d0.items, ...cloneJson((p && p.items) || {}) },
+      overclock: { ...d0.overclock, ...cloneJson((p && p.overclock) || {}) },
+      monument: { ...d0.monument, ...cloneJson((p && p.monument) || {}) },
+      challenges: { ...d0.challenges, ...cloneJson((p && p.challenges) || {}) },
+      trials: cloneJson((p && p.trials) || {}),
+      petXp: cloneJson((p && p.petXp) || {}),
+      stats: { ...d0.stats, ...cloneJson((p && p.stats) || {}) }
+    });
+    const l = normP(localP), r = normP(remoteP);
     const hasBase = !!(baseP && typeof baseP === "object");
-    const b = hasBase ? { ...d0, ...cloneJson(baseP), upgrades: { ...d0.upgrades, ...cloneJson(baseP.upgrades || {}) }, items: { ...d0.items, ...cloneJson(baseP.items || {}) }, petXp: cloneJson(baseP.petXp || {}), stats: { ...d0.stats, ...cloneJson(baseP.stats || {}) } } : null;
+    const b = hasBase ? normP(baseP) : null;
     const out = cloneJson(l);
     const lMod = l.mod || 0, rMod = r.mod || 0, rNewer = rMod > lMod;
     const pick3 = (lv, rv, bv, resolve) => {
@@ -7640,26 +8053,40 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     for (const k of new Set([...Object.keys(l.items || {}), ...Object.keys(r.items || {}), ...Object.keys((b && b.items) || {})])) {
       out.items[k] = pickDelta(l.items[k] || 0, r.items[k] || 0, b ? (b.items[k] || 0) : 0);
     }
-    // Prestige & upgrades move together when prestige changes.
+    // Prestige, upgrades & runCards move together when prestige changes.
     const lp = l.prestige || 0, rp = r.prestige || 0, bp = b ? (b.prestige || 0) : 0;
-    if (hasBase && lp !== bp && rp === bp) { out.prestige = lp; out.upgrades = cloneJson(l.upgrades); }
-    else if (hasBase && rp !== bp && lp === bp) { out.prestige = rp; out.upgrades = cloneJson(r.upgrades); }
-    else if (lp !== rp) { const src = rp > lp ? r : l; out.prestige = src.prestige; out.upgrades = cloneJson(src.upgrades); }
+    if (hasBase && lp !== bp && rp === bp) { out.prestige = lp; out.upgrades = cloneJson(l.upgrades); out.runCards = l.runCards || 0; }
+    else if (hasBase && rp !== bp && lp === bp) { out.prestige = rp; out.upgrades = cloneJson(r.upgrades); out.runCards = r.runCards || 0; }
+    else if (lp !== rp) { const src = rp > lp ? r : l; out.prestige = src.prestige; out.upgrades = cloneJson(src.upgrades); out.runCards = src.runCards || 0; }
     else {
       out.prestige = lp;
       out.upgrades = { ...d0.upgrades };
       for (const k of new Set([...Object.keys(l.upgrades || {}), ...Object.keys(r.upgrades || {})])) {
         out.upgrades[k] = pickMax(l.upgrades[k] || 0, r.upgrades[k] || 0, b ? (b.upgrades[k] || 0) : 0);
       }
+      out.runCards = pickDelta(l.runCards || 0, r.runCards || 0, b ? (b.runCards || 0) : 0);
     }
+    // Overclock nodes & Skill Trials are monotonic per key.
+    out.overclock = { ...d0.overclock };
+    for (const k of new Set([...Object.keys(l.overclock || {}), ...Object.keys(r.overclock || {})])) {
+      out.overclock[k] = pickMax(l.overclock[k] || 0, r.overclock[k] || 0, b ? (b.overclock[k] || 0) : 0);
+    }
+    out.trials = {};
+    for (const k of new Set([...Object.keys(l.trials || {}), ...Object.keys(r.trials || {})])) {
+      out.trials[k] = pickMax(l.trials[k] || 0, r.trials[k] || 0, b ? (b.trials[k] || 0) : 0);
+    }
+    // Monument: higher tier wins; when tied, higher donated wins.
+    const lm = l.monument || { tier: 0, donated: 0 }, rm = r.monument || { tier: 0, donated: 0 }, bm = (b && b.monument) || { tier: 0, donated: 0 };
+    if ((lm.tier || 0) !== (rm.tier || 0)) out.monument = cloneJson((rm.tier || 0) > (lm.tier || 0) ? rm : lm);
+    else out.monument = { tier: lm.tier || 0, donated: pickMax(lm.donated || 0, rm.donated || 0, bm.donated || 0) };
     // High-water marks & stats.
     out.bestCombo = pickMax(l.bestCombo || 0, r.bestCombo || 0, b ? (b.bestCombo || 0) : 0);
     out.streakDays = pickMax(l.streakDays || 0, r.streakDays || 0, b ? (b.streakDays || 0) : 0);
     out.stats = { ...d0.stats };
-    for (const k of ["crates", "boxes", "treats", "perfect", "contracts", "relicsFound", "timeMs", "timeN"]) {
+    for (const k of ["crates", "boxes", "treats", "perfect", "contracts", "relicsFound", "drills90", "challengeDrills", "fastTotal", "wagersWon", "bounties", "overclocks", "timeMs", "timeN"]) {
       out.stats[k] = pickDelta(l.stats[k] || 0, r.stats[k] || 0, b ? (b.stats[k] || 0) : 0);
     }
-    for (const k of ["blitzBest", "survivalBest"]) {
+    for (const k of ["blitzBest", "survivalBest", "flawlessMax"]) {
       out.stats[k] = pickMax(l.stats[k] || 0, r.stats[k] || 0, b ? (b.stats[k] || 0) : 0);
     }
     for (const tk of ["modes", "speed"]) {
@@ -7766,15 +8193,23 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     }
 
     // Settings & active cosmetics.
-    for (const k of [...SETTING_KEYS, "skin", "track", "title", "pet", "fx", "soundPack", "loadout"]) {
+    for (const k of [...SETTING_KEYS, "skin", "track", "title", "pet", "pet2", "fx", "soundPack", "loadout", "challenges"]) {
       out[k] = pickNewer(l[k], r[k], b ? b[k] : undefined);
     }
-    if (!out.skins.includes(out.skin)) out.skin = "classic";
-    if (!out.tracks.includes(out.track)) out.track = out.tracks.includes("shop") ? "shop" : (out.tracks[0] || "shop");
-    if (!out.fxs.includes(out.fx)) out.fx = "classic";
-    if (!out.sounds.includes(out.soundPack)) out.soundPack = "classic";
-    if (out.pet && !out.pets.includes(out.pet)) out.pet = "";
-    if (out.title && !out.titles.includes(out.title)) out.title = "";
+    if ((out.prestige || 0) >= 5 && !out.pets.includes("griffin")) out.pets.push("griffin");
+    const _savedP = P; P = out;
+    try {
+      const skObj = SKINS.find(x => x.id === out.skin);
+      if (!skObj || (!out.skins.includes(out.skin) && !(skObj.prestige && (out.prestige || 0) >= skObj.prestige) && !(skObj.excl && exclOk(skObj.excl)))) out.skin = "classic";
+      const trObj = TRACKS.find(x => x.id === out.track);
+      if (!trObj || (!out.tracks.includes(out.track) && !(trObj.excl && exclOk(trObj.excl)))) out.track = out.tracks.includes("shop") ? "shop" : (out.tracks[0] || "shop");
+      if (!fxOwned(out.fx)) out.fx = "classic";
+      if (!out.sounds.includes(out.soundPack)) out.soundPack = "classic";
+      if (out.pet && !out.pets.includes(out.pet)) out.pet = "";
+      if (out.pet2 && ((out.prestige || 0) < 5 || !out.pets.includes(out.pet2) || out.pet2 === out.pet)) out.pet2 = "";
+      const exclT = EXCL_TITLES.find(t => t[0] === out.title);
+      if (out.title && !out.titles.includes(out.title) && !(exclT && exclOk(exclT[1]))) out.title = "";
+    } finally { P = _savedP; }
 
     out.lastBackup = Math.max(l.lastBackup || 0, r.lastBackup || 0);
     out.mod = Math.max(lMod, rMod);
@@ -9652,8 +10087,16 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
       streak: 0, best: 0, right: 0, answered: 0, times: [], missed: new Set(), retries: {}, guesses: [], idks: 0,
       card: null, order: null, start: 0, dur: (deck.seconds || 8) * 1000, locked: false, pausedAt: 0,
       editing: false, hfTimer: 0, answerMode: "pick",
-      coinsEarned: 0, coinsLost: 0, xpEarned: 0, crates: 0, shield: false, shieldSaved: false, doubleLeft: 0, assisted: false, fiftyUsed: false, second: false
+      coinsEarned: 0, coinsLost: 0, xpEarned: 0, crates: 0, shield: false, shieldSaved: false, doubleLeft: 0, assisted: false, fiftyUsed: false, second: false,
+      mods: { ...(P.challenges || {}) }, wager: 0, scanLeft: 0, overclockLeft: 0, bountyBonus: 0, prevStreak: 0
     };
+    if (S.mods.wager) {
+      if (!deck.example && P.coins >= 100) {
+        S.wager = Math.min(25000, Math.max(100, Math.round(P.coins * 0.15)));
+        P.coins -= S.wager; saveProfile();
+        toast(`High Roller wager: ${money(S.wager)} staked (90%+ on 10+ cards to double it)`);
+      } else { S.mods.wager = false; }
+    }
     S.streak = upv("headstart"); S.best = S.streak;
     S.noTimer = blitz ? false : !deck.seconds; setTimerBtn();
     $("#btn-undo").disabled = true;
@@ -9707,9 +10150,10 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     // Recall check: once a card would wait 7+ days, it has to be produced from memory, not picked out of a lineup.
     const mode = pickMode(home, card), ansText = cardAnswer(card);
     S.proving = !S.cram && !S.practice && home.prove !== false && (mode === "pick" || mode === "think") && card.seen && (card.stab || 0) >= 7;
-    S.typing = S.proving ? ansText.length <= 40 : mode === "type";
-    S.flip = mode === "flip" || (!S.typing && (S.proving || card.choices.length < 2)); S.revealed = false;
-    S.think = !S.typing && !S.flip && mode === "think";
+    const strictMod = !!(S.mods && S.mods.strict);
+    S.typing = (S.proving || strictMod) ? ansText.length <= 40 : mode === "type";
+    S.flip = strictMod ? !S.typing : (mode === "flip" || (!S.typing && (S.proving || card.choices.length < 2))); S.revealed = false;
+    S.think = !strictMod && !S.typing && !S.flip && mode === "think";
     if (P.handsFree && !S.blitz) { S.flip = true; S.typing = false; S.think = false; }
     S.answerMode = S.flip ? "flip" : S.typing ? "type" : S.think ? "think" : "pick";
     S.order = shuffle(card.choices.map((_, i) => i));
@@ -9745,7 +10189,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     $("#d-flipbar").classList.toggle("hidden", !S.flip);
     $("#d-idkbar").classList.remove("hidden");
     $("#btn-idk").classList.remove("hidden");
-    $("#btn-guess").classList.toggle("hidden", S.typing || S.flip);
+    $("#btn-guess").classList.toggle("hidden", S.typing || S.flip || !!(S.mods && S.mods.ironman));
     updateLastGuessBtn();
     $("#d-grades").classList.add("hidden"); $("#btn-next").classList.remove("hidden");
     $("#d-typeform").classList.toggle("hidden", !S.typing);
@@ -9753,6 +10197,8 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     // Undo replays the card with the same pending assists it started with.
     S.entryPowers = { pendUav: !!S.pendUav, pendJugg: !!S.pendJugg, pendEmp: !!S.pendEmp };
     const mc = !S.typing && !S.flip;
+    const noAssist = !!(S.mods && (S.mods.sudden || S.mods.ironman));
+    if (noAssist) { S.pendUav = false; S.pendJugg = false; S.pendEmp = false; }
     if (S.pendUav && mc && S.order.length > 2) {
       S.pendUav = false; S.assisted = true;
       const wrong = shuffle([...box.querySelectorAll(".choice")].filter((b, bi) => S.order[bi] !== card.answer));
@@ -9764,6 +10210,10 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     renderPowers();
     const secs = (S.deck.quickMode ? home : S.deck).seconds || 8;
     S.dur = (S.typing || S.flip ? Math.max(15, secs * 2) : S.think ? secs + 5 : secs) * 1000;
+    if (S.mods && S.mods.speed) {
+      if (S.noTimer && !S.blitz) { S.noTimer = false; S.dur = 5000; setTimerBtn(); }
+      else S.dur = Math.max(3000, Math.round(S.dur * 0.6));
+    }
     S.start = performance.now();
     if (S.blitz) S.blitzLast = S.start;
     if (S.pendEmp) { S.pendEmp = false; S.frozen = true; S.assisted = true; $("#d-flash").textContent = "EMP: the clock is down for this card"; renderPowers(); }
@@ -9833,12 +10283,13 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     S.undo = {
       idx: S.idx, round: S.round, powers: S.entryPowers, card: S.card, before: JSON.stringify(S.card), P: JSON.stringify(P),
       home, newToday: home.newToday && { ...home.newToday }, homeTimeMs: home.timeMs, homeTimeN: home.timeN,
-      s: JSON.stringify({ streak: S.streak, best: S.best, right: S.right, answered: S.answered, nTimes: S.times.length, missed: [...S.missed], retries: S.retries, done: [...S.done], queue: S.queue, coinsEarned: S.coinsEarned, coinsLost: S.coinsLost, xpEarned: S.xpEarned, crates: S.crates, shield: S.shield, shieldSaved: S.shieldSaved, doubleLeft: S.doubleLeft, ksCount: S.ksCount, tripleLeft: S.tripleLeft, nGuesses: S.guesses.length, idks: S.idks, blitzLeft: S.blitzLeft })
+      s: JSON.stringify({ streak: S.streak, prevStreak: S.prevStreak || 0, best: S.best, right: S.right, answered: S.answered, nTimes: S.times.length, missed: [...S.missed], retries: S.retries, done: [...S.done], queue: S.queue, coinsEarned: S.coinsEarned, coinsLost: S.coinsLost, xpEarned: S.xpEarned, crates: S.crates, shield: S.shield, shieldSaved: S.shieldSaved, doubleLeft: S.doubleLeft, ksCount: S.ksCount, tripleLeft: S.tripleLeft, scanLeft: S.scanLeft || 0, overclockLeft: S.overclockLeft || 0, bountyBonus: S.bountyBonus || 0, nGuesses: S.guesses.length, idks: S.idks, blitzLeft: S.blitzLeft })
     };
-    $("#btn-undo").disabled = false;
+    $("#btn-undo").disabled = !!(S.mods && S.mods.ironman);
   }
   function undoLast() {
     if (!S || !S.undo) return;
+    if (S.mods && S.mods.ironman) { toast("Undo is disabled in Ironman mode"); return; }
     const powers = S.undo.powers;
     restoreUndo(); Object.assign(S, powers); toast("Undid your last answer");
     nextCard();
@@ -9871,7 +10322,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     if (u.homeTimeMs !== undefined) u.home.timeMs = u.homeTimeMs; else delete u.home.timeMs;
     if (u.homeTimeN !== undefined) u.home.timeN = u.homeTimeN; else delete u.home.timeN;
     const v = JSON.parse(u.s);
-    Object.assign(S, { streak: v.streak, best: v.best, right: v.right, answered: v.answered, missed: new Set(v.missed), retries: v.retries, done: new Set(v.done), queue: v.queue, coinsEarned: v.coinsEarned, coinsLost: v.coinsLost, xpEarned: v.xpEarned, crates: v.crates, shield: v.shield, shieldSaved: v.shieldSaved, doubleLeft: v.doubleLeft, ksCount: v.ksCount || 0, tripleLeft: v.tripleLeft || 0, idks: v.idks || 0 });
+    Object.assign(S, { streak: v.streak, prevStreak: v.prevStreak || 0, best: v.best, right: v.right, answered: v.answered, missed: new Set(v.missed), retries: v.retries, done: new Set(v.done), queue: v.queue, coinsEarned: v.coinsEarned, coinsLost: v.coinsLost, xpEarned: v.xpEarned, crates: v.crates, shield: v.shield, shieldSaved: v.shieldSaved, doubleLeft: v.doubleLeft, ksCount: v.ksCount || 0, tripleLeft: v.tripleLeft || 0, scanLeft: v.scanLeft || 0, overclockLeft: v.overclockLeft || 0, bountyBonus: v.bountyBonus || 0, idks: v.idks || 0 });
     if (v.blitzLeft !== undefined) S.blitzLeft = v.blitzLeft;
     S.guesses.length = v.nGuesses || 0;
     S.times.length = v.nTimes; S.idx = u.idx; S.round = u.round;
@@ -9907,7 +10358,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     // Practice still earns coins, XP and confidence without changing the review schedule.
     if (S.cram || S.practice) {
       if (left || card.focusLeft) persist(home);
-      S.answered++;
+      S.answered++; S.prevStreak = S.streak;
       if (correct) {
         S.right++; S.streak++; S.best = Math.max(S.best, S.streak); S.done.add(card.id);
         if (S.blitz) { const bonus = 2000 + Math.min(2000, Math.floor(S.streak / 5) * 500); S.blitzLeft = Math.min(90000, S.blitzLeft + bonus); S.lastBlitzDelta = bonus; }
@@ -9929,7 +10380,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
       if (!own.newToday || own.newToday.day !== k) own.newToday = { day: k, count: 0 };
       own.newToday.count++;
     }
-    S.answered++;
+    S.answered++; S.prevStreak = S.streak;
     if (correct) {
       card.right = (card.right || 0) + 1;
       S.right++; S.streak++; S.best = Math.max(S.best, S.streak);
@@ -10005,7 +10456,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     return true;
   }
   function toggleGuess() {
-    if (!S || S.paused || S.editing || S.flip) return;
+    if (!S || S.paused || S.editing || S.flip || (S.mods && S.mods.ironman)) return;
     if (!S.locked) {
       if (S.typing) return;
       S.markGuess = !S.markGuess; setGuessBtn();
@@ -10201,8 +10652,35 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
     d.lastStudied = Date.now(); d.sessions = (d.sessions || 0) + 1;
     const acc = S.answered ? Math.round(S.right / S.answered * 100) : 0;
     try {
-      if (S.answered >= 15 && acc >= 90) ctBump("drills90");
+      if (S.answered >= 15 && acc >= 90) { P.stats.drills90 = (P.stats.drills90 || 0) + 1; ctBump("drills90"); }
+      if (S.answered >= 10 && S.right >= S.answered) { P.stats.flawlessMax = Math.max(P.stats.flawlessMax || 0, S.answered); }
       if (S.answered >= 20 && S.right >= S.answered) { P.stats.perfect = (P.stats.perfect || 0) + 1; ctBump("perfect"); }
+      if (S.answered >= 10 && acc >= 90 && modCount(S.mods) >= 2) { P.stats.challengeDrills = (P.stats.challengeDrills || 0) + 1; ctBump("challengeDrills"); }
+      if ((S.survival || S.blitz) && S.right >= 10) {
+        const mb = Math.round(S.right * 15 * prestigeMult());
+        P.coins += mb; S.coinsEarned += mb;
+      }
+      if (S.answered >= 10 && acc >= 90) {
+        const bPct = upv("bounty") + perk("bounty") + overclockVal("bounty") + (S.bountyBonus || 0);
+        if (bPct > 0 && S.coinsEarned > 0) {
+          const bPay = Math.round(S.coinsEarned * (bPct / 100) * (acc === 100 ? 1.5 : 1));
+          if (bPay > 0) {
+            P.coins += bPay; S.coinsEarned += bPay; P.stats.bounties = (P.stats.bounties || 0) + 1; ctBump("bounties");
+            toast(`${acc === 100 ? "Flawless" : "Accuracy"} bounty! +${money(bPay)}`, "gold");
+          }
+        }
+      }
+      if (S.wager > 0) {
+        if (S.answered >= 10 && acc >= 90) {
+          const pay = S.wager * 2; P.coins += pay; S.coinsEarned += S.wager;
+          P.stats.wagersWon = (P.stats.wagersWon || 0) + 1;
+          const gotTok = S.answered >= 20; if (gotTok) P.tokens = (P.tokens || 0) + 1;
+          toast(`High Roller won! +${money(S.wager)} profit${gotTok ? " + 1 token" : ""}`, "gold"); confetti(200);
+        } else {
+          S.coinsLost += S.wager;
+          toast(`High Roller wager lost (${money(S.wager)})`);
+        }
+      }
     } catch (e) { console.error(e); }
     const newBest = S.survival && S.right > survivalBest(d.example);
     if (newBest) (d.example ? EXAMPLE : P.stats).survivalBest = S.right;

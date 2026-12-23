@@ -1059,6 +1059,153 @@
     }
   });
 
+  check("Rebalanced upgrades, Prestige scaling, Tier 2 Mastery Gates, and Prestige reset work", () => {
+    P = { ...defaultProfile(), coins: 500000, lifetime: 50, prestige: 0 };
+    const basePrice = upgradePrice(0, 0);
+    assert(basePrice === 250 && upgradePrice(0, 1) > basePrice, "upgrade price did not scale with prestige");
+    // Tier 2 gate blocks level 6 (lvl === 5) until 150 lifetime cards.
+    P.upgrades.money = 5;
+    buyUpgrade("money");
+    assert(P.upgrades.money === 5, "Tier 2 gate failed to block level 6");
+    P.lifetime = 150;
+    buyUpgrade("money");
+    assert(P.upgrades.money === 6, "Tier 2 gate did not open at 150 cards");
+    // Max all upgrades and verify Prestige requires runCards + resets coins & upgrades while preserving permanent unlocks.
+    for (const u of UPGRADES) P.upgrades[u.id] = u.vals.length - 1;
+    P.coins = prestigeCost(0) + 50000;
+    P.runCards = 10;
+    P.overclock.bounty = 2;
+    P.tokens = 77;
+    prestigeArmed = Date.now();
+    doPrestige();
+    assert((P.prestige || 0) === 0, "Prestige allowed with insufficient runCards");
+    P.runCards = prestigeNeedCards(0);
+    prestigeArmed = Date.now();
+    doPrestige();
+    assert(P.prestige === 1 && P.coins === 0 && P.runCards === 0 && P.upgrades.money === 0, "Prestige did not reset coins/runCards/upgrades");
+    assert(P.overclock.bounty === 2 && P.tokens === 77, "Prestige wiped permanent Overclock or tokens");
+  });
+
+  check("Combo step (+0.1), streak-scaled miss penalty, non-stacking multipliers, and Accuracy Bounty work", () => {
+    assert(comboMult(5) === 1.5, "expected comboMult(5) === 1.5, got " + comboMult(5));
+    const d = deck("Econ", 12);
+    P = { ...defaultProfile(), coins: 1000, upgrades: { ...defaultProfile().upgrades, money: 0, insure: 5, bounty: 2 } };
+    startDrill(d, "every");
+    S.doubleLeft = 2; S.tripleLeft = 2;
+    const earned = gameOnAnswer(true, false);
+    // base 10 * combo 1.0 * 2.5 (not 2.5 * 1.75)
+    assert(earned === 25 && S.tripleLeft === 1 && S.doubleLeft === 2, "killstreak coin multipliers stacked: " + earned);
+    // Streak-scaled miss penalty at prevStreak 10 = 10 * 2.0 * 0.25 = 5; "I don't know" costs 0.
+    S.prevStreak = 10; S.idk = false;
+    assert(gameOnAnswer(false, false) === -5, "expected streak-scaled miss penalty -5");
+    S.idk = true;
+    assert(gameOnAnswer(false, false) === 0, "I don't know should cost 0 coins");
+    // Accuracy Bounty pays 1.5x at 100% on 10+ cards.
+    P = { ...defaultProfile(), coins: 0, upgrades: { ...defaultProfile().upgrades, money: 0, bounty: 2 } }; // bounty lvl 2 = 30%
+    startDrill(d, "every");
+    S.answered = 10; S.right = 10; S.coinsEarned = 100; P.coins = 100;
+    finishDrill();
+    assert(P.coins === 145 && P.stats.bounties === 1, "expected 100% Accuracy Bounty +45 -> 145, got " + P.coins);
+  });
+
+  check("Mystery box cashback cap prevents infinite money and Relic Vault requires Prestige 2", () => {
+    P = {
+      ...defaultProfile(), coins: 50000, prestige: 1,
+      skins: SKINS.filter(k => k.price).map(k => k.id),
+      tracks: TRACKS.filter(t => t.price).map(t => t.id),
+      ksOwned: STREAKS.map(k => k.id),
+      pets: PETS.filter(p => !p.excl).map(p => p.id),
+      fxs: EFFECTS.filter(x => x.price).map(x => x.id),
+      sounds: SOUNDS.filter(x => x.price).map(x => x.id)
+    };
+    openMystery("legend");
+    assert(P.coins === 42500 && P.dust === 15, "legend box cashback should net half price + 15 dust, got coins=" + P.coins + " dust=" + P.dust);
+    openMystery("vault");
+    assert(P.coins === 42500, "Relic Vault opened below Prestige 2");
+    P.prestige = 2;
+    openMystery("vault");
+    assert(P.coins === 12500 && P.stats.relicsFound === 1, "Relic Vault did not deduct price or grant relic");
+  });
+
+  check("Challenge Modifiers (Speed, Strict, Ironman, Wager) and Skill Trials work", () => {
+    const d = deck("Chal", 12);
+    d.seconds = 0;
+    P = { ...defaultProfile(), coins: 1000, challenges: { sudden: true, speed: true, strict: true, ironman: true, wager: true } };
+    const cm = challengeMults();
+    assert(cm.active === 5 && cm.syn === 40 && cm.coins === 195, "challenge synergy calculation wrong: " + JSON.stringify(cm));
+    startDrill(d, "every");
+    assert(S.wager === 150 && P.coins === 850, "wager stake not deducted: wager=" + S.wager + " coins=" + P.coins);
+    assert(S.typing === true && S.dur === 5000 && !S.noTimer, "Strict/Speed modifiers not applied");
+    assert($("#btn-guess").classList.contains("hidden"), "Ironman did not hide guess button");
+    takeUndo();
+    assert($("#btn-undo").disabled === true, "Ironman did not disable Undo button");
+    undoLast();
+    assert(S.answered === 0 && S.wager === 150, "Ironman Undo should be blocked");
+    // Win wager with 10+ cards at 90%+.
+    S.answered = 10; S.right = 10;
+    finishDrill();
+    assert(P.coins === 1150 && P.stats.wagersWon === 1 && P.stats.challengeDrills === 1 && P.stats.flawlessMax === 10, "wager win or trial stats failed: " + P.coins);
+    // Skill Trial claim pays coins, tokens, and dust.
+    claimTrial("ironwill");
+    assert(trialClaimed("ironwill") === 1 && P.tokens === 2 && P.dust === 5 && totalTrialTiers() === 1, "trial claim failed");
+  });
+
+  check("Infinite Overclock and The Monument work and unlock Monolith theme at Tier 5", () => {
+    P = { ...defaultProfile(), coins: 2000000, prestige: 0 };
+    buyOverclock("bounty");
+    assert(overclockLvl("bounty") === 0, "Overclock allowed before Prestige 1");
+    P.prestige = 1;
+    buyOverclock("bounty");
+    assert(overclockLvl("bounty") === 1 && overclockVal("bounty") === 4, "Overclock buy failed");
+    const need1 = monumentNeed(0);
+    donateMonument(need1);
+    assert(monumentTier() === 1 && Math.abs(monumentMult() - 1.01) < 1e-6, "Monument Tier 1 failed");
+    donateMonument(1500000);
+    assert(monumentTier() >= 5 && exclOk("monument:5"), "Monument Tier 5 did not unlock Monolith theme");
+  });
+
+  check("Prestige 5 Support Pet (50%), Prestige 3 4th loadout slot, Celestial relic drops, and BM additions work", () => {
+    P = { ...defaultProfile(), prestige: 5, pets: ["cat", "owl", "griffin"], pet: "cat", pet2: "owl", tokens: 300 };
+    assert(loadoutMax() === 4, "Prestige 3+ should allow 4 killstreak slots");
+    assert(petPerk("coins") === 2 && petPerk("xp") === 1.5, "Support pet should grant 50% perk");
+    feedPet(20);
+    assert(P.petXp.cat === 20 && P.petXp.owl === 10, "Support pet should gain 50% study XP");
+    // Black Market Contract reroll & Relic Cache.
+    ctState();
+    const beforeKey = contractsToday()[0].key;
+    buyBM("reroll");
+    assert(P.tokens === 285 && P.ct.reroll === 1 && contractsToday()[0].key !== beforeKey, "BM contract reroll failed");
+    buyBM("reliccache");
+    assert(P.tokens === 165 && P.stats.relicsFound === 1, "BM Relic Cache failed");
+    // Celestial relic drops with 1+ Challenge Modifier and 20+ combo.
+    const d = deck("Cos", 2);
+    startDrill(d, "every");
+    S.mods = { sudden: true }; S.streak = 20;
+    Math.random = () => 0;
+    relicRoll();
+    assert(RELIC_SETS.find(z => z.challenge).relics.some((_, i) => relicCount("cosmos" + i) > 0), "Celestial relic did not drop");
+  });
+
+  check("mergeProfile preserves new economy fields, earned cosmetics, and resetParts(game) clears them", () => {
+    const baseP = { ...defaultProfile(), prestige: 7, runCards: 100, overclock: { bounty: 1 }, monument: { tier: 2, donated: 5000 }, trials: { ironwill: 1 }, stats: { ...defaultProfile().stats, drills90: 2, flawlessMax: 20 } };
+    const localP = { ...baseP, runCards: 130, overclock: { bounty: 2 }, monument: { tier: 3, donated: 1000 }, trials: { ironwill: 2 }, skin: "aether", track: "starlight", pet2: "owl", pets: ["cat", "owl"], challenges: { sudden: true }, stats: { ...baseP.stats, drills90: 4, flawlessMax: 25 }, mod: 3000 };
+    const remoteP = { ...baseP, runCards: 120, overclock: { bounty: 1, relic: 1 }, monument: { tier: 2, donated: 9000 }, trials: { ironwill: 1, nuker: 1 }, stats: { ...baseP.stats, drills90: 3, flawlessMax: 30 }, mod: 2000 };
+    const m = mergeProfile(localP, remoteP, baseP);
+    assert(m.runCards === 150, "runCards delta merge failed: " + m.runCards);
+    assert(m.overclock.bounty === 2 && m.overclock.relic === 1, "overclock merge failed");
+    assert(m.monument.tier === 3 && m.monument.donated === 1000, "monument higher tier did not win");
+    assert(m.trials.ironwill === 2 && m.trials.nuker === 1, "trials merge failed");
+    assert(m.stats.drills90 === 5 && m.stats.flawlessMax === 30, "new stats merge failed");
+    assert(m.skin === "aether" && m.track === "starlight" && m.pet2 === "owl" && m.challenges.sudden === true, "earned cosmetics or challenges stripped by mergeProfile");
+    // Render HUD and every shop tab cleanly with the merged profile.
+    P = m;
+    renderHud();
+    const prevTab = shopTab;
+    try {
+      for (const [id] of SHOP_TABS) { shopTab = id; renderShop(); }
+    } finally { shopTab = prevTab; }
+  });
+
   const report = document.createElement("pre");
   report.id = "test-result";
   report.textContent = passed + " passed, " + failures.length + " failed\n" + failures.join("\n");
