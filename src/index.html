@@ -304,6 +304,7 @@ body { background-color: var(--bg); background-image: radial-gradient(1100px 380
 .chest { min-height: 44px; }
 /* Pets, effects, trophies, prestige, challenges, overclock, monument */
 .pet-face { font-size: 40px; line-height: 1; width: 58px; height: 58px; display: grid; place-items: center; border-radius: 14px; background: var(--bg); border: 1px solid var(--line); }
+.pet-face.gilded { border-color: var(--coin); background: color-mix(in srgb, var(--coin) 18%, var(--bg)); box-shadow: 0 0 12px color-mix(in srgb, var(--coin) 35%, transparent); }
 .item.locked { opacity: .6; }
 .item.relic.r1 { border-color: #3b82f6; }
 .item.relic.r2 { border-color: var(--coin); background: linear-gradient(160deg, var(--surface), color-mix(in srgb, var(--coin) 12%, var(--surface))); }
@@ -2325,11 +2326,11 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
     { id: "eagle", face: "\u{1F985}", name: "Combo Eagle", price: 18000, perk: "combo", per: 0.25, desc: "Raises your combo cap.", fmt: v => `+x${v} combo cap` },
     { id: "wolf", face: "\u{1F43A}", name: "Clockwork Wolf", price: 22000, perk: "speed", per: 4, desc: "Bigger bonus on fast answers.", fmt: v => `+${v}% speed bonus` },
     { id: "dragon", face: "\u{1F409}", name: "Data Dragon", price: 30000, perk: "both", per: 2, desc: "More coins and more XP.", fmt: v => `+${v}% coins and XP` },
-    { id: "octopus", face: "\u{1F419}", name: "Abyssal Octo", price: 38000, perk: "crateq", per: 0.08, desc: "Boosts coins inside loot crates.", fmt: v => `+x${v} crate quality` },
+    { id: "octopus", face: "\u{1F988}", name: "Vault Shark", price: 38000, perk: "crateq", per: 0.08, desc: "Hunts down bigger coin hauls inside loot crates.", fmt: v => `+x${v} crate quality` },
     { id: "unicorn", face: "\u{1F981}", name: "Legendary Lion", price: 65000, perk: "legend", per: 1, desc: "Coins, XP, chest and crate chance at once.", fmt: v => `+${v}% coins, XP and chest, +${(v * 0.2).toFixed(1)} crate chance` },
-    { id: "griffin", face: "\u{1F985}\u2728", name: "Gilded Griffin", price: 0, excl: "prestige:5", perk: "all", per: 1.5, desc: "Prestige 5 guardian: boosts coins, XP, speed, bounty, chest, crates and relic find.", fmt: v => `+${v}% core perks & ${(v * 1.5).toFixed(1)}% relic find` },
-    { id: "phoenix", face: "\u{1F525}", name: "Phoenix", price: 0, excl: "bm:phoenix", perk: "relic", per: 4, desc: "Helps you find relics on unassisted answers.", fmt: v => `+${v}% relic find` },
-    { id: "sphinx", face: "\u{1F30C}", name: "Astral Sphinx", price: 0, excl: "bm:sphinx", perk: "token", per: 1.5, desc: "Chance for +1 Black Market token on right answers at a 15+ streak.", fmt: v => `${v}% token chance (15+ streak)` }
+    { id: "griffin", face: "\u{1F985}", name: "Gilded Griffin", price: 0, excl: "prestige:5", perk: "all", per: 1.5, desc: "Prestige 5 guardian: boosts coins, XP, speed, bounty, chest, crates and relic find.", fmt: v => `+${v}% core perks & ${(v * 1.5).toFixed(1)}% relic find` },
+    { id: "phoenix", face: "\u{1F996}", name: "Relic Rex", price: 0, excl: "bm:phoenix", perk: "relic", per: 4, desc: "Unearths rare relics on unassisted answers.", fmt: v => `+${v}% relic find` },
+    { id: "sphinx", face: "\u{1F42F}", name: "Shadow Tiger", price: 0, excl: "bm:sphinx", perk: "token", per: 1.5, desc: "Chance for +1 Black Market token on right answers at a 15+ streak.", fmt: v => `${v}% token chance (15+ streak)` }
   ];
   // Pets level to 10 with study or treats. Past 10 they "ascend" to 25: study only (no treats), steeper, and each level adds half as much.
   const PET_MAX = 10, PET_ASC = 25, TREAT_PRICE = 500, TREAT_XP = 60;
@@ -2715,8 +2716,8 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
     { id: "noir", name: "Neon Noir theme", price: 400, desc: "Cyan on near-black. A rain-soaked city at 3 a.m." },
     { id: "t-apex", name: "Title: Apex Scholar", price: 450, desc: "Proof you conquered the Black Market." },
     { id: "celestial", name: "Celestial theme", price: 500, desc: "Deep cosmos and starlight violet. Black Market only." },
-    { id: "phoenix", name: "Phoenix (pet)", price: 600, desc: "Helps you find relics: +4% relic find a level, and can ascend to level 25." },
-    { id: "sphinx", name: "Astral Sphinx (pet)", price: 850, desc: "Chance to mint +1 Black Market token on right answers at a 15+ streak." }
+    { id: "phoenix", name: "Relic Rex (pet)", price: 600, desc: "Unearths relics: +4% relic find a level, and can ascend to level 25." },
+    { id: "sphinx", name: "Shadow Tiger (pet)", price: 850, desc: "Chance to mint +1 Black Market token on right answers at a 15+ streak." }
   ];
   const BM_TITLES = { "t-contract": "The Closer", "t-iron": "Ironclad", "t-night": "Shadow Legend", "t-ghost": "Ghost Protocol", "t-apex": "Apex Scholar" };
   function buyBM(id) {
@@ -3437,7 +3438,7 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
         const L2 = petLevel(pet.id), maxed = L2.lvl >= PET_ASC, asc = L2.lvl >= PET_MAX, tp = treatPrice(L2.lvl);
         const lockLabel = pet.excl && pet.excl.startsWith("bm:") ? "Black Market" : pet.excl ? "Prestige" : money(pet.price);
         body.append(shopCard((owned ? "owned" : "") + (on || on2 ? " equipped" : ""), [
-          el("div", { class: "item-top" }, [el("div", { class: "pet-face", "aria-hidden": "true", text: pet.face }), el("span", { class: "count", text: owned ? (maxed ? `Level ${PET_ASC} (max)` : asc ? `Ascended \u00b7 Level ${L2.lvl}` : `Level ${L2.lvl}`) : lockLabel })]),
+          el("div", { class: "item-top" }, [el("div", { class: "pet-face" + (pet.id === "griffin" ? " gilded" : ""), "aria-hidden": "true", text: pet.face }), el("span", { class: "count", text: owned ? (maxed ? `Level ${PET_ASC} (max)` : asc ? `Ascended \u00b7 Level ${L2.lvl}` : `Level ${L2.lvl}`) : lockLabel })]),
           el("h3", { text: pet.name }),
           el("p", { class: "muted", text: pet.desc }),
           el("p", { class: "effect mono", text: owned ? (maxed ? `Maxed: ${pet.fmt(petVal(pet, PET_ASC))}` : `${pet.fmt(petVal(pet, L2.lvl))} \u2192 ${pet.fmt(petVal(pet, L2.lvl + 1))}`) : `Level 1: ${pet.fmt(petVal(pet, 1))} \u00b7 Level ${PET_ASC}: ${pet.fmt(petVal(pet, PET_ASC))}` }),
