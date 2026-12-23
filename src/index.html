@@ -965,29 +965,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
         </div>
 
         <div id="sync-gdrive" class="sync-box hidden">
-          <p class="muted" style="font-size:14px">Stores one sync file plus your pictures and audio in your own Google Drive's hidden app data folder (<code>drive.appdata</code>). Rapid Recall can't see any other files in your Drive.</p>
-          <div class="field">
-            <label for="sync-gdrive-cid">Google OAuth Client ID</label>
-            <input id="sync-gdrive-cid" type="text" autocomplete="off" spellcheck="false" placeholder="1234567890-abc.apps.googleusercontent.com">
-            <span class="hint">Stored only on this device. Leave blank only if this build already has a built-in Client ID.</span>
-          </div>
-          <div class="field">
-            <label for="sync-gdrive-redirect">Authorized redirect URI</label>
-            <div class="sync-copy-row">
-              <input id="sync-gdrive-redirect" type="text" readonly>
-              <button id="sync-gdrive-copy" class="btn small" type="button">Copy</button>
-            </div>
-            <span class="hint" id="sync-gdrive-redirect-hint">Add this exact URL under Authorized redirect URIs in your Google Cloud OAuth client.</span>
-          </div>
-          <details class="howto sync-steps">
-            <summary>One-time Google Client ID setup (free, ~2 min)</summary>
-            <ol>
-              <li>Open Google Cloud Console, create or pick a project, and enable the <strong>Google Drive API</strong>.</li>
-              <li>Open <strong>Google Auth Platform</strong> (or OAuth consent screen), pick <strong>External</strong>, fill in app name/email, and add your Google account under <strong>Test users</strong> (or publish the app).</li>
-              <li>Under <strong>Clients</strong>, create an OAuth client ID of type <strong>Web application</strong>.</li>
-              <li>Add the <strong>Authorized redirect URI</strong> shown above (and for Android, add <code>https://doonoo.github.io/rapid-recall/oauth.html</code> too), then paste the Client ID here.</li>
-            </ol>
-          </details>
+          <p class="muted" style="font-size:14px">Stores one sync file plus your pictures and audio in your own Google Drive's hidden app data folder (<code>drive.appdata</code>). Rapid Recall can't see any other files in your Drive. <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a></p>
           <div class="sync-row">
             <span id="sync-gdrive-acct" class="muted">Not connected.</span>
             <div class="form-actions">
@@ -995,6 +973,28 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
               <button id="sync-gdrive-disconnect" class="btn small hidden" type="button">Disconnect</button>
             </div>
           </div>
+          <details class="howto sync-steps">
+            <summary>Advanced: use your own Google OAuth Client ID</summary>
+            <div class="field" style="margin-top:8px">
+              <label for="sync-gdrive-cid">Google OAuth Client ID</label>
+              <input id="sync-gdrive-cid" type="text" autocomplete="off" spellcheck="false" placeholder="1234567890-abc.apps.googleusercontent.com">
+              <span class="hint">Optional. Leave blank to use Rapid Recall's built-in Client ID, or paste your own (stored only on this device).</span>
+            </div>
+            <div class="field" style="margin-top:8px">
+              <label for="sync-gdrive-redirect">Authorized redirect URI</label>
+              <div class="sync-copy-row">
+                <input id="sync-gdrive-redirect" type="text" readonly>
+                <button id="sync-gdrive-copy" class="btn small" type="button">Copy</button>
+              </div>
+              <span class="hint" id="sync-gdrive-redirect-hint">Add this exact URL under Authorized redirect URIs in your Google Cloud OAuth client.</span>
+            </div>
+            <ol>
+              <li>Open Google Cloud Console, create or pick a project, and enable the <strong>Google Drive API</strong>.</li>
+              <li>Open <strong>Google Auth Platform</strong> (or OAuth consent screen), pick <strong>External</strong>, fill in app name/email, and add your Google account under <strong>Test users</strong> (or publish the app).</li>
+              <li>Under <strong>Clients</strong>, create an OAuth client ID of type <strong>Web application</strong>.</li>
+              <li>Add the <strong>Authorized redirect URI</strong> shown above (and for Android, add <code>https://doonoo.github.io/rapid-recall/oauth.html</code> too), then paste the Client ID here.</li>
+            </ol>
+          </details>
         </div>
 
         <div id="sync-folder" class="sync-box hidden">
@@ -8007,7 +8007,7 @@ html:root[data-skin="sunset"] { --bg: #1d1020; --surface: #2a1730; --ink: #ffe9e
   const GDRIVE_TOKEN_KEY = "rapidrecall.gdriveToken.v1";
   const GDRIVE_PENDING_KEY = "rapidrecall.oauthPending";
   const GDRIVE_RESULT_KEY = "rapidrecall.oauthResult";
-  const GDRIVE_DEFAULT_CLIENT_ID = "";
+  const GDRIVE_DEFAULT_CLIENT_ID = "620706337483-j7umtklq57itqat7tk547nir6oogij2i.apps.googleusercontent.com";
   const GDRIVE_NATIVE_REDIRECT = "https://doonoo.github.io/rapid-recall/oauth.html";
   const GDRIVE_SCOPE = "https://www.googleapis.com/auth/drive.appdata";
   const SYNC_FILENAME = "rapid-recall-sync.json";

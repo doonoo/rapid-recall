@@ -1045,6 +1045,10 @@
       syncCfg.kind = "manual"; renderSyncPanel();
       assert(!$("#sync-folder").classList.contains("hidden"), "folder/file box should be visible");
 
+      // Built-in Google OAuth Client ID is used when custom input is empty.
+      syncCfg.gdriveClientId = "";
+      assert(gdriveClientId() === "620706337483-j7umtklq57itqat7tk547nir6oogij2i.apps.googleusercontent.com", "unexpected default gdriveClientId: " + gdriveClientId());
+
       // file:// test environment returns empty redirect URI; non-empty on https.
       const redir = gdriveRedirectUri();
       assert(redir === "" || /^https?:\/\/.*\/oauth\.html$/.test(redir), "unexpected redirect URI: " + redir);

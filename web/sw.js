@@ -21,7 +21,7 @@ self.addEventListener("fetch", e => {
   if (req.method !== "GET" || !req.url.startsWith(ROOT)) return;
   // Both entry points open the same app. Keep a single offline copy, including for bookmarked queries.
   const path = req.url.split(/[?#]/, 1)[0];
-  if (path.endsWith("/oauth.html")) return;
+  if (path.endsWith("/oauth.html") || path.endsWith("/privacy.html")) return;
   const key = path === ROOT ? INDEX : path;
   const known = FILES.includes(key);
   if (!known && req.mode !== "navigate") return;
