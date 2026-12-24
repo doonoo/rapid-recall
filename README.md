@@ -70,7 +70,7 @@ The practice modes earn rewards and leave review dates and daily new-card limits
 - Typed answers forgive small typos and show you the right spelling. If the app still marks a good answer wrong, **I was right** takes the miss back
 - **Custom quiz**: choose how many cards and which ones (due, new, weakest, missed in the last week, flagged and more) from a deck, a subdeck or a whole parent. **Drill all** runs every card
 - **First look** shows a new card with its answer, off the clock, and quizzes you on it a few cards later. Turn it off in Settings
-- **Review timing learns from you**: after about 400 spaced reviews, the scheduler fits itself to how fast you forget. It only switches if it predicts your answers better than the standard timing. Anki decks imported with their review history count too
+- **Review timing learns from you**: after about 400 spaced reviews, the scheduler fits itself to how fast you forget. It only switches if it predicts your answers better than the standard timing. Anki decks imported with their review history count too. The scheduler is [FSRS-7](https://github.com/open-spaced-repetition/fsrs-rs)
 - **Daily reminder** (Android app): one notification at a time you pick, only when cards are due or your streak is about to end
 - **Quiet mode** skips cards you have to hear and stops card audio from playing by itself, for studying at work or in class. Skipped cards stay due
 - Cards made from the same note don't come up back to back: once you answer one, the others wait until tomorrow

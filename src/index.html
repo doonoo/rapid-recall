@@ -1600,18 +1600,55 @@ body.drilling .nav { display: none; }
     { label: "Mastered", test: c => c.seen && c.box >= MASTERED_BOX, color: "var(--good)" }
   ];
 
-  // ---------- Scheduler: FSRS-style memory model (FSRS-4.5 default weights) ----------
-  // Each card tracks stability (days until recall drops to 90%) and difficulty (1-10).
+  // ---------- Scheduler: FSRS-7 ----------
+  // Each card has a slow and a fast stability plus a difficulty (1-10); together they give the chance you'd remember it after any wait.
   // Grades: 1 Again, 2 Hard, 3 Good, 4 Easy. The next review lands when recall is predicted
   // to fall to your target retention (90% by default).
-  // These are the standard weights. Once there's enough history they can be fitted to your own answers (see "Review timing").
-  const W0 = [0.4872, 1.4003, 3.7145, 13.8206, 5.1618, 1.2298, 0.8975, 0.031, 1.6474, 0.1367, 1.0461, 2.1072, 0.0793, 0.3246, 1.587, 0.2272, 2.8755];
-  const DECAY = -0.5, FACTOR = 19 / 81, LEECH = 6;
-  const clampD = d => Math.min(10, Math.max(1, d));
-  const tuned = () => typeof P !== "undefined" && P && P.tune !== false && P.fsrs && Array.isArray(P.fsrs.w) && P.fsrs.w.length === W0.length ? P.fsrs.w : null;
-  const initD = (g, W) => clampD(W[4] - (g - 3) * W[5]);
-  const retrievability = (t, st) => Math.pow(1 + FACTOR * t / st, DECAY);
-  const intervalDays = (st, r) => Math.max(1, Math.min(3650, Math.round(st / FACTOR * (Math.pow(r, 1 / DECAY) - 1))));
+  // The formulas and standard weights are ported from src/model_v7.rs in https://github.com/open-spaced-repetition/fsrs-rs, under this license:
+  //   BSD 3-Clause License. Copyright (c) 2023, Open Spaced Repetition
+  //   Redistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:
+  //   1. Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer.
+  //   2. Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the
+  //      documentation and/or other materials provided with the distribution.
+  //   3. Neither the name of the copyright holder nor the names of its contributors may be used to endorse or promote products derived from this
+  //      software without specific prior written permission.
+  //   THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+  //   THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+  //   CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+  //   PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF
+  //   LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+  //   SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+  // Once there's enough history the weights can be fitted to your own answers (see "Review timing").
+  const W0 = [0.1104, 2.2395, 3.9221, 11.7841, 6.1686, 0.6457, 3.6807, 1.9795, 0, 1.3826, 0.7024, 0.5999, 0.8146, 0.6398, 1, 1.3207, 0.6707, 3.8668, 0.4416, 0.0934, 1.8631, 0.6162, 1.0869, 0.1567, 0.0801, 0.2421, 0.9464, 0.1433, 0.7145, 0, 0.5667, 0.3734, 0.5333, 0.3048];
+  const LEECH = 6, S_MIN = 0.0001, S_MAX = 36500, FAST = 0.8;
+  const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x)), clampD = d => clamp(d, 1, 10), clampS = s => clamp(s, S_MIN, S_MAX);
+  // Personal weights live in P.fsrs7. P.fsrs holds the 17 weights of versions up to 1.0.31 and is left alone, so a device still on one keeps its own.
+  const tuned = () => typeof P !== "undefined" && P && P.tune !== false && P.fsrs7 && Array.isArray(P.fsrs7.w) && P.fsrs7.w.length === W0.length && P.fsrs7.w.every(Number.isFinite) ? P.fsrs7.w : null;
+  const initD = (g, W) => W[4] - Math.exp(W[5] * (g - 1)) + 1;
+  function fastRecall(t, f, W) {
+    const decay = -clamp(W[23] * Math.pow(f, W[33] - 0.3), 0.01, 0.95);
+    return Math.pow(1 + (Math.exp(Math.min(Math.log(W[25]) / decay, 60)) - 1) * t / f, decay);
+  }
+  // Chance of remembering a card t days after its last answer. m = { s: slow stability, f: fast stability, d: difficulty }.
+  function recallAt(m, t, W) {
+    const decay = -clamp(W[24], 0.01, 0.95), slow = Math.pow(1 + (Math.pow(W[26], 1 / decay) - 1) * Math.exp((m.d - 5) * (W[32] - 0.3)) * t / m.s, decay);
+    const a = W[27] * Math.pow(m.f, -W[29]), b = W[28] * Math.pow(m.s, W[30]) * Math.exp((m.d - 5) * (W[31] - 0.5));
+    return (a * fastRecall(t, m.f, W) + b * slow) / (a + b) * (1 - 2e-5) + 1e-5;
+  }
+  // Halves [lo, hi] on a log scale until it finds where rising() turns false.
+  function solveLog(lo, hi, rising) {
+    let a = Math.log(lo), b = Math.log(hi);
+    for (let i = 0; i < 40; i++) { const c = (a + b) / 2; if (rising(Math.exp(c))) a = c; else b = c; }
+    return Math.exp((a + b) / 2);
+  }
+  // Days until the chance of remembering falls to r.
+  const daysUntil = (m, r, W) => solveLog(1 / 86400, S_MAX, t => recallAt(m, t, W) > r);
+  const intervalDays = (m, r, W) => clamp(Math.round(daysUntil(m, r, W)), 1, 3650);
+  // A memory that reaches 90% after `days`, with this difficulty and fast-to-slow ratio. This is how progress from another scheduler or other weights carries over.
+  function seedMemory(days, d, ratio, W) {
+    const t = clampS(days), at = s => ({ s, f: clampS(s * ratio), d: clampD(d) });
+    return at(solveLog(S_MIN, S_MAX, s => recallAt(at(s), t, W) < 0.9));
+  }
   function fuzzDays(days) {
     if (days < 3) return days;
     const spread = Math.max(1, Math.round(days * 0.05));
@@ -1620,11 +1657,13 @@ body.drilling .nav { display: none; }
   }
   const boxFromStab = st => st >= 21 ? 5 : st >= 7 ? 4 : st >= 3 ? 3 : st >= 1 ? 2 : 1;
   // Cards studied under the old box system get a starting memory from their box.
+  // card.stab is always "days until recall drops to 90%", whichever scheduler wrote it, so older versions of the app can carry on from it.
   function memoryOf(c) {
-    const w = tuned();
-    // With personal weights, a card's memory is worked out again from its own history, so old answers count under them too.
-    if (w && logCurrent(c)) { const m = replayLog(c, w); return { s: m.s, d: m.d }; }
-    return savedMemory(c);
+    const w = tuned() || W0;
+    // Normally a card's memory is worked out from its own answers. Without a complete record it starts from what was saved.
+    if (logCurrent(c)) return replayLog(c, w);
+    const m = savedMemory(c);
+    return m && seedMemory(m.s, m.d, FAST, w);
   }
   function savedMemory(c) {
     if (c.stab) return { s: c.stab, d: c.diff || 5 };
@@ -1633,18 +1672,26 @@ body.drilling .nav { display: none; }
   }
   // One answer: the memory before it (null for a new card), the grade and the days since the last one give the memory after.
   function stepMemory(m, g, t, W) {
-    if (!m) return { s: Math.max(0.1, W[g - 1]), d: initD(g, W) };
-    const r = retrievability(t, m.s), d = clampD(W[7] * initD(3, W) + (1 - W[7]) * (m.d - W[6] * (g - 3)));
-    const s = g === 1 ? Math.min(m.s, W[11] * Math.pow(d, -W[12]) * (Math.pow(m.s + 1, W[13]) - 1) * Math.exp(W[14] * (1 - r)))
-      : m.s * (1 + Math.exp(W[8]) * (11 - d) * Math.pow(m.s, -W[9]) * (Math.exp(W[10] * (1 - r)) - 1) * (g === 2 ? W[15] : 1) * (g === 4 ? W[16] : 1));
-    return { s: Math.max(0.1, s), d };
+    if (!m) { const s = clampS(W[g - 1]); return { s, f: clampS(FAST * s), d: clampD(initD(g, W)) }; }
+    const r = recallAt(m, t, W);
+    // The slow and fast stabilities follow the same rule with their own eight weights, starting at k.
+    const next = (s, r, k) => {
+      const miss = Math.min(s, W[k + 3] * (Math.pow(s + 1, W[k + 4]) - 1) * Math.exp((1 - r) * W[k + 5]));
+      if (g === 1) return clampS(miss);
+      return clampS(Math.max(miss, s * (1 + Math.exp(W[k] - 1.5) * (11 - m.d) * Math.pow(s, -W[k + 1]) * (Math.exp((1 - r) * W[k + 2]) - 1) * (g === 2 ? W[k + 6] : 1) * (g === 4 ? W[k + 7] : 1))));
+    };
+    const s = next(m.s, r, 7), f = next(m.f, fastRecall(t, m.f, W), 15);
+    const change = -W[6] * (g - 3) * (g === 1 ? r + 0.1 : 1);
+    return { s, f: g === 1 ? clampS(Math.min(f, FAST * s)) : f, d: clampD(0.01 * initD(4, W) + 0.99 * (m.d + (10 - m.d) * change / 9)) };
   }
   // Each card keeps its graded answers in card.log, one number each: minutes since 1970 times 10, plus the grade.
-  // card.log0 = [stability, difficulty, time] is what was already known when the log starts partway through a card's life.
+  // card.log0 = [days to 90%, difficulty, time, fast-to-slow ratio] is what was already known when the log starts partway through a card's life.
+  // The ratio is missing when an older version, or a card without a log, supplied it.
   const LOG_MAX = 40, logMin = n => Math.floor(n / 10), toMin = ms => Math.round(ms / MIN);
   const logCurrent = c => !!(c.log && c.log.length && logMin(c.log[c.log.length - 1]) === toMin(c.last || 0));
+  const logStart = (l, w) => l ? seedMemory(l[0], l[1], l[3] || FAST, w) : null;
   function replayLog(c, w) {
-    let m = c.log0 ? { s: c.log0[0], d: c.log0[1] } : null, at = c.log0 ? toMin(c.log0[2]) : 0;
+    let m = logStart(c.log0, w), at = c.log0 ? toMin(c.log0[2]) : 0;
     for (const n of c.log) { const t = logMin(n); m = stepMemory(m, n % 10, Math.max(0, t - at) * MIN / DAY, w); at = t; }
     return m;
   }
@@ -1652,34 +1699,38 @@ body.drilling .nav { display: none; }
     // A log that doesn't end at the card's last answer has a gap (an older version of the app graded it), so start a fresh one.
     if (!logCurrent(c)) {
       const m = savedMemory(c);
-      c.log = []; if (m) c.log0 = [+m.s.toFixed(3), +m.d.toFixed(3), c.last || now - 2 * MIN]; else delete c.log0;
+      c.log = []; if (m) c.log0 = [+m.s.toPrecision(5), +m.d.toFixed(3), c.last || now - 2 * MIN]; else delete c.log0;
     }
     c.log.push(toMin(now) * 10 + g);
     while (c.log.length > LOG_MAX) {
-      const m = replayLog({ log0: c.log0, log: [c.log[0]] }, tuned() || W0);
-      c.log0 = [+m.s.toFixed(3), +m.d.toFixed(3), logMin(c.log[0]) * MIN]; c.log.shift();
+      const w = tuned() || W0, m = replayLog({ log0: c.log0, log: [c.log[0]] }, w);
+      c.log0 = [+daysUntil(m, 0.9, w).toPrecision(5), +m.d.toFixed(3), logMin(c.log[0]) * MIN, +(m.f / m.s).toPrecision(5)]; c.log.shift();
     }
   }
   function schedule(c, g, now = Date.now(), fuzz = false) {
-    const retention = (typeof P !== "undefined" && P.retention) || 0.9;
-    const { s: st, d } = stepMemory(memoryOf(c), g, Math.max(0, (now - (c.last || now)) / DAY), tuned() || W0);
-    const days = intervalDays(st, retention);
-    return { s: st, d, due: g === 1 ? now + 10 * MIN : now + (fuzz && days >= 3 ? fuzzDays(days) : days) * DAY };
+    const retention = (typeof P !== "undefined" && P.retention) || 0.9, w = tuned() || W0;
+    // Whole minutes, like the log, so replaying it gives the same memory.
+    const m = stepMemory(memoryOf(c), g, Math.max(0, toMin(now) - toMin(c.last || now)) * MIN / DAY, w);
+    const days = intervalDays(m, retention, w);
+    return { s: Math.max(0.1, daysUntil(m, 0.9, w)), d: m.d, due: g === 1 ? now + 10 * MIN : now + (fuzz && days >= 3 ? fuzzDays(days) : days) * DAY };
   }
-  function applyGrade(c, g, now = Date.now()) {
+  // retry: right again after a miss in the same session. It shapes the memory, but isn't counted as another review.
+  function applyGrade(c, g, now = Date.now(), retry = false) {
     const learned = !!memoryOf(c), n = schedule(c, g, now, true);
     if (g === 1 && learned) c.lapses = (c.lapses || 0) + 1;
     logReview(c, g, now);
-    c.stab = n.s; c.diff = n.d; c.due = n.due; c.last = now; c.reps = (c.reps || 0) + 1;
+    c.stab = n.s; c.diff = n.d; c.due = n.due; c.last = now; if (!retry) c.reps = (c.reps || 0) + 1;
     c.box = g === 1 ? 0 : boxFromStab(n.s);
   }
   // ---------- Review timing that learns from you ----------
-  // Fits the scheduler's 17 weights to your own answers. For every past review the model says how likely you were to remember;
+  // Fits the scheduler's 34 weights to your own answers. For every past review the model says how likely you were to remember;
   // the fit moves the weights so those predictions match what happened, and stays near the standard ones when there's little to go on.
   // New weights are only used if they also predict better on cards that were kept out of the fit.
-  const TUNE_MIN = 400, TUNE_CAP = 8000;
-  const W_LO = [0.05, 0.05, 0.1, 0.2, 1, 0.1, 0.1, 0, 0, 0, 0.01, 0.1, 0.01, 0.01, 0.01, 0.01, 1];
-  const W_HI = [100, 100, 100, 100, 10, 5, 5, 0.75, 4.5, 0.8, 3.5, 5, 0.25, 0.9, 4, 1, 6];
+  const TUNE_MIN = 400, TUNE_CAP = 8000, TUNE_BATCH = 600;
+  // The official limits for each weight, and how far each usually strays from the standard one between people (the first four: 40%).
+  const W_LO = [0.0001, 0.0001, 0.0001, 0.0001, 1, 0.001, 0.1, 0, 0, 0.3, 0.01, 0.1, 0, 0, 1, 0, 0, 0.5, 0.001, 0.001, 0, 0, 1, 0.01, 0.01, 0.2, 0.5, 0.01, 0.1, 0, 0.1, 0, 0, 0];
+  const W_HI = [50, 100, 100, 100, 10, 4, 4, 4, 1.2, 3, 1.5, 1, 3.5, 1, 7, 4, 2, 6, 1.5, 1, 5, 1, 7, 0.25, 0.95, 0.85, 0.99, 1, 1, 0.9, 1.1, 1, 0.6, 0.6];
+  const W_SPREAD = [0.0642, 0.9158, 1.5888, 4.7336, 0.523, 0.2528, 0.4329, 0.2966, 0.2139, 0.2889, 0.1862, 0.175, 0.3812, 0.3013, 0.9104, 0.3234, 0.2448, 0.3273, 0.1842, 0.1735, 0.4608, 0.311, 0.864, 0.0418, 0.2596, 0.0798, 0.0682, 0.1282, 0.1397, 0.1407, 0.1489, 0.2, 0.15, 0.15];
   const TUNE_GAP = 0.8; // days: answers closer together than this say little about long-term memory
   function tuneItems() {
     const items = [];
@@ -1690,46 +1741,50 @@ body.drilling .nav { display: none; }
         if (!c.log || !c.log.length) continue;
         let at = c.log0 ? toMin(c.log0[2]) : null, k = 0;
         const steps = c.log.map(x => { const t = logMin(x), gap = at == null ? 0 : Math.max(0, t - at) * MIN / DAY; if (at != null && gap >= TUNE_GAP) k++; at = t; return [gap, x % 10]; });
-        if (k) { items.push({ m0: c.log0 ? { s: c.log0[0], d: c.log0[1] } : null, steps, k }); n += k; }
+        if (k) { items.push({ log0: c.log0 || null, steps, k }); n += k; }
       }
     }
     return { items, n };
   }
-  function tuneLoss(items, w) {
+  // starts: the memory each item begins from, when it's already worked out.
+  function tuneLoss(items, w, starts) {
     let sum = 0;
-    for (const it of items) {
-      let m = it.m0;
+    items.forEach((it, i) => {
+      let m = starts ? starts[i] : logStart(it.log0, w);
       for (const [t, g] of it.steps) {
-        if (m && t >= TUNE_GAP) { const r = Math.min(0.9999, Math.max(0.0001, retrievability(t, m.s))); sum -= Math.log(g > 1 ? r : 1 - r); }
+        if (m && t >= TUNE_GAP) { const r = clamp(recallAt(m, t, w), 0.0001, 0.9999); sum -= Math.log(g > 1 ? r : 1 - r); }
         m = stepMemory(m, g, t, w);
       }
-    }
+    });
     return sum;
   }
-  const fitWeight = w => { const v = w.map((x, i) => Math.min(W_HI[i], Math.max(W_LO[i], x))); for (let i = 1; i < 4; i++) v[i] = Math.max(v[i], v[i - 1]); return v; };
+  const fitWeight = w => { const v = w.map((x, i) => clamp(x, W_LO[i], W_HI[i])); for (let i = 1; i < 4; i++) v[i] = Math.max(v[i], v[i - 1]); v[26] = Math.max(v[26], v[25]); return v; };
   // pause() runs between evaluations: it lets the page breathe, and stops the fit when it returns false.
-  async function fitWeights(items, pause, rounds = 60) {
-    const spread = W0.map(x => 0.4 * x + 0.02), m = W0.map(() => 0), v = W0.map(() => 0);
-    const cost = w => tuneLoss(items, w) + w.reduce((s, x, i) => s + ((x - W0[i]) / spread[i]) ** 2 / 2, 0);
-    let w = W0.slice(), best = w, bestCost = cost(w);
+  async function fitWeights(items, pause, rounds = 80) {
+    const m = W0.map(() => 0), v = W0.map(() => 0), total = items.reduce((n, it) => n + it.k, 0);
+    const stray = w => w.reduce((s, x, i) => s + ((x - W0[i]) / W_SPREAD[i]) ** 2 / 3, 0);
+    let w = W0.slice(), best = w, bestCost = tuneLoss(items, w), at = 0;
     for (let k = 1; k <= rounds; k++) {
-      const grad = [];
+      // Each round looks at the next 600 or so reviews, which keeps phones quick.
+      const batch = []; let n = 0;
+      while (n < TUNE_BATCH && batch.length < items.length) { const it = items[at++ % items.length]; batch.push(it); n += it.k; }
+      const starts = batch.map(it => logStart(it.log0, w)), cost = w => tuneLoss(batch, w, starts) * total / n + stray(w), grad = [];
       for (let i = 0; i < w.length; i++) {
-        const h = spread[i] * 0.01, a = w.slice(), b = w.slice(); a[i] += h; b[i] -= h;
-        grad.push((cost(a) - cost(b)) / 0.02);
+        const h = W_SPREAD[i] * 0.01, a = w.slice(), b = w.slice(); a[i] += h; b[i] = Math.max(W_LO[i], b[i] - h);
+        grad.push((cost(a) - cost(b)) / (a[i] - b[i]) * W_SPREAD[i]);
         if (await pause() === false) return null;
       }
       const lr = 0.12 * (1 - 0.8 * k / rounds);
       w = fitWeight(w.map((x, i) => {
         m[i] = 0.9 * m[i] + 0.1 * grad[i]; v[i] = 0.99 * v[i] + 0.01 * grad[i] ** 2;
-        return x - lr * spread[i] * (m[i] / (1 - 0.9 ** k)) / (Math.sqrt(v[i] / (1 - 0.99 ** k)) + 1e-9);
+        return x - lr * W_SPREAD[i] * (m[i] / (1 - 0.9 ** k)) / (Math.sqrt(v[i] / (1 - 0.99 ** k)) + 1e-9);
       }));
-      const now = cost(w); if (now < bestCost) { bestCost = now; best = w; }
+      if (k % 5 === 0) { const now = tuneLoss(items, w) + stray(w); if (now < bestCost) { bestCost = now; best = w; } if (await pause() === false) return null; }
     }
     return best.map(x => +x.toFixed(4));
   }
   async function tuneFrom(all, current, pause) {
-    // Big collections use a random sample, which is plenty for 17 numbers and keeps phones quick.
+    // Big collections use a random sample, which is plenty for 34 numbers and keeps phones quick.
     let items = shuffle(all), n = 0; const cut = items.findIndex(it => (n += it.k) > TUNE_CAP); if (cut > 0) items = items.slice(0, cut);
     const held = items.filter((_, i) => i % 5 === 0), rest = items.filter((_, i) => i % 5);
     const trial = await fitWeights(rest, pause); if (!trial) return null;
@@ -1741,7 +1796,7 @@ body.drilling .nav { display: none; }
   let tuning = false;
   async function tuneTiming(manual = false) {
     if (tuning || isDrilling() || P.tune === false) return "";
-    const { items, n } = tuneItems(), was = P.fsrs || {};
+    const { items, n } = tuneItems(), was = P.fsrs7 || {};
     if (n < TUNE_MIN) return "few";
     if (!manual && was.tried && n < was.tried * 1.5 && Date.now() - (was.triedAt || 0) < 30 * DAY) return "";
     tuning = true; if (manual) renderTiming();
@@ -1751,7 +1806,7 @@ body.drilling .nav { display: none; }
       const out = await tuneFrom(items, tuned(), pause);
       if (!out) return "stopped";
       const same = out.w && was.w && sameVal(out.w, was.w);
-      P.fsrs = { w: out.w, gain: +out.gain.toFixed(4), tried: n, triedAt: Date.now(), at: same ? was.at : Date.now(), n: same ? was.n : n };
+      P.fsrs7 = { w: out.w, gain: +out.gain.toFixed(4), tried: n, triedAt: Date.now(), at: same ? was.at : Date.now(), n: same ? was.n : n };
       saveProfile();
       return out.w ? "tuned" : "standard";
     } finally { tuning = false; renderTiming(); }
@@ -1759,10 +1814,10 @@ body.drilling .nav { display: none; }
   const tuneSoon = () => setTimeout(() => { tuneTiming().catch(e => console.error(e)); }, 4000);
   function renderTiming() {
     const box = $("#rt-status"); if (!box || $("#view-settings").classList.contains("hidden")) return;
-    const on = P.tune !== false, f = P.fsrs || {}, w = tuned(), { n } = tuneItems();
+    const on = P.tune !== false, f = P.fsrs7 || {}, w = tuned(), { n } = tuneItems();
     $("#seg-tune").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String((b.dataset.v === "1") === on)));
     const go = $("#rt-go"); go.classList.toggle("hidden", !on || n < TUNE_MIN); go.disabled = tuning; go.textContent = tuning ? "Working it out…" : "Update now";
-    const first = W => intervalDays(W[2], P.retention || 0.9);
+    const first = W => intervalDays(stepMemory(null, 3, 0, W), P.retention || 0.9, W);
     box.textContent = !on ? "Off. Every card uses the standard timing."
       : n < TUNE_MIN ? `Still learning: ${n.toLocaleString()} of ${TUNE_MIN} spaced reviews so far. Until then you get the standard timing. Importing an Anki deck again with its review history counts too.`
       : w ? `Fitted to ${(f.n || n).toLocaleString()} of your reviews on ${new Date(f.at || Date.now()).toLocaleDateString()}. On cards it hadn't seen, it predicted what you'd remember ${Math.max(0.1, (f.gain || 0) * 100).toFixed(1)}% better than the standard timing. A new card you get right now waits ${plural(first(w), "day")} (standard: ${first(W0)}).`
@@ -8045,7 +8100,7 @@ body.drilling .nav { display: none; }
 
 
   // ---------- Reset: start any part over, or everything ----------
-  const SETTING_KEYS = ["sound", "sfx", "music", "autoNext", "handsFree", "handsFreeSec", "musicVol", "sfxVol", "quiet", "goal", "retention", "firstLook", "tune", "fsrs"];
+  const SETTING_KEYS = ["sound", "sfx", "music", "autoNext", "handsFree", "handsFreeSec", "musicVol", "sfxVol", "quiet", "goal", "retention", "firstLook", "tune", "fsrs", "fsrs7"];
   const HISTORY_KEYS = ["days", "streakDays", "lastGoalDay", "today"];
   const MIGRATED = ["ksMig", "musicV2", "petAscV1", "titlesV2", "econV2"];
   const PROGRESS_FIELDS = ["stab", "diff", "last", "reps", "lapses", "lastFail", "buriedUntil", "leech", "focusLeft", "log", "log0", "mix"];
@@ -8145,6 +8200,7 @@ body.drilling .nav { display: none; }
     }
     if (what.has("settings")) {
       for (const k of SETTING_KEYS) { if (k in d0) P[k] = d0[k]; else delete P[k]; }
+      P.fsrs7 = {}; // empty rather than missing, so sync can tell a reset from an older version dropping it
       done.push(name("settings"));
     }
     if (what.has("device")) {
@@ -8748,6 +8804,8 @@ body.drilling .nav { display: none; }
     for (const k of [...SETTING_KEYS, "skin", "track", "title", "pet", "pet2", "fx", "soundPack", "loadout", "challenges"]) {
       out[k] = pickNewer(l[k], r[k], b ? b[k] : undefined);
     }
+    // Versions up to 1.0.31 don't know this setting and drop it when they sync.
+    if (!out.fsrs7 && (l.fsrs7 || r.fsrs7)) out.fsrs7 = cloneJson(l.fsrs7 || r.fsrs7);
     if ((out.prestige || 0) >= 5 && !out.pets.includes("griffin")) out.pets.push("griffin");
     const _savedP = P; P = out;
     try {
@@ -11080,8 +11138,7 @@ body.drilling .nav { display: none; }
       card.right = (card.right || 0) + 1;
       S.right++; S.streak++; S.best = Math.max(S.best, S.streak);
       // Got it after missing it earlier this session: back onto its schedule without counting twice.
-      if (wasMissed) { const st = card.stab || 1; card.due = now + fuzzDays(intervalDays(st, P.retention || 0.9)) * DAY; card.box = boxFromStab(st); }
-      else applyGrade(card, g, now);
+      applyGrade(card, g, now, wasMissed);
       S.done.add(card.id);
     } else {
       card.wrong = (card.wrong || 0) + 1;
@@ -11138,13 +11195,7 @@ body.drilling .nav { display: none; }
         else delete card[k];
       }
       card.right = (card.right || 0) + 1;
-      if (u.wasMissed) {
-        const st = card.stab || 1;
-        card.due = u.answeredAt + fuzzDays(intervalDays(st, P.retention || 0.9)) * DAY;
-        card.box = boxFromStab(st);
-      } else {
-        applyGrade(card, nextGuess ? 2 : u.origGrade, u.answeredAt);
-      }
+      applyGrade(card, nextGuess ? 2 : u.origGrade, u.answeredAt, u.wasMissed);
       card.seen = true;
     }
     if (!u.correct || nextGuess) card.focusLeft = 2;
@@ -11325,7 +11376,7 @@ body.drilling .nav { display: none; }
     for (const [g, label] of [[1, "Again"], [2, "Hard"], [3, "Good"], [4, "Easy"]]) {
       const when = S.practice ? (g === 1 ? (S.survival ? "Lose a life" : S.blitz ? "-3.0s" : "Weak Spots") : "No date change")
         : S.cram ? (g === 1 ? "Retry this round" : "Next round")
-        : relearn ? (g === 1 ? "10m" : fmtGap(Date.now() + intervalDays(card.stab || 1, P.retention || 0.9) * DAY)) : fmtGap(schedule(card, g).due);
+        : relearn && g === 1 ? "10m" : fmtGap(schedule(card, g).due);
       box.append(el("button", { class: "btn grade g" + g, type: "button", onclick: () => gradeFlip(g) }, [el("b", { text: `${g} · ${label}` }), el("small", { text: when })]));
     }
     box.classList.remove("hidden");
