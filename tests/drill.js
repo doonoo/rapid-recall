@@ -160,19 +160,89 @@
     assert(m.cards[0].mix[0].t === "no", "wrong choice not saved");
     S = null; startQuickPlay([m], "mix", 10); assert(S.queue.length === 1, "multiple-choice card cannot be drilled");
   });
+  check("FSRS-7 gives the official numbers", () => {
+    // Computed with src/model_v7.rs from open-spaced-repetition/fsrs-rs: days, grade, slow and fast stability, difficulty, then the wait for 85%, 90% and 95% recall.
+    const runs = [
+      [[0, 3, 3.9221, 3.13768, 3.53072, 15.01743, 4.77772, 0.29227], [4, 3, 10.4896, 170.62964, 3.49772, 64.86929, 24.81076, 6.00672], [12, 3, 23.47343, 524.8333, 3.46504, 172.1732, 68.16232, 19.12638], [40, 3, 55.06551, 1048.5088, 3.43269, 449.32077, 180.864, 54.21885]],
+      [[0, 1, 0.1104, 0.08832, 6.1686, 0.00012021, 0.000038276, 0.0000115741], [0.007, 3, 0.536657, 19.974545, 6.109214, 0.220389, 0.04973, 0.0079777], [1, 3, 2.051899, 125.13821, 6.050422, 3.380516, 1.121676, 0.184709], [3, 1, 0.752584, 0.602068, 9.050121, 0.0080885, 0.00105417, 0.00017085]],
+      [[0, 4, 11.7841, 9.42728, 1, 140.35625, 53.86939, 13.1531], [12, 4, 24.80765, 359.5513, 1, 344.0467, 137.3345, 39.84845], [60, 1, 4.460692, 1.142667, 8.544217, 2.549938, 0.454991, 0.0042156], [0.01, 2, 5.418661, 8.68282, 9.050488, 3.619153, 0.930202, 0.037006]]
+    ];
+    const near = (x, y) => Math.abs(x / y - 1) < 0.002;
+    for (const run of runs) {
+      let m = null;
+      for (const [t, g, s, f, d, ...waits] of run) {
+        m = stepMemory(m, g, t, W0);
+        assert(near(m.s, s) && near(m.f, f) && near(m.d, d), `after ${t} days, grade ${g}: ${JSON.stringify(m)}, expected ${[s, f, d]}`);
+        [0.85, 0.9, 0.95].forEach((r, i) => assert(near(daysUntil(m, r, W0), waits[i]), `wait for ${r}: ${daysUntil(m, r, W0)}, expected ${waits[i]}`));
+      }
+    }
+    const m = seedMemory(10, 5, 0.8, W0), n = seedMemory(60, 3, 0.3, W0);
+    assert(near(m.s, 8.507307) && near(m.f, 6.805846) && near(n.s, 20.547968) && near(n.f, 6.164391), "carried-over memory is off: " + JSON.stringify([m, n]));
+  });
+  check("Existing progress carries over to FSRS-7", () => {
+    const now = Date.now(), r = c => recallAt(memoryOf(c), (now - c.last) / DAY, tuned() || W0);
+    // No log, an old box-system card, and a log that starts partway: all keep the day they'd reach 90%.
+    assert(Math.abs(r({ seen: true, stab: 10, diff: 5, last: now - 10 * DAY }) - 0.9) < 0.001, "stability lost without a log");
+    assert(Math.abs(r({ seen: true, box: 4, last: now - 7 * DAY }) - 0.9) < 0.001, "box card lost its memory");
+    const part = { seen: true, stab: 30, diff: 6, last: now - 5 * DAY, log0: [12, 6, now - 20 * DAY], log: [toMin(now - 5 * DAY) * 10 + 3] };
+    const m = memoryOf(part), again = stepMemory(seedMemory(12, 6, 0.8, W0), 3, 15, W0);
+    assert(Math.abs(m.s / again.s - 1) < 0.01, "partial log was not continued from its start");
+    // A complete log is worked out again from the first answer.
+    const t = now - 30 * DAY, full = { seen: true, stab: 9.9, diff: 5, last: t + 4 * DAY, log: [toMin(t) * 10 + 3, toMin(t + 4 * DAY) * 10 + 3] };
+    assert(Math.abs(memoryOf(full).s - 10.4896) < 0.02, "full log was not replayed");
+    // An older app version graded it after the log's end: go by what that version saved.
+    full.last = now - 2 * DAY; full.stab = 25;
+    assert(Math.abs(daysUntil(memoryOf(full), 0.9, W0) - 25) < 0.1, "stale log was used");
+    // Nothing about the card changes until it is answered.
+    const c = { seen: true, stab: 10, diff: 5, last: now - 9 * DAY, due: now + DAY, reps: 4 }, before = JSON.stringify(c);
+    schedule(c, 3); assert(JSON.stringify(c) === before, "a preview changed the card");
+    for (const g of [1, 2, 3, 4]) { const x = { ...c }; applyGrade(x, g, now); assert([x.stab, x.diff, x.due].every(Number.isFinite) && x.stab >= 0.1, "bad numbers for grade " + g); }
+  });
+  check("Old personal weights are left for older versions", () => {
+    const old = { w: Array(17).fill(1), gain: 0.1, tried: 900, triedAt: Date.now() };
+    P.fsrs = cloneJson(old); assert(tuned() === null, "17 old weights were used");
+    P.fsrs7 = { w: W0.map(x => x * 1.01) }; assert(tuned() === P.fsrs7.w, "new weights are not used");
+    P.tune = false; assert(tuned() === null, "used while turned off"); P.tune = true;
+    P.fsrs7.w[3] = null; assert(tuned() === null, "broken weights were used");
+    // A device on an older version drops settings it doesn't know. The fit must survive that, and a reset must not come back.
+    const mine = { ...defaultProfile(), fsrs: old, fsrs7: { w: W0.slice(), n: 500 }, mod: 1 }, theirs = { ...defaultProfile(), fsrs: old, mod: 2 };
+    assert(mergeProfile(mine, theirs, mine).fsrs7.n === 500 && mergeProfile(theirs, mine, theirs).fsrs7.n === 500, "an older device wiped the fit");
+    assert(sameVal(mergeProfile(mine, theirs, mine).fsrs, old), "old weights changed");
+    assert(!mergeProfile({ ...mine, fsrs7: {}, mod: 3 }, mine, mine).fsrs7.w, "a reset fit came back");
+  });
+  check("Personal timing is scored and shown with FSRS-7", () => {
+    const now = Date.now(), d = deck("A", 60);
+    d.cards.forEach((c, i) => { if (i % 2) Object.assign(c, { seen: true, stab: 8, diff: 6, last: now - 95 * DAY }); for (let k = 0; k < 9; k++) applyGrade(c, (i + k) % 5 ? 3 : 1, now - (90 - 10 * k) * DAY); });
+    const { items, n } = tuneItems(), worse = W0.slice(); [2, 7, 15].forEach(i => { worse[i] = 0.001; }); // hardly learns anything
+    assert(n === 480 + 30 && items.filter(x => x.log0).length === 30, "reviews missing from the fit: " + n);
+    assert(tuneLoss(items, W0) > 0 && tuneLoss(items, worse) > tuneLoss(items, W0), "bad weights were not scored worse");
+    P.fsrs7 = { w: W0.map((x, i) => i === 2 ? x * 2 : x), n: 510, gain: 0.05, at: now };
+    $("#view-settings").classList.remove("hidden");
+    try { renderTiming(); assert(/waits \d+ days \(standard: 5\)/.test($("#rt-status").textContent), $("#rt-status").textContent); }
+    finally { $("#view-settings").classList.add("hidden"); }
+  });
   check("Review log follows every schedule change", () => {
-    const d = deck("A", 1), c = d.cards[0], t0 = Date.now() - 30 * DAY;
+    const d = deck("A", 1), c = d.cards[0], t0 = Date.now() - 30 * DAY, s90 = x => Math.max(0.1, daysUntil(replayLog(x, W0), 0.9, W0));
     applyGrade(c, 3, t0); applyGrade(c, 3, t0 + 4 * DAY); applyGrade(c, 1, t0 + 14 * DAY);
     assert(c.log.length === 3 && !c.log0, "log is incomplete");
-    const m = replayLog(c, W0);
-    assert(Math.abs(m.s - c.stab) < 0.01 && Math.abs(m.d - c.diff) < 0.01, `replay gives ${m.s}, card has ${c.stab}`);
+    assert(Math.abs(s90(c) - c.stab) < 0.01 && Math.abs(replayLog(c, W0).d - c.diff) < 0.01, `replay gives ${s90(c)}, card has ${c.stab}`);
     // A card studied before the log existed starts from what was known.
     const e = { seen: true, stab: 10, diff: 5, last: t0, reps: 4 }; applyGrade(e, 3, t0 + 9 * DAY);
-    assert(e.log.length === 1 && e.log0[0] === 10 && Math.abs(replayLog(e, W0).s - e.stab) < 0.05, "old card's memory was lost");
-    for (let i = 0; i < 60; i++) applyGrade(e, 3, t0 + (10 + i) * DAY);
-    assert(e.log.length === LOG_MAX && Math.abs(replayLog(e, W0).s / e.stab - 1) < 0.01, "trimming changed the memory");
+    assert(e.log.length === 1 && e.log0[0] === 10 && Math.abs(s90(e) / e.stab - 1) < 0.01, "old card's memory was lost");
+    for (let i = 0; i < 60; i++) applyGrade(e, i % 9 ? 3 : 1, t0 + (10 + i) * DAY);
+    assert(e.log.length === LOG_MAX && Math.abs(s90(e) / e.stab - 1) < 0.01, "trimming changed the memory");
     // Undo takes the log entry back too.
     const f = deck("F", 1); startDrill(f, "every"); pick(); assert(f.cards[0].log.length === 1, "no log entry"); undoLast(); assert(!f.cards[0].log, "undo left a log entry");
+  });
+  check("Getting it right after a miss counts toward timing", () => {
+    const now = Date.now(), d = deck("A", 1), c = d.cards[0]; Object.assign(c, { seen: true, reps: 5, right: 5 });
+    [40, 36, 26].forEach(x => applyGrade(c, 3, now - x * DAY)); const reps = c.reps;
+    startDrill(d, "every"); pick(false); const missed = c.stab; $("#btn-next").click(); pick();
+    assert(S.answered === 2 && c.log.map(n => n % 10).join("") === "33313", "log: " + c.log.map(n => n % 10));
+    assert(c.reps === reps + 1 && c.lapses === 1, "the retry was counted as another review");
+    assert(c.stab >= missed && c.due - Date.now() > 0.9 * DAY && logCurrent(c), "not back on schedule");
+    // Marking it as a guess afterwards replaces the answer.
+    toggleGuess(); assert(c.log.map(n => n % 10).join("") === "33312" && c.reps === reps + 1, "guess was added on top: " + c.log.map(n => n % 10));
   });
   check("Sync keeps answers from both devices", () => {
     const d = deck("A", 1), c = d.cards[0], t = Date.now() - 20 * DAY; c.seen = true;
