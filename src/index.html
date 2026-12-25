@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>Rapid Recall</title>
 <meta name="claude:search" content="A game-style study app with spaced repetition: starter decks, your own cards, Anki imports, and decks made from videos, notes or pictures, drilled as timed quizzes. Players earn coins for right answers, build combo multipliers, open loot crates, level up, keep a daily streak, and spend coins in a shop on upgrades and power-ups, with a long endgame of Legend ranks, collectible relics and daily contracts. Every deck has its own pixel monster to fight once enough of its cards are studied. Deep navy, hot orange and gold arcade styling. Imports Anki decks and pasted card lists, and plays background music in many styles. Similar to Gimkit or Anki.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -84,6 +84,7 @@ button, select, input, textarea { font: inherit; color: inherit; }
 .btn.danger { color: var(--bad); }
 .btn.danger.armed { background: var(--bad); color: #fff; border-color: var(--bad); }
 .btn:disabled { opacity: .5; cursor: not-allowed; }
+.btn.primary:disabled { background: color-mix(in srgb, var(--line) 65%, var(--surface)); border-color: transparent; color: var(--muted); opacity: 1; filter: none; }
 .btn.small { min-height: 36px; padding: 5px 12px; font-size: 14px; }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 
@@ -118,25 +119,55 @@ button, select, input, textarea { font: inherit; color: inherit; }
 .deck-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .deck-actions .spacer { flex: 1; }
 .deck-actions label { font-size: 14px; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
-.deck-actions select { border: 1px solid var(--line); background: var(--surface); border-radius: 6px; padding: 6px 8px; font-family: var(--font-num); font-size: 14px; }
+.deck-actions select { border: 1px solid var(--line); background-color: var(--surface); border-radius: 6px; padding: 6px 30px 6px 10px; font-family: var(--font-num); font-size: 14px; }
 .deck-status { font-size: 14px; color: var(--muted); }
 .deck-status.err { color: var(--bad); }
 .empty-note { font-size: 15px; color: var(--muted); }
 
 /* New deck form */
-.field { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.field { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; align-content: start; }
 .field > label, .field > .label { font-weight: 600; font-size: 15px; }
 .field .hint { font-size: 14px; color: var(--muted); }
-input[type="text"], input[type="url"], input[type="password"], textarea {
+input[type="text"], input[type="url"], input[type="password"], input[type="number"], input[type="time"], textarea {
   width: 100%; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); padding: 10px 12px; font-size: 15px;
 }
 textarea { min-height: 180px; resize: vertical; font-family: var(--font-mono); font-size: 13px; line-height: 1.45; }
 .row2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 @media (max-width: 600px) { .row2 { grid-template-columns: minmax(0, 1fr); } }
-.seg { display: inline-flex; flex-wrap: wrap; max-width: 100%; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--bg); }
-.seg button { border: 0; background: transparent; padding: 8px 14px; cursor: pointer; font-family: var(--font-num); font-size: 14px; border-right: 1px solid var(--line); }
-.seg button:last-child { border-right: 0; }
+/* Pick one of a few. The gaps show the line color, so the dividers stay right however the buttons wrap. */
+.seg { display: inline-flex; flex-wrap: wrap; gap: 1px; max-width: 100%; justify-self: start; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--line); }
+.seg button { flex: 1 1 auto; min-height: 40px; border: 0; background: var(--bg); padding: 8px 14px; cursor: pointer; font-family: var(--font-num); font-size: 14px; }
+.seg button:focus-visible { outline-offset: -3px; }
 .seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+@media (max-width: 700px) { .seg { display: flex; justify-self: stretch; flex: 1 1 auto; } .seg button { min-height: 44px; padding-inline: 8px; } #sync-kind button { flex-basis: 40%; } #seg-newday button { flex-basis: 22%; } }
+/* On or off */
+.switch { appearance: none; flex: none; position: relative; width: 48px; height: 28px; margin: 0; border-radius: 99px; background: color-mix(in srgb, var(--muted) 70%, var(--surface)); cursor: pointer; transition: background .15s; }
+.switch::before { content: ""; position: absolute; inset: 4px auto auto 4px; width: 20px; height: 20px; border-radius: 50%; background: var(--surface); transition: transform .15s; }
+.switch:checked { background: var(--ink); }
+.switch:checked::before { transform: translateX(20px); }
+@media (forced-colors: active) { .switch { appearance: auto; width: 20px; height: 20px; } .switch::before { content: none; } }
+/* Every drop-down looks the same: our own arrow, drawn in the theme's text color */
+select { appearance: none; cursor: pointer; text-overflow: ellipsis; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-size: 6px 6px; background-position: right 17px center, right 11px center; background-repeat: no-repeat; }
+input::file-selector-button { min-height: 36px; margin-right: 12px; padding: 5px 12px; border: 1px solid var(--line); border-bottom: 3px solid var(--edge); border-radius: 10px; background: var(--surface); color: var(--ink); font: 600 14px var(--font-body); cursor: pointer; }
+input[type="file"] { max-width: 100%; font-size: 14px; color: var(--muted); }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.drop { position: relative; display: grid; justify-items: center; gap: 6px; padding: 26px 18px; border: 2px dashed var(--edge); border-radius: 14px; background: var(--bg); text-align: center; cursor: pointer; }
+.drop:hover, .drop.over { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 7%, var(--bg)); }
+.drop:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
+.drop svg { width: 34px; height: 34px; fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.drop b { font-size: 18px; } .drop .wide { margin-left: 6px; font-weight: 400; } .drop small { max-width: 52ch; font-size: 14px; font-weight: 400; color: var(--muted); }
+/* Settings: one line each, with its control at the end of it */
+.set-list { gap: 0; padding-block: 6px; }
+.set-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px 28px; align-items: center; padding: 16px 0; border-top: 1px solid var(--line); }
+.set-row:first-child { border-top: 0; }
+label.set-row { cursor: pointer; }
+.set-txt { display: grid; gap: 3px; max-width: 66ch; }
+.set-txt b, .set-txt h3 { font-size: 17px; font-weight: 600; line-height: 1.3; }
+.set-txt small, .set-txt p { font-size: 14px; line-height: 1.45; color: var(--muted); }
+.set-row > .full { grid-column: 1 / -1; font-size: 14px; }
+.set-note { display: flex; gap: 10px 14px; flex-wrap: wrap; align-items: center; } .set-note:not(:has(p:not(:empty), .btn:not(.hidden))) { display: none; }
+#rm-time { width: auto; min-height: 38px; padding: 6px 10px; }
+@media (max-width: 700px) { .set-row:not(.tog) { grid-template-columns: minmax(0, 1fr); } .set-row > .btn { justify-self: start; } }
 details.howto { border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; background: var(--bg); font-size: 14px; }
 details.howto summary { cursor: pointer; font-weight: 600; }
 details.howto ol { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 4px; }
@@ -147,7 +178,7 @@ details.howto ol { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 4px;
 .status.work { color: var(--muted); }
 
 /* Drill */
-.drill { display: grid; gap: 18px; }
+.drill { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
 /* Top strip: leave, progress, lives, and a menu that holds everything you rarely touch */
 .d-top { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px 14px; align-items: center; }
 .d-where { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; min-width: 0; }
@@ -175,7 +206,8 @@ details.howto ol { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 4px;
 .secs { font: 600 18px/1 var(--font-num); font-variant-numeric: tabular-nums; min-width: 3.4ch; text-align: right; }
 /* Combo rail: how long the run is, what it's worth, and the rewards along the way */
 .rail { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px 18px; align-items: center; }
-.combo { display: flex; align-items: baseline; gap: 8px; }
+.combo { display: flex; align-items: center; gap: 8px; }
+.combo.zero b { color: var(--edge); }
 .combo b { font: 400 34px/1 var(--font-score); min-width: 1.1ch; }
 .combo span { font-size: 14px; color: var(--muted); }
 .combo.fire b { color: var(--accent); }
@@ -214,11 +246,36 @@ details.howto ol { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 4px;
 .choice.wrong { border-color: var(--bad); background: var(--bad-soft); }
 .choice.wrong .key { background: var(--bad); color: #fff; border-color: var(--bad); }
 .choice.dim { opacity: .55; }
-.feedback { border-radius: 10px; padding: 14px 16px; display: grid; gap: 8px; border: 1px solid var(--line); }
-.feedback.bad { background: var(--bad-soft); border-color: var(--bad); }
-.feedback .verdict { font-family: var(--font-display); font-weight: 700; font-size: 20px; color: var(--bad); }
-.feedback .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
-.keys-help { font: 500 12px var(--font-num); color: var(--muted); }
+/* The back of the card, under the question once you've answered */
+.feedback { display: grid; gap: 12px; padding-top: 18px; border-top: 2px solid var(--line); }
+.feedback.bare { display: none; }
+.feedback.look .hook { order: 9; } /* on a first look, read the answer before thinking up a hook */
+.flash:empty:has(+ .feedback:not(.hidden, .bare)) { display: none; }
+.feedback .full { font-size: 20px; font-weight: 600; overflow-wrap: anywhere; white-space: pre-line; }
+/* The dock: what you can do next, always in reach at the bottom of the screen however long the card is */
+#view-drill .drill { display: flex; flex-direction: column; }
+#view-drill.choosing .dock { display: none; }
+.dock { position: sticky; bottom: 0; z-index: 6; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.dock[data-state="ask"] { background: var(--bg); padding-block: 8px; }
+.dock:not([data-state="ask"]) { bottom: 14px; padding: 14px 16px; border: 2px solid var(--line); border-radius: 16px; background: var(--surface); box-shadow: 0 16px 0 var(--bg); }
+.dock[data-state="bad"] { background: var(--bad-soft); border-color: var(--bad); }
+.dock[data-state="good"] { background: var(--good-soft); border-color: var(--good); }
+.dock-say { display: none; gap: 3px; }
+.dock:is([data-state="bad"], [data-state="good"]) .dock-say { display: grid; }
+.dock-say .verdict { font: 700 19px/1.25 var(--font-display); color: var(--bad); }
+.dock[data-state="good"] .verdict { color: var(--good); }
+.dock-say p { font-size: 17px; overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+.dock-acts { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.dock[data-state="ask"] .dock-acts { justify-content: center; }
+.dock[data-state="ask"] :is(#btn-next, #btn-right, #btn-nolook, #btn-stay) { display: none; }
+#btn-next { margin-left: auto; min-width: 170px; position: relative; overflow: hidden; }
+#btn-next.counting::after { content: ""; position: absolute; inset: auto 0 0; height: 5px; background: currentColor; opacity: .75; transform-origin: left; animation: drain var(--wait, 3s) linear forwards; }
+@keyframes drain { to { transform: scaleX(0); } }
+.qcard:has(> :is(.paused, .d-editor):not(.hidden)) + .dock { display: none; } /* paused or editing: only that panel's own buttons */
+.kh { font-weight: 500; opacity: .75; }
+@media (max-width: 700px), (pointer: coarse) { .kh, .wide { display: none; } }
+.keys-help { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px 16px; font-size: 13px; color: var(--muted); }
+kbd { font: 600 12px/1 var(--font-num); display: inline-block; padding: 4px 6px; border: 1px solid var(--line); border-bottom: 2px solid var(--edge); border-radius: 6px; background: var(--surface); color: var(--ink); }
 .flash { font: 700 16px var(--font-num); color: var(--good); min-height: 24px; }
 
 /* Summary */
@@ -232,15 +289,23 @@ details.howto ol { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 4px;
 .misslist .a { color: var(--good); font-weight: 600; }
 
 /* Folders and deck tiles */
-.libbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-.chips { display: flex; gap: 6px; flex-wrap: wrap; flex: 1; }
+.libbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; min-width: 0; }
+.finder { display: flex; gap: 8px; align-items: center; flex: 0 1 400px; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; flex: 1; min-width: 0; }
 .chip { display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); cursor: pointer; font-weight: 600; font-size: 14px; }
 .chip .n { font: 600 12px var(--font-num); color: var(--muted); }
 .chip .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--cat); }
 .chip.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 .chip.on .n { color: inherit; opacity: .7; }
-#deck-search { width: 220px; min-height: 38px; padding: 6px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); font-size: 16px; }
-@media (max-width: 600px) { #deck-search { width: 100%; } }
+#deck-search { flex: 1 1 200px; min-width: 0; min-height: 38px; padding: 6px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); font-size: 16px; }
+@media (max-width: 700px) {
+  /* Folders run off the side and scroll, instead of taking three lines */
+  .libbar .chips { flex: 1 1 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -14px; padding: 2px 14px; scroll-padding-inline: 14px; }
+  .libbar .chips::-webkit-scrollbar { display: none; }
+  .libbar .chip { flex: none; }
+  .finder { flex: 1 1 100%; } .finder .sel { flex: 0 0 112px; width: 112px; }
+  .lib-acts { width: 100%; flex-wrap: nowrap; } .lib-acts .btn { flex: 1 1 auto; padding-inline: 10px; }
+}
 .decks { gap: 22px; }
 .folder { display: grid; gap: 12px; }
 .folder-head { display: flex; align-items: center; gap: 10px; background: none; border: 0; border-bottom: 2px solid var(--cat); padding: 4px 2px 8px; cursor: pointer; text-align: left; color: var(--ink); }
@@ -258,7 +323,7 @@ details.howto ol { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 4px;
 .fm-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 8px; border: 1px solid var(--line); border-left: 4px solid var(--cat); border-radius: 10px; background: var(--bg); }
 .fm-row input[type=text] { flex: 1 1 160px; min-width: 0; min-height: 36px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); font-size: 16px; color: var(--ink); }
 .fm-row input[type=color] { width: 40px; height: 36px; padding: 2px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); cursor: pointer; }
-.fm-row select { min-height: 36px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font-size: 14px; }
+.fm-row select { min-height: 36px; padding: 4px 30px 4px 10px; border: 1px solid var(--line); border-radius: 8px; background-color: var(--surface); color: var(--ink); font-size: 14px; }
 .fm-n { font: 500 13px var(--font-num); color: var(--muted); min-width: 64px; }
 .fm-acts { display: flex; gap: 8px; flex-wrap: wrap; }
 .fm-tile { background: none; border: 0; padding: 0; border-radius: 9px; cursor: pointer; }
@@ -308,7 +373,7 @@ details.howto ol { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 4px;
 .more[open]::details-content { display: grid; gap: 12px; }
 .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .opts label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
-.opts select { border: 1px solid var(--line); background: var(--bg); border-radius: 8px; padding: 6px 8px; font: 14px var(--font-num); color: var(--ink); min-height: 38px; }
+.opts select { border: 1px solid var(--line); background-color: var(--bg); border-radius: 8px; padding: 6px 30px 6px 10px; font: 14px var(--font-num); color: var(--ink); min-height: 38px; }
 /* Polish */
 .btn { border-radius: 10px; transition: transform .08s, filter .1s; }
 .btn:active:not(:disabled) { transform: translateY(2px); border-bottom-width: 1px; margin-bottom: 2px; }
@@ -321,32 +386,35 @@ details.howto ol { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 4px;
 .track, .fill { border-radius: 999px; }
 
 /* Shop extras */
-.item.owned { border-color: var(--good); }
-.item.equipped { box-shadow: inset 0 0 0 2px var(--accent); }
-.swatches { display: flex; gap: 4px; }
-.swatches i { width: 22px; height: 22px; border-radius: 6px; border: 1px solid rgba(127,127,127,.35); }
-.badge { font: 600 11px/1 var(--font-num); padding: 4px 7px; border-radius: 999px; background: var(--bg); border: 1px solid var(--line); color: var(--muted); }
+.item.equipped { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.badge { font: 600 13px/1 var(--font-num); padding: 6px 10px; border-radius: 999px; background: var(--bg); border: 1px solid var(--line); color: var(--muted); }
 .badge.on { color: var(--good); border-color: var(--good); }
 .mystery { text-align: center; justify-items: center; padding: 22px; }
-.mystery .box { font: 700 64px/1 var(--font-display); width: 110px; height: 110px; border-radius: 22px; display: grid; place-items: center; color: #fff; background: linear-gradient(145deg, var(--accent), var(--coin)); box-shadow: inset 0 -6px 0 rgba(0,0,0,.2); }
+.mystery .box { padding: 6px 0 2px; }
+.mystery .box .art { width: 128px; }
 .mystery .box.shake { animation: shake .5s; }
-.box-gold .box { background: linear-gradient(145deg, #f7d154, #b8860b); }
-.box-legend .box { background: linear-gradient(145deg, #7b4bd6, #ff3ea5, #f2b705); }
-.box-mythic .box { background: linear-gradient(145deg, #00c2ff, #7b4bd6, #ff3ea5, #3ef07a); }
-.box-vault .box { background: linear-gradient(145deg, #0f172a, #7c3aed, #f59e0b); }
+.mystery .btn { min-width: 160px; justify-self: center; }
 .count.gold { color: var(--coin); font-weight: 600; }
 .odds { font-size: 13px; color: var(--muted); text-align: left; margin: 0; padding-left: 18px; }
 .hud-title { font: 600 13px var(--font-num); color: var(--accent); }
 .hud-title .monument { color: var(--good); font-family: var(--font-num); font-size: .85em; margin-left: 6px; }
 .chest { min-height: 44px; }
 /* Pets, effects, trophies, prestige, challenges, overclock, monument */
-.pet-face { font-size: 40px; line-height: 1; width: 58px; height: 58px; display: grid; place-items: center; border-radius: 14px; background: var(--bg); border: 1px solid var(--line); }
-.pet-face.gilded { border-color: var(--coin); background: color-mix(in srgb, var(--coin) 18%, var(--bg)); box-shadow: 0 0 12px color-mix(in srgb, var(--coin) 35%, transparent); }
+.pet-face { width: 78px; height: 72px; display: grid; place-items: center; border-radius: 14px; background: color-mix(in srgb, var(--accent) 12%, var(--bg)); }
+.pet-face .art { width: 56px; }
+.pet-face.not-yet { background: var(--bg); } .pet-face.not-yet .art { filter: grayscale(1); opacity: .55; }
+.pet-face.gilded { box-shadow: inset 0 0 0 2px var(--coin); }
 .item.locked { opacity: .6; }
-.item.relic.r1 { border-color: #3b82f6; }
-.item.relic.r2 { border-color: var(--coin); background: linear-gradient(160deg, var(--surface), color-mix(in srgb, var(--coin) 12%, var(--surface))); }
-.item.relic.r3 { border-color: #ff2d95; background: linear-gradient(160deg, var(--surface), color-mix(in srgb, #ff2d95 14%, var(--surface))); }
-.item.relic.locked h3 { color: var(--muted); }
+/* Relics: a gem in its rarity's color once it's yours, an empty outline until then */
+.relic-grid { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.item.relic { grid-template-columns: 38px minmax(0, 1fr); align-items: center; gap: 8px 12px; --gem: #7c86a5; }
+.item.relic.r1 { --gem: #3b82f6; } .item.relic.r2 { --gem: #d99a14; } .item.relic.r3 { --gem: #e0358a; }
+.item.relic h3 { font-size: 16px; }
+.item.relic .btn { grid-column: 1 / -1; }
+@media (max-width: 700px) { .relic-grid { grid-template-columns: minmax(0, 1fr); gap: 8px; } .item.relic { grid-template-columns: 38px minmax(0, 1fr) auto; padding: 10px 12px; } .item.relic .btn { grid-column: 3; } }
+.item.relic .item-ico { background: none; box-shadow: inset 0 0 0 2px var(--line); color: var(--line); }
+.item.relic.got { border-color: var(--gem); }
+.item.relic.got .item-ico { background: var(--gem); box-shadow: none; color: #fff; }
 .item.challenge.on { border-color: var(--accent); background: linear-gradient(160deg, var(--surface), color-mix(in srgb, var(--accent) 12%, var(--surface))); box-shadow: inset 0 0 0 1px var(--accent); }
 .item.overclock { border-color: color-mix(in srgb, var(--accent) 60%, var(--line)); background: linear-gradient(160deg, var(--surface), color-mix(in srgb, var(--accent) 8%, var(--surface))); }
 .item.monument { border-color: var(--coin); background: linear-gradient(160deg, var(--surface), color-mix(in srgb, var(--coin) 18%, var(--surface))); }
@@ -357,7 +425,7 @@ details.howto ol { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 4px;
 .hud-title .legend { color: var(--coin); font-family: var(--font-num); font-size: .85em; margin-right: 6px; }
 .tokens { font-family: var(--font-num); color: var(--coin); }
 .hud-pet { display: flex; gap: 8px; align-items: center; font: 500 12px/1.2 var(--font-num); color: var(--muted); }
-.hud-pet b { font-size: 26px; line-height: 1; }
+.hud-pet .art { width: 28px; }
 .hud-pet span { white-space: pre-line; }
 .stars { color: var(--coin); font: 700 13px var(--font-num); letter-spacing: 1px; }
 .prestige { border-color: var(--coin); background: linear-gradient(160deg, var(--surface), color-mix(in srgb, var(--coin) 14%, var(--surface))); }
@@ -383,8 +451,6 @@ details.howto ol { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 4px;
 .paused { position: absolute; inset: 0; z-index: 5; background: var(--surface); border-radius: 16px; display: grid; place-items: center; align-content: center; gap: 12px; text-align: center; padding: 20px; }
 .paused b { font: 700 44px/1 var(--font-display); }
 
-.feedback.good { background: var(--good-soft); border-color: var(--good); }
-.feedback.good .verdict { color: var(--good); }
 
 input[type="search"] { width: 100%; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); padding: 10px 12px; font-size: 16px; color: var(--ink); }
 .tiles > * { min-width: 0; }
@@ -455,11 +521,11 @@ textarea.short { min-height: 64px; font-family: var(--font-body); font-size: 16p
 .hook form { flex: 1 1 100%; }
 .hook input { font-size: 16px; padding: 8px 12px; }
 .idkbar { display: flex; gap: 8px; flex-wrap: wrap; }
-.idkbar .btn { flex: 1 1 140px; }
+.dock[data-state="ask"] .idkbar .btn { min-width: 150px; }
 #btn-guess[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
 .misslist.guesses li { border-left-color: var(--accent); }
 .grades { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-@media (max-width: 480px) { .grades { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 480px) { .grades { gap: 6px; } .grade { padding: 6px 4px; } }
 .grade { display: grid; gap: 2px; min-height: 58px; padding: 8px; }
 .grade small { font: 500 12px var(--font-num); color: var(--muted); }
 .grade.g1 { border-color: var(--bad); color: var(--bad); }
@@ -479,9 +545,37 @@ textarea.short { min-height: 64px; font-family: var(--font-body); font-size: 16p
 .segkey span { display: inline-flex; align-items: center; gap: 7px; }
 .segkey i { width: 12px; height: 12px; border-radius: 4px; }
 .m-strong { background: var(--accent); } .m-fading { background: color-mix(in srgb, var(--accent) 62%, var(--surface)); } .m-weak { background: color-mix(in srgb, var(--accent) 34%, var(--surface)); }
-.frow.mem { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 92px; width: 100%; padding: 6px 0; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; }
-.frow.mem:hover span { text-decoration: underline; }
-.frow.mem span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.st-grid .full { grid-column: 1 / -1; }
+.big-line { font-size: 21px; line-height: 1.35; text-wrap: balance; }
+.facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 16px; margin: 0; padding-top: 14px; border-top: 1px solid var(--line); }
+.facts div { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 2px; }
+.facts dt { font-size: 13px; line-height: 1.3; color: var(--muted); }
+.facts dd { margin: 0; font: 600 23px/1.1 var(--font-num); font-variant-numeric: tabular-nums; }
+.st-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 32px; }
+.st-two h4 { font-size: 15px; font-weight: 600; margin: 0 0 8px; }
+.stw summary, .stw-deck { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) 96px 84px 84px; gap: 4px 16px; align-items: center; padding: 11px 0; font-size: 15px; }
+.stw + .stw { border-top: 1px solid var(--line); }
+.stw summary { list-style: none; cursor: pointer; }
+.stw summary::-webkit-details-marker { display: none; }
+.stw .nm { font-weight: 600; overflow-wrap: anywhere; display: flex; gap: 8px; align-items: baseline; }
+.stw summary .nm::before { content: "\25B8"; color: var(--muted); font-size: 12px; transition: transform .12s; }
+.stw[open] summary .nm::before { transform: rotate(90deg); }
+.stw summary:hover .nm span { text-decoration: underline; }
+.stw b { font: 500 14px var(--font-num); font-variant-numeric: tabular-nums; text-align: right; color: var(--muted); }
+.stw b.kept { color: var(--ink); font-weight: 600; } .stw b.due { color: var(--accent); }
+.stw-in { padding: 0 0 12px 20px; display: grid; }
+.stw-deck { padding: 7px 0; font-size: 14px; } .stw-deck .nm { font-weight: 400; }
+.stw-in .btn { justify-self: start; margin-top: 8px; }
+@media (max-width: 760px) {
+  .st-grid { grid-template-columns: minmax(0, 1fr); }
+  .st-two { grid-template-columns: minmax(0, 1fr); }
+  .big-line { font-size: 19px; }
+  .stw summary, .stw-deck { grid-template-columns: 1fr auto auto; gap: 6px 14px; }
+  .stw .nm, .stw .fbar { grid-column: 1 / -1; }
+  .stw b { text-align: left; }
+}
+@media (max-width: 420px) { .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .badges { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
 .badge.warn { color: var(--bad); border-color: var(--bad); }
 .check { display: inline-flex; gap: 8px; align-items: center; font-size: 14px; color: var(--muted); }
@@ -493,7 +587,17 @@ body.drilling .wrap { max-width: 820px; padding-top: 14px; }
 .drill.stage { gap: 14px; }
 @media (max-width: 700px) {
   .wrap { padding-inline: 14px; }
-  body.drilling .wrap { padding-top: 8px; padding-bottom: 20px; }
+  body.drilling .wrap { padding-top: 8px; padding-bottom: 0; }
+  /* The dock is the bottom edge of the screen */
+  #view-drill .drill { min-height: calc(100vh - 8px); min-height: calc(100dvh - 8px); }
+  #view-drill .d-score { order: 1; }
+  #view-drill .dock { order: 2; margin: auto -14px 0; bottom: 0; padding: 10px 14px calc(12px + env(safe-area-inset-bottom, 0px)); border-width: 2px 0 0; border-radius: 18px 18px 0 0; box-shadow: none; }
+  .dock[data-state="ask"] { background: var(--bg); }
+  .dock-acts .btn { flex: 1 1 auto; min-height: 42px; }
+  .dock .idkbar { flex: 1 1 auto; }
+  .dock[data-state="ask"] .idkbar .btn { min-width: 0; }
+  #btn-next { flex: 1 1 100%; min-height: 50px; }
+  .dock[data-state="look"] #btn-next { flex: 1 1 50%; }
   .drill.stage { gap: 9px; }
   .d-top { gap: 6px; }
   .d-tools { gap: 0; }
@@ -533,8 +637,39 @@ body.drilling .wrap { max-width: 820px; padding-top: 14px; }
 .hud-stat b { font: 600 18px/1.25 var(--font-num); font-variant-numeric: tabular-nums; }
 @media (max-width: 700px) { .hud { grid-template-columns: auto minmax(0, 1fr); } .hud-stats { grid-column: 1 / -1; } }
 .shop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 12px; }
-.item { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; display: grid; gap: 8px; align-content: start; }
-.item-top { display: flex; justify-content: space-between; gap: 8px; align-items: center; flex-wrap: wrap; }
+.shop-grid.mystery-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr)); }
+@media (min-width: 560px) { .item.prestige, .item.monument { grid-column: span 2; } }
+.art { display: inline-block; line-height: 0; } .art svg { width: 100%; height: auto; }
+.wallet { display: flex; gap: 6px 20px; flex-wrap: wrap; font-size: 15px; color: var(--muted); }
+.wallet span { display: inline-flex; gap: 6px; align-items: center; } .wallet b { color: var(--ink); font-size: 18px; font-variant-numeric: tabular-nums; }
+.wallet .px { width: 24px; height: 24px; color: var(--coin); }
+.ready-n { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font: 600 12px/1 var(--font-num); }
+.ready-dot { display: inline-block; width: 9px; height: 9px; margin-left: 7px; border-radius: 50%; background: var(--accent); vertical-align: 1px; }
+.shop-h, .shop-p { grid-column: 1 / -1; } .shop-h { margin-top: 14px; display: flex; gap: 4px 12px; align-items: baseline; flex-wrap: wrap; } .shop-h:first-child { margin-top: 0; }
+.shop-h small { font: 400 14px var(--font-body); color: var(--muted); }
+.item-ico { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 10px; background: var(--bg); color: var(--muted); }
+.item-ico .px { width: 24px; height: 24px; color: inherit; }
+.item-ico.own { background: var(--ink); color: var(--bg); } .item-ico.on { background: #141a3c; color: #ffcf4a; }
+.loadout { grid-column: 1 / -1; padding: 16px 18px; display: grid; gap: 12px; }
+.loadout ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 12px; }
+.loadout li { display: grid; justify-items: center; align-content: start; gap: 3px; text-align: center; font-size: 14px; line-height: 1.25; }
+.loadout li .item-ico { width: 56px; height: 56px; margin-bottom: 4px; background: #232a5c; } .loadout li .px { width: 32px; height: 32px; }
+.loadout li small { font-size: 13px; opacity: .75; }
+.loadout li.empty .item-ico { background: none; border: 2px dashed #5b6399; } .loadout li.empty b { font-weight: 500; opacity: .8; }
+.look { height: 74px; border-radius: 8px; padding: 10px 12px; background: var(--b); border: 1px solid color-mix(in srgb, var(--i) 22%, var(--b)); display: grid; grid-template-columns: 1fr 1fr; gap: 6px 8px; align-content: center; }
+.look i { height: 14px; border-radius: 4px; background: color-mix(in srgb, var(--i) 16%, var(--b)); }
+.look i:first-child { grid-column: 1 / -1; width: 58%; height: 9px; background: var(--i); } .look i:last-child { background: var(--a); }
+.look i:nth-child(2) { grid-column: 1 / -1; }
+.titles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 0 28px; }
+.titles li { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 54px; border-bottom: 1px solid var(--line); }
+.titles li.on b { color: var(--accent); } .titles small { display: block; font-size: 13px; color: var(--muted); }
+.claimed summary { cursor: pointer; font-weight: 600; padding: 10px 0; }
+.claimed ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 0 28px; }
+.claimed li { display: flex; gap: 4px 10px; flex-wrap: wrap; align-items: baseline; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.item { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; display: grid; gap: 8px; align-content: start; }
+.item .badge { justify-self: start; align-self: center; }
+.item-top { display: flex; justify-content: space-between; gap: 6px 10px; align-items: center; flex-wrap: wrap; }
+.item-top h3 { flex: 1 1 auto; } .item-top .item-ico + h3 { flex-basis: 40%; }
 .item p { font-size: 14px; }
 .pips { display: flex; gap: 3px; }
 .pips i { width: 12px; height: 12px; border-radius: 3px; background: var(--line); }
@@ -563,10 +698,17 @@ body.drilling .toast.show { transform: translate(-50%, 0); }
 .qimg { display: block; max-width: 100%; max-height: min(42vh, 380px); object-fit: contain; border-radius: 8px; justify-self: center; background: var(--bg); }
 .aimg { display: block; max-width: 100%; max-height: 220px; object-fit: contain; border-radius: 6px; }
 .qtext.big { font-size: clamp(72px, 16vw, 128px); line-height: 1.15; text-align: center; font-family: "Noto Serif Hebrew", "SBL Hebrew", "Times New Roman", serif; }
-.sel { border: 1px solid var(--line); background: var(--bg); border-radius: 8px; padding: 10px 12px; font-size: 16px; width: 100%; }
+.sel { border: 1px solid var(--line); background-color: var(--bg); border-radius: 8px; padding: 10px 32px 10px 12px; font-size: 16px; width: 100%; }
 .clist { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-.crow { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px; align-items: center; }
-.crow .deck-actions { grid-column: 1 / -1; }
+.crow { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px 12px; align-items: center; }
+/* A card in the editor: tick, picture if it has one, both sides, and what you can do with it */
+.crow-head { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; gap: 12px; align-items: start; }
+.crow-head > .c-sel { margin-top: 3px; } .crow-head > .ctext { grid-column: 3; } .crow-head > .thumb { grid-column: 2; grid-row: 1; }
+.crow-acts { grid-column: 4; display: flex; gap: 6px; align-items: center; }
+.crow-acts .btn.icon { min-width: 38px; padding-inline: 8px; font-size: 17px; line-height: 1; }
+.crow-tools { padding-top: 10px; border-top: 1px solid var(--line); }
+.crow .badge { max-width: 210px; padding: 4px 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+@media (max-width: 700px) { .crow-head { gap: 8px 10px; } .crow-acts { grid-column: 3 / -1; justify-content: end; } .thumb { width: 72px; height: 56px; } }
 .crow.hit { grid-template-columns: minmax(0, 1fr) auto; }
 .crow.hit .ctext > b, .crow.hit .ctext > .muted { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .ctext { display: grid; gap: 2px; overflow-wrap: anywhere; }
@@ -632,7 +774,8 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
 .anki img { max-width: 100%; height: auto; }
 .anki .cloze { font-weight: 700; color: var(--accent); }
 .anki details.hint summary { cursor: pointer; color: var(--accent); font-size: 15px; }
-.ahtml { border-top: 1px solid var(--line); padding-top: 10px; }
+.hear { display: flex; gap: 8px; flex-wrap: wrap; }
+.hear:not(:has(> :not(.hidden))) { display: none; }
 .anki-frame { display: block; width: 100%; min-height: 40px; border: 0; background: transparent; }
 .qvid { display: block; max-width: 100%; max-height: 42vh; border-radius: 8px; background: #000; justify-self: center; }
 .vids { display: grid; gap: 8px; }
@@ -701,8 +844,7 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
 /* Quick Play Blitz & tag filter */
 .quick-modes .mixed { color: var(--accent); }
 .quick-modes .bolt { color: var(--coin); }
-#tag-filter { width: auto; max-width: 220px; min-height: 38px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); font-size: 14px; }
-@media (max-width: 600px) { #tag-filter { width: 100%; max-width: none; } }
+#tag-filter { width: auto; max-width: 150px; min-height: 38px; padding: 6px 30px 6px 14px; border: 1px solid var(--line); border-radius: 999px; background-color: var(--surface); font-size: 14px; }
 .nudge { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 12px 14px; border: 1px solid var(--accent); border-radius: 12px; background: color-mix(in srgb, var(--accent) 8%, var(--surface)); font-size: 14px; }
 .nudge .form-actions { gap: 8px; }
 
@@ -719,10 +861,22 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
 
 /* Deck editor bulk bar, IO authoring & card preview */
 .bulk-bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
-.bulk-bar input[type="text"], .bulk-bar select { width: auto; min-height: 34px; padding: 4px 10px; font-size: 14px; }
-.crow-head { grid-column: 1 / -1; display: grid; grid-template-columns: auto 96px minmax(0, 1fr); gap: 12px; align-items: center; }
+.bulk-bar input[type="text"], .bulk-bar select { width: auto; min-height: 36px; padding: 4px 10px; font-size: 14px; }
+.bulk-bar select { padding-right: 30px; min-width: 0; max-width: min(100%, 260px); }
+.drawers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: start; }
+.drawer { display: block; padding: 0; }
+.drawers:has([open]) > .drawer { grid-column: 1 / -1; }
+.drawer > summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; padding: 10px 16px; border-radius: 16px; font-weight: 600; cursor: pointer; list-style: none; }
+.drawer > summary::-webkit-details-marker { display: none; }
+.drawer > summary::after { content: ""; flex: none; width: 8px; height: 8px; margin: -4px 3px 0 0; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.drawer[open] > summary::after { margin-top: 4px; transform: rotate(-135deg); }
+.drawer-in { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 4px 16px 18px; }
+.card-find { display: flex; gap: 8px 16px; flex-wrap: wrap; align-items: center; }
+.card-find input[type="search"] { flex: 1 1 260px; width: auto; background: var(--surface); } .card-find .sel { flex: 0 1 220px; width: auto; background-color: var(--surface); }
+#c-shown { margin-left: auto; font-size: 14px; }
+@media (max-width: 700px) { #btn-cards-play { flex: 1 1 100%; } .card-find input[type="search"], .card-find .sel { flex: 1 1 100%; } #c-shown { margin-left: 0; flex: 1 1 100%; } }
 .crow .c-sel { width: 18px; height: 18px; accent-color: var(--accent); flex: none; cursor: pointer; }
-.card-prev { grid-column: 1 / -1; border-top: 1px dashed var(--line); padding-top: 10px; display: grid; gap: 8px; font-size: 15px; }
+.card-prev { border-top: 1px dashed var(--line); padding-top: 10px; display: grid; gap: 8px; font-size: 15px; }
 .card-prev .pv-side { padding: 10px 12px; border-radius: 8px; background: var(--bg); border: 1px solid var(--line); display: grid; gap: 6px; }
 .card-prev .pv-lbl { font: 600 11px var(--font-num); color: var(--muted); }
 .io-stage { position: relative; display: inline-block; max-width: 100%; user-select: none; touch-action: none; cursor: crosshair; line-height: 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; justify-self: start; }
@@ -734,13 +888,9 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
 
 /* Import preview & Stats analytics */
 .imp-preview { padding: 12px 14px; border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 10px; background: var(--bg); display: grid; gap: 6px; font-size: 14px; }
-.st-list { display: grid; gap: 4px; }
-.st-deck-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; gap: 8px 12px; align-items: center; font-size: 14px; padding: 8px 0; border-top: 1px solid var(--line); }
-.st-deck-row:first-child { border-top: 0; }
-.st-deck-row b { font-family: var(--font-num); font-size: 13px; }
 .catchup { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding-top: 10px; border-top: 1px solid var(--line); font-size: 14px; }
-.catchup select { width: auto; min-height: 34px; padding: 4px 10px; font-size: 14px; }
-#d-hf-sec { width: auto; min-height: 34px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); font: 600 13px var(--font-num); }
+.catchup select { width: auto; min-height: 36px; padding: 4px 30px 4px 10px; font-size: 14px; }
+#d-hf-sec { width: auto; min-height: 34px; padding: 4px 30px 4px 10px; border: 1px solid var(--line); border-radius: 8px; background-color: var(--surface); font: 600 13px var(--font-num); }
 .flag-badge-btn { border-width: 2px; }
 .opts .opt-field { display: grid; gap: 4px; min-width: 0; width: 100%; align-content: start; }
 .opts .opt-field label { font-size: 13px; color: var(--muted); }
@@ -771,7 +921,11 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
 .pane { display: grid; gap: 16px; }
 .seg.wide { display: flex; }
 .seg.wide button { flex: 1; min-height: 44px; font: 600 15px var(--font-body); }
-.custom-study[open] { display: grid; gap: 10px; }
+.custom-study summary .muted { font-weight: 400; margin-left: 4px; }
+.custom-study > .muted { padding-top: 10px; border-top: 1px solid var(--line); }
+.cs-list { margin-top: 6px; }
+.cs-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 4px 14px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+.cs-row b { display: block; font-size: 16px; } .cs-row .count { font-size: 14px; }
 .vol-toggles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 
 /* Cross-device sync panel */
@@ -889,7 +1043,7 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
 .trick b { color: #f2f4ff; font-weight: 600; }
 .held { display: inline-flex; gap: 8px; margin-left: auto; }
 .boon-i { display: inline-flex; gap: 3px; align-items: center; } .boon-i b { font-size: 12px; }
-.px { display: inline-block; width: 16px; height: 16px; flex: none; } .px svg { display: block; width: 100%; height: 100%; fill: #ffcf4a; }
+.px { display: inline-block; width: 16px; height: 16px; flex: none; color: #ffcf4a; } .px svg { display: block; width: 100%; height: 100%; fill: currentColor; }
 .dmg small { font: 600 13px var(--font-body); margin-left: 7px; }
 .fight.duo { grid-template-columns: 92px minmax(0, 1fr) 60px; } .fight .pal { width: 58px; align-self: end; }
 .fight.enter .sprite:first-child { animation: drop .5s cubic-bezier(.2, 1.3, .4, 1); }
@@ -1100,22 +1254,24 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
           <h2>Your decks</h2>
           <p id="lib-summary" class="summary"></p>
         </div>
-        <div class="deck-actions">
-          <button id="btn-folders" class="btn" type="button" aria-expanded="false" aria-controls="folder-mgr">Folders</button>
-          <button id="btn-blank-main" class="btn" type="button">New blank deck</button>
+        <div class="deck-actions lib-acts">
           <button id="btn-new" class="btn primary" type="button">Add a deck</button>
+          <button id="btn-blank-main" class="btn" type="button">Blank deck</button>
+          <button id="btn-folders" class="btn" type="button" aria-expanded="false" aria-controls="folder-mgr">Folders</button>
         </div>
       </div>
       <div class="libbar">
         <div id="cat-chips" class="chips" role="tablist" aria-label="Folders"></div>
-        <select id="tag-filter" class="sel hidden" aria-label="Filter by tag"></select>
-        <input id="deck-search" type="search" placeholder="Search decks and cards" aria-label="Search decks and cards">
+        <div class="finder">
+          <input id="deck-search" type="search" placeholder="Search decks and cards" aria-label="Search decks and cards">
+          <select id="tag-filter" class="sel hidden" aria-label="Filter by tag"></select>
+        </div>
       </div>
       <div id="folder-mgr" class="fmgr hidden"></div>
       <details id="custom-study" class="howto custom-study">
-        <summary>Custom study: misses, leeches, hardest, study ahead, flagged</summary>
-        <p class="muted" style="font-size:14px">Pull cards from every deck into one session. Results save back to each card's own deck.</p>
-        <div id="st-custom" class="shop-grid"></div>
+        <summary>Custom study <span class="muted">recent misses, leeches, hardest cards, study ahead</span></summary>
+        <div id="st-custom" class="cs-list"></div>
+        <p class="muted">Cards come from every deck, and your answers save back to each card's own deck.</p>
       </details>
       <section id="card-hits" class="panel hidden" aria-label="Cards found"></section>
       <div id="decks" class="decks"></div>
@@ -1125,17 +1281,18 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
   <!-- DECK EDITOR -->
   <section id="view-cards" class="hidden" aria-label="Deck editor">
     <div class="drill" style="gap:16px">
+      <button id="btn-cards-back" class="btn small" type="button" style="justify-self:start">Back to decks</button>
       <div class="lib-head">
-        <div style="display:grid;gap:4px">
+        <div style="display:grid;gap:4px;flex:1 1 260px;min-width:0">
           <h2 id="ed-heading">Deck editor</h2>
           <p id="c-count" class="summary"></p>
         </div>
-        <div class="deck-actions">
-          <button id="btn-cards-back" class="btn" type="button">&larr; Back to decks</button>
-          <button id="btn-cards-play" class="btn primary" type="button">Play this deck</button>
-        </div>
+        <button id="btn-cards-play" class="btn primary" type="button">Play this deck</button>
       </div>
-      <div class="panel" style="gap:12px">
+      <div class="drawers">
+      <details id="ed-set-box" class="panel drawer">
+        <summary>Deck settings</summary>
+        <div class="drawer-in">
         <p id="ed-all-note" class="muted hidden" style="font-size:14px"></p>
         <div class="row2">
           <div class="field"><label for="ed-title">Deck name</label><input id="ed-title" type="text"></div>
@@ -1146,19 +1303,20 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
           <div class="field"><label for="ed-tts-side">Read aloud side</label><select id="ed-tts-side" class="sel"><option value="q">Front (question)</option><option value="a">Back (answer)</option><option value="both">Both sides</option></select></div>
         </div>
         <div class="form-actions">
-          <span id="ed-saved" class="status work" role="status" aria-live="polite"></span>
-          <span style="flex:1"></span>
           <button id="ed-say" class="btn small hidden" type="button" title="Turns off the Spanish voice added to this deck's cards">Stop reading aloud</button>
           <button id="ed-anki" class="btn small" type="button" title="Pick the same .apkg again to bring over Anki's layout, colors and audio, keeping your progress">Match Anki formatting + audio</button>
           <input id="ed-anki-in" type="file" accept=".apkg,.colpkg" class="hidden">
           <button id="ed-export" class="btn small" type="button" title="Save this deck as an Anki package, with your progress, tags, pictures and sound">Export to Anki (.apkg)</button>
           <button id="ed-export-json" class="btn small" type="button" title="Save this deck as a JSON file">Export JSON</button>
           <button id="ed-reverse" class="btn small" type="button" title="Adds an answer-to-question copy of every Q&amp;A card">Make reverse cards</button>
+          <span id="ed-saved" class="status work" role="status" aria-live="polite" style="flex:1"></span>
           <button id="ed-delete" class="btn small danger" type="button">Delete deck</button>
         </div>
-      </div>
-      <div class="panel" style="gap:12px">
-        <h3>Add a card</h3>
+        </div>
+      </details>
+      <details id="ed-add-box" class="panel drawer">
+        <summary>Add a card</summary>
+        <div class="drawer-in">
         <div id="ed-target-box" class="field hidden"><label for="ed-target">Add to subdeck</label><select id="ed-target" class="sel"></select></div>
         <div class="seg" role="group" aria-label="Card type" id="ed-kind">
           <button type="button" data-v="flash" aria-pressed="true">Question &amp; answer</button>
@@ -1205,12 +1363,17 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
             <div class="form-actions"><button id="ed-bulk-add" class="btn" type="button">Add these cards</button></div>
           </div>
         </details>
+        </div>
+      </details>
       </div>
       <div id="c-only" class="nudge hidden"><span>Showing the card you searched for.</span><button class="btn small" type="button">Show every card</button></div>
-      <select id="c-part" class="sel hidden" aria-label="Show cards from"></select>
-      <input id="c-search" type="search" placeholder="Search this deck's cards, or tag:name" aria-label="Search cards">
-      <label class="check"><input id="c-leech" type="checkbox"> Only show leeches, suspended and flagged cards</label>
-      <label class="check"><input id="c-starred" type="checkbox"> Only show starred cards</label>
+      <div class="card-find">
+        <input id="c-search" type="search" placeholder="Search these cards, or tag:name" aria-label="Search cards">
+        <select id="c-part" class="sel hidden" aria-label="Show cards from"></select>
+        <label class="check"><input id="c-starred" type="checkbox"> Starred</label>
+        <label class="check"><input id="c-leech" type="checkbox"> Leeches, suspended and flagged</label>
+        <span id="c-shown" class="muted"></span>
+      </div>
       <div id="c-bulk-bar" class="bulk-bar">
         <button id="c-sel-all" class="btn small" type="button">Select all shown</button>
         <button id="c-sel-every" class="btn small hidden" type="button">Select all matching</button>
@@ -1228,8 +1391,8 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
           <button id="c-bulk-move-go" class="btn small" type="button">Move</button>
           <button id="c-bulk-del" class="btn small danger" type="button">Delete selected</button>
         </span>
+        <span id="c-status" class="status" role="status" aria-live="polite"></span>
       </div>
-      <span id="c-status" class="status" role="status" aria-live="polite"></span>
       <ul id="c-list" class="clist"></ul>
       <input id="pic-in" type="file" accept="image/*" class="hidden">
     </div>
@@ -1241,38 +1404,41 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
       <div class="lib-head">
         <div style="display:grid;gap:4px"><h2>Stats</h2><p id="st-sum" class="summary"></p></div>
       </div>
-      <div id="st-tiles" class="stats"></div>
-      <div id="st-memory" class="panel" style="gap:12px">
-        <h3>What you'd remember today</h3>
-        <p id="st-mem-sum" class="muted" style="font-size:15px"></p>
-        <div id="st-mem-bar" class="segbar" role="img"></div>
-        <div id="st-mem-key" class="segkey"></div>
-        <div id="st-mem-worlds" class="fore"></div>
-        <button id="st-mem-all" class="btn small hidden" type="button" style="justify-self:start"></button>
-      </div>
-      <div class="panel" style="gap:10px">
-        <h3>Study days</h3>
-        <div id="st-heat" class="heat" role="img" aria-label="Cards studied per day for the last 20 weeks"></div>
-        <p class="muted" style="font-size:13px">Each square is a day. Darker means more cards.</p>
-      </div>
-      <div class="panel" style="gap:10px">
-        <h3>Reviews coming up</h3>
-        <div id="st-fore" class="fore"></div>
-        <p class="muted" style="font-size:13px">Cards already learned, across all decks. New cards aren't counted.</p>
-        <div id="st-catchup" class="catchup hidden"></div>
-      </div>
-      <div class="panel" style="gap:10px">
-        <h3>Retention by answer style</h3>
-        <div id="st-modes" class="fore"></div>
-        <p class="muted" style="font-size:13px">How well you recall cards across Pick, Think, Type, and Flip.</p>
-      </div>
-      <div class="panel" style="gap:10px">
-        <h3>Accuracy vs. answer speed</h3>
-        <div id="st-speed" class="fore"></div>
-      </div>
-      <div class="panel" style="gap:10px">
-        <h3>Deck breakdown</h3>
-        <div id="st-decks" class="st-list"></div>
+      <p id="st-empty" class="panel muted">Nothing studied yet. After your first drill, this page shows what you'd remember today, your study days and the reviews coming up.</p>
+      <div class="st-grid">
+        <div id="st-memory" class="panel full" style="gap:14px">
+          <h3>What you'd remember today</h3>
+          <p id="st-mem-sum" class="big-line"></p>
+          <div id="st-mem-bar" class="segbar" role="img"></div>
+          <div id="st-mem-key" class="segkey"></div>
+          <dl id="st-mem-facts" class="facts"></dl>
+        </div>
+        <div class="panel" style="gap:14px;align-content:start">
+          <h3>Study days</h3>
+          <div id="st-heat" class="heat" role="img" aria-label="Cards studied per day for the last 20 weeks"></div>
+          <p class="muted" style="font-size:13px">Each square is a day. Darker means more cards.</p>
+          <dl id="st-tiles" class="facts"></dl>
+        </div>
+        <div class="panel" style="gap:12px;align-content:start">
+          <h3>Reviews coming up</h3>
+          <div id="st-fore" class="fore"></div>
+          <p class="muted" style="font-size:13px">Cards already learned, across all decks. New cards aren't counted.</p>
+          <div id="st-catchup" class="catchup hidden"></div>
+        </div>
+        <div id="st-worlds" class="panel full" style="gap:12px">
+          <h3>World by world</h3>
+          <p class="muted" style="font-size:14px">How many of your studied cards you'd still remember, how often you answer right, and what's due. Worlds losing the most come first. Open one to see its decks.</p>
+          <div id="st-decks" class="st-list"></div>
+          <button id="st-more" class="btn small hidden" type="button" style="justify-self:start"></button>
+        </div>
+        <div class="panel full" style="gap:14px">
+          <h3>How you answer</h3>
+          <p id="st-avg" class="muted" style="font-size:14px"></p>
+          <div class="st-two">
+            <div><h4>Right answers by style</h4><div id="st-modes" class="fore"></div></div>
+            <div><h4>Right answers by speed</h4><div id="st-speed" class="fore"></div></div>
+          </div>
+        </div>
       </div>
     </div>
   </section>
@@ -1288,73 +1454,60 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
         <button class="chip" type="button" data-tab="reset">Reset</button>
       </div>
       <div class="pane" data-pane="study">
-      <div class="panel" style="gap:10px">
-        <h3>Daily goal</h3>
-        <p class="muted" style="font-size:14px">Answer this many cards a day to grow your day streak. Each goal you hit pays $100.</p>
-        <div class="seg" role="group" aria-label="Cards per day" id="seg-goal">
-          <button type="button" data-v="20" aria-pressed="false">20</button>
-          <button type="button" data-v="30" aria-pressed="true">30</button>
-          <button type="button" data-v="50" aria-pressed="false">50</button>
-          <button type="button" data-v="100" aria-pressed="false">100</button>
-        </div>
-      </div>
-      <div class="panel" style="gap:10px">
-        <h3>Target retention</h3>
-        <p class="muted" style="font-size:14px">How sure you want to be of remembering a card when it comes back. Higher means more reviews, lower means fewer.</p>
-        <div class="seg" role="group" aria-label="Target retention" id="seg-ret">
-          <button type="button" data-v="0.85" aria-pressed="false">85%</button>
-          <button type="button" data-v="0.9" aria-pressed="true">90%</button>
-          <button type="button" data-v="0.95" aria-pressed="false">95%</button>
-        </div>
-      </div>
-      <div class="panel" style="gap:10px">
-        <h3>Review timing</h3>
-        <p class="muted" style="font-size:14px">Works out how fast you forget from your own answers and spaces cards to match. Cards change as you review them; nothing moves all at once.</p>
-        <div class="seg" role="group" aria-label="Review timing" id="seg-tune">
-          <button type="button" data-v="1" aria-pressed="true">Learn from me</button>
-          <button type="button" data-v="0" aria-pressed="false">Standard</button>
-        </div>
-        <p id="rt-status" role="status" style="font-size:14px"></p>
-        <div class="form-actions"><button id="rt-go" class="btn small hidden" type="button">Update now</button></div>
-      </div>
-      <div class="panel" style="gap:10px">
-        <h3>First look at new cards</h3>
-        <p class="muted" style="font-size:14px">Shows a new card with its answer, with no clock, then quizzes you on it a few cards later.</p>
-        <div class="seg" role="group" aria-label="First look at new cards" id="seg-look">
-          <button type="button" data-v="1" aria-pressed="true">On</button>
-          <button type="button" data-v="0" aria-pressed="false">Off</button>
-        </div>
-      </div>
-      <div class="panel" style="gap:10px">
-        <h3>Ask new cards twice</h3>
-        <p class="muted" style="font-size:14px">When you get a new card right, it comes back a few cards later and you answer it from memory before you see the choices. Its review date doesn't change.</p>
-        <div class="seg" role="group" aria-label="Ask new cards twice" id="seg-twice">
-          <button type="button" data-v="1" aria-pressed="true">On</button>
-          <button type="button" data-v="0" aria-pressed="false">Off</button>
-        </div>
-      </div>
-      <div class="panel" style="gap:10px" id="rm-panel">
-        <h3>Daily reminder</h3>
-        <p class="muted" style="font-size:14px">One notification a day, only when cards are due or your streak is about to end. Nothing on days you've already hit your goal.</p>
-        <div id="rm-controls" class="form-actions">
-          <div class="seg" role="group" aria-label="Daily reminder" id="seg-remind">
-            <button type="button" data-v="1" aria-pressed="false">On</button>
-            <button type="button" data-v="0" aria-pressed="true">Off</button>
+      <div class="panel set-list">
+        <div class="set-row">
+          <div class="set-txt"><b>Daily goal</b><small>Cards to answer each day to grow your day streak. Hitting it pays $100.</small></div>
+          <div class="seg" role="group" aria-label="Cards per day" id="seg-goal">
+            <button type="button" data-v="20" aria-pressed="false">20</button>
+            <button type="button" data-v="30" aria-pressed="true">30</button>
+            <button type="button" data-v="50" aria-pressed="false">50</button>
+            <button type="button" data-v="100" aria-pressed="false">100</button>
           </div>
-          <label for="rm-time" class="muted" style="font-size:14px">Time</label><input id="rm-time" type="time" value="19:00" style="width:auto;min-height:38px">
         </div>
-        <p id="rm-status" role="status" style="font-size:14px"></p>
+        <div class="set-row">
+          <div class="set-txt"><b>Target retention</b><small>How sure you want to be of remembering a card when it comes back. Higher means more reviews.</small></div>
+          <div class="seg" role="group" aria-label="Target retention" id="seg-ret">
+            <button type="button" data-v="0.85" aria-pressed="false">85%</button>
+            <button type="button" data-v="0.9" aria-pressed="true">90%</button>
+            <button type="button" data-v="0.95" aria-pressed="false">95%</button>
+          </div>
+        </div>
+        <div class="set-row">
+          <div class="set-txt"><b>Review timing</b><small>Learn how fast you forget from your own answers, and space cards to match. Cards change as you review them; nothing moves all at once.</small></div>
+          <div class="seg" role="group" aria-label="Review timing" id="seg-tune">
+            <button type="button" data-v="1" aria-pressed="true">Learn from me</button>
+            <button type="button" data-v="0" aria-pressed="false">Standard</button>
+          </div>
+          <div class="full set-note"><p id="rt-status" role="status"></p><button id="rt-go" class="btn small hidden" type="button">Update now</button></div>
+        </div>
+        <label class="set-row tog">
+          <span class="set-txt"><b>First look at new cards</b><small>See a new card with its answer and no clock, then get quizzed on it a few cards later.</small></span>
+          <input id="set-look" class="switch" type="checkbox" role="switch" checked>
+        </label>
+        <label class="set-row tog">
+          <span class="set-txt"><b>Ask new cards twice</b><small>A new card you get right comes back a few cards later, and you answer from memory before you see the choices. Its review date doesn't change.</small></span>
+          <input id="set-twice" class="switch" type="checkbox" role="switch" checked>
+        </label>
       </div>
-      <div class="panel" style="gap:10px">
-        <h3>Sound</h3>
-        <p class="muted" style="font-size:14px">Music, sound effects, volumes and Quiet mode. The Sound button at the top opens the same controls. Soundtracks and sound packs are in the Shop, under Style.</p>
-        <div class="form-actions"><button id="set-sound" class="btn" type="button">Open sound controls</button></div>
+      <div class="panel set-list" id="rm-panel">
+        <div class="set-row">
+          <div class="set-txt"><b>Daily reminder</b><small>One notification a day, only when cards are due or your streak is about to end.</small></div>
+          <div id="rm-controls" class="form-actions">
+            <label for="rm-time" class="muted" style="font-size:14px">Time</label><input id="rm-time" type="time" value="19:00">
+            <input id="rm-on" class="switch" type="checkbox" role="switch" aria-label="Daily reminder">
+          </div>
+          <p id="rm-status" class="full" role="status"></p>
+        </div>
+        <div class="set-row">
+          <div class="set-txt"><b>Sound</b><small>Music, effects, volumes and Quiet mode. Soundtracks and sound packs are in the Shop, under Style.</small></div>
+          <button id="set-sound" class="btn" type="button">Open sound controls</button>
+        </div>
       </div>
       </div>
       <div class="pane" data-pane="sync">
       <div class="panel" style="gap:12px" id="sync-panel">
         <h3>Sync across devices</h3>
-        <p class="muted" style="font-size:14px">Optional. Keep decks, review schedules, coins, unlocks, pictures and audio in sync using storage you control. Leave it off to stay device-only.</p>
+        <p class="muted" style="font-size:14px">Keep your decks, reviews, coins and unlocks the same on every device, using storage you control. Leave it off to stay on this device only.</p>
         <div class="seg" role="group" aria-label="Sync method" id="sync-kind">
           <button type="button" data-kind="off" aria-pressed="true">Off</button>
           <button type="button" data-kind="gdrive" aria-pressed="false">Google Drive</button>
@@ -1436,7 +1589,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
           </div>
         </div>
 
-        <label class="check" style="font-size:14px"><input id="sync-auto" type="checkbox" checked> Auto-sync on open, after each drill, and when changes save</label>
+        <label class="set-row tog" style="padding:0;border:0"><span class="set-txt"><b>Sync by itself</b><small>When the app opens, after each drill and when changes save.</small></span><input id="sync-auto" class="switch" type="checkbox" role="switch" checked></label>
         <div class="sync-row">
           <span id="sync-last" class="muted">Last sync: never.</span>
           <button id="sync-now" class="btn primary small" type="button" disabled>Sync now</button>
@@ -1447,21 +1600,31 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
       <div class="pane" data-pane="backup">
       <div class="panel" style="gap:10px">
         <h3>Backup</h3>
-        <p class="muted" style="font-size:14px">Save everything (decks, progress, coins, unlocks, pictures and audio) as one file. Loading a backup merges by default, keeping each card's most recent review.</p>
-        <p id="bk-last" class="muted" style="font-size:13px"></p>
-        <label class="check" style="font-size:14px"><input id="bk-merge" type="checkbox" checked> Merge with this device (keeps each card's most recent review; uncheck to replace matching decks)</label>
+        <p class="muted" style="font-size:14px">One file with everything: decks, progress, coins, unlocks, pictures and audio.</p>
         <div class="form-actions">
           <button id="bk-save" class="btn primary" type="button">Save backup file</button>
-          <button id="bk-load" class="btn" type="button">Load backup file</button>
-          <input id="bk-file" type="file" accept=".zip,.json" class="hidden">
+          <span id="bk-last" class="muted" style="font-size:14px"></span>
         </div>
-        <p class="muted" style="font-size:14px">Or copy it as text (decks and progress only, no pictures or audio):</p>
-        <div class="form-actions">
-          <button id="bk-copy" class="btn" type="button">Copy backup</button>
-          <button id="bk-show" class="btn" type="button">Show backup text</button>
-          <button id="bk-restore" class="btn danger" type="button">Restore from backup</button>
+        <div class="set-row" style="padding-bottom:4px">
+          <div class="set-txt"><b>Load a backup</b><small>Merging keeps each card's most recent review. Turn it off to replace matching decks with the backup's copy.</small></div>
+          <div class="form-actions">
+            <button id="bk-load" class="btn" type="button">Load backup file</button>
+            <label class="check"><input id="bk-merge" type="checkbox" checked> Merge with this device</label>
+            <input id="bk-file" type="file" accept=".zip,.json" class="hidden">
+          </div>
         </div>
-        <textarea id="bk-text" class="hidden" style="min-height:140px" aria-label="Backup text"></textarea>
+        <details class="howto">
+          <summary>Copy or paste a backup as text</summary>
+          <div style="display:grid;gap:10px;margin-top:8px">
+            <p class="muted">Decks and progress only, no pictures or audio.</p>
+            <div class="form-actions">
+              <button id="bk-copy" class="btn small" type="button">Copy backup</button>
+              <button id="bk-show" class="btn small" type="button">Show backup text</button>
+              <button id="bk-restore" class="btn small danger" type="button">Restore from text</button>
+            </div>
+            <textarea id="bk-text" class="hidden" style="min-height:140px" aria-label="Backup text"></textarea>
+          </div>
+        </details>
         <span id="bk-status" class="status" role="status" aria-live="polite"></span>
       </div>
       <div class="panel" style="gap:12px">
@@ -1495,10 +1658,8 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
   <section id="view-shop" class="hidden" aria-label="Shop">
     <div class="drill" style="gap:16px">
       <div class="lib-head">
-        <div style="display:grid;gap:4px">
-          <h2>Shop</h2>
-          <p class="summary">You have <strong id="shop-coins">$0</strong>. Earn more with right answers, combos, loot crates and daily goals.</p>
-        </div>
+        <h2>Shop</h2>
+        <div class="wallet" id="shop-wallet" role="group" aria-label="What you have to spend"></div>
       </div>
       <div id="shop-groups" class="seg wide" role="group" aria-label="Shop sections"></div>
       <div id="shop-tabs" class="chips" role="tablist" aria-label="In this section"></div>
@@ -1509,10 +1670,8 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
 
   <!-- NEW DECK -->
   <section id="view-new" class="hidden" aria-label="New deck">
-    <div class="lib-head" style="margin-bottom:16px">
-      <h2>Add a deck</h2>
-      <button id="btn-new-back" class="btn" type="button">&larr; Back to decks</button>
-    </div>
+    <button id="btn-new-back" class="btn small" type="button" style="margin-bottom:16px">Back to decks</button>
+    <h2 style="margin-bottom:14px">Add a deck</h2>
     <div id="new-tabs" class="chips" role="group" aria-label="Ways to add a deck" style="margin-bottom:16px">
       <button class="chip" type="button" data-tab="import">Import Anki or a file</button>
       <button class="chip" type="button" data-tab="blank">Type your own</button>
@@ -1622,12 +1781,12 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     <div class="panel" data-pane="json">
       <div style="display:grid;gap:4px">
         <h2>Paste a deck</h2>
-        <p class="muted" style="font-size:15px">Paste one deck or a JSON array of multiple decks (<code>[{"title":"…","cards":[…]}, …]</code>), or pick one or more <code>.json</code> files under Import Anki or a file.</p>
+        <p class="muted" style="font-size:15px">One deck, or a list of decks in square brackets. JSON files go under Import Anki or a file.</p>
       </div>
       <div class="field">
         <label for="json-in">Deck JSON</label>
         <textarea id="json-in" style="min-height:120px" placeholder='{"title":"…","cards":[{"q":"…","choices":["…","…","…","…"],"answer":0,"explain":"…"}]}'></textarea>
-        <label class="check"><input id="json-merge" type="checkbox" checked> Update matching decks &amp; cards in place (keep progress) — untick to add as new decks</label>
+        <label class="check"><input id="json-merge" type="checkbox" checked> Update decks and cards I already have, and keep their progress</label>
         <div class="form-actions">
           <button id="btn-import" class="btn" type="button">Import deck(s)</button>
           <span id="import-status" class="status" role="status" aria-live="polite"></span>
@@ -1661,21 +1820,28 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     </div>
 
     <div class="panel" data-pane="import">
-      <div style="display:grid;gap:4px">
-        <h2>Import cards</h2>
-        <p class="muted" style="font-size:15px">Bring in Anki decks, Quizlet exports, JSON deck bundles, or your own lists — one or many at a time. Each card becomes a timed multiple-choice question, using answers from other cards in the deck as the wrong choices, and goes on the same spaced-repetition schedule.</p>
-      </div>
       <div class="field">
-        <label for="file-in">Anki decks (.apkg), deck files (.json), or text files (.txt, .csv) — select one or many</label>
-        <input id="file-in" type="file" accept=".apkg,.colpkg,.json,.txt,.csv,.tsv" multiple>
+        <label class="drop" for="file-in">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0L7 9m5-5l5 5M4 15v4a1 1 0 001 1h14a1 1 0 001-1v-4"/></svg>
+          <span><b>Choose files</b><span class="wide">or drop them here</span></span>
+          <small>Anki decks (.apkg), Quizlet or spreadsheet text (.txt, .csv, .tsv), or JSON. Pick as many as you like.</small>
+          <input id="file-in" class="vh" type="file" accept=".apkg,.colpkg,.json,.txt,.csv,.tsv" multiple>
+        </label>
         <div id="imp-files" class="imp-files hidden"></div>
-        <span class="hint">In Anki desktop: File → Export → Anki Deck Package, and tick "Include scheduling information" to bring your progress. Sub-decks, tags, cloze and image occlusion cards, pictures, sound, video and math all come over. Importing the same deck(s) again updates matching cards and keeps your progress.</span>
+        <details class="howto">
+          <summary>Getting your decks out of Anki</summary>
+          <ol>
+            <li>In Anki on a computer, open File, then Export, and pick Anki Deck Package.</li>
+            <li>Tick "Include scheduling information" to bring your progress along.</li>
+            <li>Choose the .apkg file above. Subdecks, tags, cloze and image occlusion cards, pictures, sound, video and math all come over.</li>
+          </ol>
+        </details>
       </div>
       <label id="imp-prog-row" class="check hidden"><input id="imp-prog" type="checkbox" checked> Bring over my Anki progress: due dates, intervals, suspended, buried and flagged cards</label>
       <div class="field">
-        <label for="pairs-in">Or type or paste cards, one per line</label>
+        <label for="pairs-in">Or paste a list, one card per line</label>
         <textarea id="pairs-in" style="min-height:140px" placeholder="Port 22 :: SSH&#10;Port 443 :: HTTPS&#10;{{c1::OSPF}} is a link-state routing protocol"></textarea>
-        <span class="hint">Split the question and answer with a tab, " :: ", " - " or a comma. Cloze lines like {{c1::OSPF}} work too. A Quizlet export (tab between term and definition) pastes straight in.</span>
+        <span class="hint">Put a tab, " :: ", " - " or a comma between the question and the answer. A Quizlet export pastes straight in.</span>
       </div>
       <div id="imp-map" class="field hidden">
         <span class="label">Columns</span>
@@ -1709,10 +1875,10 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
           <label for="imp-folder">Folder</label>
           <select id="imp-folder" class="sel" data-folder-pick></select>
           <input id="imp-folder-new" type="text" class="hidden" maxlength="40" placeholder="New folder name" aria-label="New folder name">
-          <span class="hint">Every new deck from this import goes here, sub-decks included. Decks you already had stay where they are.</span>
+          <span class="hint">New decks go here. Decks you already had stay where they are.</span>
         </div>
       </div>
-      <label class="check"><input id="imp-merge" type="checkbox" checked> Update matching decks &amp; cards in place (keep progress) — untick to re-add as new decks</label>
+      <label class="check"><input id="imp-merge" type="checkbox" checked> Update decks and cards I already have, and keep their progress</label>
       <div id="imp-preview" class="imp-preview hidden" role="status" aria-live="polite"></div>
       <div class="form-actions">
         <button id="btn-imp-preview" class="btn" type="button">Preview import</button>
@@ -1777,25 +1943,18 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
         <div id="d-editor" class="d-editor hidden" role="dialog" aria-label="Edit card"></div>
         <img id="d-img" class="qimg hidden" alt="Picture for this question">
         <div id="d-q" class="qtext"></div>
-        <button id="d-say" class="btn small hidden" type="button" style="justify-self:start">Hear it</button>
-        <button id="d-play" class="btn small hidden" type="button" style="justify-self:start" title="Play this card's audio again (R)">&#9654; Play audio</button>
+        <div id="d-hear" class="hear"><button id="d-say" class="btn small hidden" type="button">Hear it</button>
+        <button id="d-play" class="btn small hidden" type="button" title="Play this card's audio again (R)">&#9654; Play audio</button></div>
         <div id="d-vid" class="vids"></div>
         <div id="d-choices" class="choices"></div>
         <form id="d-typeform" class="typeform hidden" autocomplete="off">
           <input id="d-type" type="text" placeholder="Type the answer" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Your answer">
           <button class="btn primary" type="submit">Check</button>
         </form>
-        <div id="d-thinkbar" class="hidden"><button id="btn-think" class="btn primary reveal" type="button">Got it in my head: show choices (Space)</button></div>
-        <div id="d-flipbar" class="hidden"><button id="btn-reveal" class="btn primary reveal" type="button">Show answer (Space)</button></div>
-        <div id="d-idkbar" class="idkbar hidden">
-          <button id="btn-idk" class="btn small" type="button" title="Show the answer and count this card as one to relearn (0 or X). Costs no coins.">I don't know (0)</button>
-          <button id="btn-guess" class="btn small" type="button" aria-pressed="false" title="Mark your next pick as a guess (G) to practice it in Weak Spots.">I'm guessing (G)</button>
-          <button id="btn-hook" class="btn small hidden" type="button" title="Show the memory hook you wrote for this card (J). A right answer then counts as Hard.">Show my hook (J)</button>
-        </div>
         <div id="d-flash" class="flash" aria-live="polite"></div>
-        <div id="d-feedback" class="feedback bad hidden" aria-live="assertive">
-          <span id="d-verdict" class="verdict">Missed</span>
-          <p id="d-arow"><span class="muted">Answer:</span> <b id="d-answer"></b></p>
+        <div id="d-feedback" class="feedback hidden">
+          <p id="d-full" class="full hidden"></p>
+          <div id="d-ahear" class="hear"></div>
           <img id="d-aimg" class="aimg hidden" alt="Answer picture">
           <div id="d-io" class="hidden" style="display:grid"></div>
           <div id="d-avid" class="vids"></div>
@@ -1803,19 +1962,32 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
           <div id="d-hook" class="hook hidden"></div>
           <p id="d-explain"></p>
           <div id="d-ahtml" class="ahtml hidden"></div>
-          <div id="d-grades" class="grades hidden" aria-label="How well did you remember it?"></div>
-          <p id="d-swipe-tip" class="swipe-tip hidden">Swipe ← Again · → Good · ↑ Easy</p>
-          <div class="row">
-            <a id="d-rewatch" class="hidden" href="#" target="_blank" rel="noopener">Rewatch this part</a>
-            <button id="btn-right" class="btn small hidden" type="button" title="Count this one as right (Y)">I was right (Y)</button>
-            <button id="btn-nolook" class="btn small hidden" type="button">Skip first looks</button>
-            <button id="btn-stay" class="btn small hidden" type="button">Stay on this card</button>
-            <button id="btn-next" class="btn primary small" type="button">Next card (Enter)</button>
+          <a id="d-rewatch" class="hidden" href="#" target="_blank" rel="noopener">Rewatch this part</a>
+        </div>
+      </div>
+      <div id="d-dock" class="dock" data-state="ask">
+        <div class="dock-say" aria-live="assertive">
+          <b id="d-verdict" class="verdict">Missed</b>
+          <p id="d-arow"><span class="muted">Answer:</span> <b id="d-answer"></b></p>
+        </div>
+        <p id="d-swipe-tip" class="swipe-tip hidden">Swipe left for Again, right for Good, up for Easy</p>
+        <div id="d-grades" class="grades hidden" role="group" aria-label="How well did you remember it?"></div>
+        <div id="d-thinkbar" class="hidden"><button id="btn-think" class="btn primary reveal" type="button">Got it in my head: show choices<span class="kh"> (Space)</span></button></div>
+        <div id="d-flipbar" class="hidden"><button id="btn-reveal" class="btn primary reveal" type="button">Show answer<span class="kh"> (Space)</span></button></div>
+        <div class="dock-acts">
+          <div id="d-idkbar" class="idkbar hidden">
+            <button id="btn-idk" class="btn small" type="button" title="Show the answer and count this card as one to relearn (0 or X). Costs no coins.">I don't know<span class="kh"> (0)</span></button>
+            <button id="btn-guess" class="btn small" type="button" aria-pressed="false" title="Mark your next pick as a guess (G) to practice it in Weak Spots.">I'm guessing<span class="kh"> (G)</span></button>
+            <button id="btn-hook" class="btn small hidden" type="button" title="Show the memory hook you wrote for this card (J). A right answer then counts as Hard.">Show my hook<span class="kh"> (J)</span></button>
           </div>
+          <button id="btn-right" class="btn small hidden" type="button" title="Count this one as right (Y)">I was right<span class="kh"> (Y)</span></button>
+          <button id="btn-nolook" class="btn small hidden" type="button">Skip first looks</button>
+          <button id="btn-stay" class="btn small hidden" type="button" aria-label="Stay on this card"><span>Stay<span class="wide"> on this card</span></span></button>
+          <button id="btn-next" class="btn primary" type="button">Next card<span class="kh"> (Enter)</span></button>
         </div>
       </div>
       <div class="d-score"><span><b id="d-score">0</b> correct</span><span><b id="d-coins">$0</b></span><button id="btn-last-guess" class="btn small hidden" type="button" title="Mark the previous card as a guess to practice it in Weak Spots">Last was a guess</button></div>
-      <p class="keys-help">Keys: 1–4 or A–D to answer · 0 or X I don't know · G I'm guessing · J show your memory hook · S star card · F flag · B bury · Shift+S suspend · Shift+E edit · Y I was right (after a miss) · Space shows the answer in Flip mode · P pause · T timer on/off · M music · Q quiet mode · H hands-free · U undo · Enter for next · Esc to end.</p>
+      <div class="keys-help" role="note" aria-label="Keyboard shortcuts"><span><kbd>1–4</kbd> answer</span><span><kbd>0</kbd> I don't know</span><span><kbd>G</kbd> I'm guessing</span><span><kbd>J</kbd> my hook</span><span><kbd>Space</kbd> show the answer</span><span><kbd>Enter</kbd> next card</span><span><kbd>Y</kbd> I was right</span><span><kbd>U</kbd> undo</span><span><kbd>P</kbd> pause</span><span><kbd>S</kbd> star</span><span><kbd>F</kbd> flag</span><span><kbd>B</kbd> bury</span><span><kbd>Shift+S</kbd> suspend</span><span><kbd>Shift+E</kbd> edit</span><span><kbd>T</kbd> timer</span><span><kbd>M</kbd> music</span><span><kbd>Q</kbd> quiet mode</span><span><kbd>H</kbd> hands-free</span><span><kbd>Esc</kbd> end the drill</span></div>
     </div>
   </section>
 
@@ -2893,20 +3065,20 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
   ];
   // Pets: equip one (plus a 50% support pet at Prestige 5). Each levels up as you study (or with treats), and its perk grows with it. Perks never change scheduling.
   const PETS = [
-    { id: "cat", face: "\u{1F408}", name: "Shop Cat", price: 3000, perk: "coins", per: 2, desc: "More coins on every right answer.", fmt: v => `+${v}% coins` },
-    { id: "owl", face: "\u{1F989}", name: "Night Owl", price: 3500, perk: "xp", per: 3, desc: "More XP on every answer.", fmt: v => `+${v}% XP` },
-    { id: "fox", face: "\u{1F98A}", name: "Lucky Fox", price: 5500, perk: "luck", per: 0.6, desc: "Better loot crate chance.", fmt: v => `+${v} crate chance` },
-    { id: "turtle", face: "\u{1F422}", name: "Iron Turtle", price: 7000, perk: "chest", per: 15, desc: "Bigger daily chest.", fmt: v => `+${v}% chest` },
-    { id: "robot", face: "\u{1F916}", name: "Robo Pup", price: 10000, perk: "jackpot", per: 0.8, desc: "Chance any right answer pays 2.5x.", fmt: v => `${v}% chance of 2.5x` },
-    { id: "crow", face: "\u{1F426}\u200D\u2B1B", name: "Storm Crow", price: 12000, perk: "bounty", per: 3, desc: "Bigger end-of-drill Accuracy Bounty.", fmt: v => `+${v}% drill bounty` },
-    { id: "eagle", face: "\u{1F985}", name: "Combo Eagle", price: 18000, perk: "combo", per: 0.25, desc: "Raises your combo cap.", fmt: v => `+x${v} combo cap` },
-    { id: "wolf", face: "\u{1F43A}", name: "Clockwork Wolf", price: 22000, perk: "speed", per: 4, desc: "Bigger bonus on fast answers.", fmt: v => `+${v}% speed bonus` },
-    { id: "dragon", face: "\u{1F409}", name: "Data Dragon", price: 30000, perk: "both", per: 2, desc: "More coins and more XP.", fmt: v => `+${v}% coins and XP` },
-    { id: "octopus", face: "\u{1F988}", name: "Vault Shark", price: 38000, perk: "crateq", per: 0.08, desc: "Hunts down bigger coin hauls inside loot crates.", fmt: v => `+x${v} crate quality` },
-    { id: "unicorn", face: "\u{1F981}", name: "Legendary Lion", price: 65000, perk: "legend", per: 1, desc: "Coins, XP, chest and crate chance at once.", fmt: v => `+${v}% coins, XP and chest, +${(v * 0.2).toFixed(1)} crate chance` },
-    { id: "griffin", face: "\u{1F985}", name: "Gilded Griffin", price: 0, excl: "prestige:5", perk: "all", per: 1.5, desc: "Prestige 5 guardian: boosts coins, XP, speed, bounty, chest, crates and relic find.", fmt: v => `+${v}% core perks & ${(v * 1.5).toFixed(1)}% relic find` },
-    { id: "phoenix", face: "\u{1F996}", name: "Relic Rex", price: 0, excl: "bm:phoenix", perk: "relic", per: 4, desc: "Unearths rare relics on unassisted answers.", fmt: v => `+${v}% relic find` },
-    { id: "sphinx", face: "\u{1F42F}", name: "Shadow Tiger", price: 0, excl: "bm:sphinx", perk: "token", per: 1.5, desc: "Chance for +1 Black Market token on right answers at a 15+ streak.", fmt: v => `${v}% token chance (15+ streak)` }
+    { id: "cat", name: "Shop Cat", price: 3000, perk: "coins", per: 2, desc: "More coins on every right answer.", fmt: v => `+${v}% coins` },
+    { id: "owl", name: "Night Owl", price: 3500, perk: "xp", per: 3, desc: "More XP on every answer.", fmt: v => `+${v}% XP` },
+    { id: "fox", name: "Lucky Fox", price: 5500, perk: "luck", per: 0.6, desc: "Better loot crate chance.", fmt: v => `+${v} crate chance` },
+    { id: "turtle", name: "Iron Turtle", price: 7000, perk: "chest", per: 15, desc: "Bigger daily chest.", fmt: v => `+${v}% chest` },
+    { id: "robot", name: "Robo Pup", price: 10000, perk: "jackpot", per: 0.8, desc: "Chance any right answer pays 2.5x.", fmt: v => `${v}% chance of 2.5x` },
+    { id: "crow", name: "Storm Crow", price: 12000, perk: "bounty", per: 3, desc: "Bigger end-of-drill Accuracy Bounty.", fmt: v => `+${v}% drill bounty` },
+    { id: "eagle", name: "Combo Eagle", price: 18000, perk: "combo", per: 0.25, desc: "Raises your combo cap.", fmt: v => `+x${v} combo cap` },
+    { id: "wolf", name: "Clockwork Wolf", price: 22000, perk: "speed", per: 4, desc: "Bigger bonus on fast answers.", fmt: v => `+${v}% speed bonus` },
+    { id: "dragon", name: "Data Dragon", price: 30000, perk: "both", per: 2, desc: "More coins and more XP.", fmt: v => `+${v}% coins and XP` },
+    { id: "octopus", name: "Vault Shark", price: 38000, perk: "crateq", per: 0.08, desc: "Hunts down bigger coin hauls inside loot crates.", fmt: v => `+x${v} crate quality` },
+    { id: "unicorn", name: "Legendary Lion", price: 65000, perk: "legend", per: 1, desc: "Coins, XP, chest and crate chance at once.", fmt: v => `+${v}% coins, XP and chest, +${(v * 0.2).toFixed(1)} crate chance` },
+    { id: "griffin", name: "Gilded Griffin", price: 0, excl: "prestige:5", perk: "all", per: 1.5, desc: "Prestige 5 guardian: boosts coins, XP, speed, bounty, chest, crates and relic find.", fmt: v => `+${v}% core perks & ${(v * 1.5).toFixed(1)}% relic find` },
+    { id: "phoenix", name: "Relic Rex", price: 0, excl: "bm:phoenix", perk: "relic", per: 4, desc: "Unearths rare relics on unassisted answers.", fmt: v => `+${v}% relic find` },
+    { id: "sphinx", name: "Shadow Tiger", price: 0, excl: "bm:sphinx", perk: "token", per: 1.5, desc: "Chance for +1 Black Market token on right answers at a 15+ streak.", fmt: v => `${v}% token chance (15+ streak)` }
   ];
   // Pets level to 10 with study or treats. Past 10 they "ascend" to 25: study only (no treats), steeper, and each level adds half as much.
   const PET_MAX = 10, PET_ASC = 25, TREAT_PRICE = 500, TREAT_XP = 60;
@@ -3067,7 +3239,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     if (!id || !(P.pets || []).includes(id)) return;
     const before = petLevel(id).lvl; P.petXp = P.petXp || {}; P.petXp[id] = (P.petXp[id] || 0) + n;
     const after = petLevel(id).lvl;
-    if (after > before) { const pet = PETS.find(x => x.id === id); if (pet) toast(`${pet.face} ${pet.name} reached level ${after}!`, "gold"); }
+    if (after > before) { const pet = PETS.find(x => x.id === id); if (pet) toast(`${pet.name} reached level ${after}!`, "gold"); }
   }
   function feedPet(n, fromTreat = false) {
     const mult = fromTreat ? 1 : (1 + overclockVal("pet") / 100 + (S && S.overclockLeft > 0 ? 0.5 : 0));
@@ -3146,6 +3318,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     { id: "tower", name: "Tower Climber", desc: "Highest floor cleared in the Monster Tower.", goals: [3, 6, 10, 16, 25], have: () => (P.stats && P.stats.towerBest) || 0 }
   ];
   const trialClaimed = id => (P.trials && P.trials[id]) || 0;
+  const trialReady = t => trialClaimed(t.id) < t.goals.length && t.have() >= t.goals[trialClaimed(t.id)];
   const totalTrialTiers = () => TRIALS.reduce((s, t) => s + trialClaimed(t.id), 0);
   function claimTrial(id) {
     const t = TRIALS.find(x => x.id === id); if (!t) return;
@@ -3772,7 +3945,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     useStreakFreezes();
     const L = levelInfo(P.xp);
     const stat = (label, value, cls) => el("div", { class: "hud-stat" + (cls ? " " + cls : "") }, [el("small", { text: label }), el("b", { text: value })]);
-    const petBadge = (id, tag) => { const pet = PETS.find(x => x.id === id && (P.pets || []).includes(x.id)); if (!pet) return null; const L2 = petLevel(pet.id); return el("div", { class: "hud-pet", title: `${tag ? tag + ": " : ""}${pet.name}: ${pet.fmt(petVal(pet, L2.lvl))}${tag ? " (50%)" : ""}` }, [el("b", { text: pet.face }), el("span", { text: `${pet.name}${tag ? " (50%)" : ""}\nLv ${L2.lvl}` + (L2.need ? ` \u00b7 ${L2.into}/${L2.need}` : " MAX") })]); };
+    const petBadge = (id, tag) => { const pet = PETS.find(x => x.id === id && (P.pets || []).includes(x.id)); if (!pet) return null; const L2 = petLevel(pet.id); return el("div", { class: "hud-pet", title: `${tag ? tag + ": " : ""}${pet.name}: ${pet.fmt(petVal(pet, L2.lvl))}${tag ? " (50%)" : ""}` }, [petArt(pet.id), el("span", { text: `${pet.name}${tag ? " (50%)" : ""}\nLv ${L2.lvl}` + (L2.need ? ` \u00b7 ${L2.into}/${L2.need}` : " MAX") })]); };
     const monT = monumentTier();
     hud.textContent = "";
     hud.append(
@@ -3787,10 +3960,46 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
         (P.prestige || 0) >= 5 && P.pet2 && P.pet2 !== P.pet ? petBadge(P.pet2, "Support") : null,
         stat("Best combo", String(P.bestCombo || 0)),
         P.items.streakfreeze ? stat("Streak freezes", String(P.items.streakfreeze)) : null,
-        P.lastChest !== dayKey() ? el("button", { class: "btn chest", type: "button", onclick: openDailyChest }, "Open daily chest") : null
+        P.lastChest !== dayKey() ? el("button", { class: "btn chest", type: "button", onclick: openDailyChest }, [chestArt("gold"), "Open daily chest"]) : null
       ])
     );
   }
+
+  // ---------- Pixel art for the shop, in the monsters' style ----------
+  // Pets (7x12) and chests (8x13) are left halves, mirrored, one letter a pixel. Icons are 8x8 in one color, one byte a row.
+  const INK = { k: "#141a3c", w: "#ffffff", s: "#e8ecf7", g: "#9aa3bd", d: "#5b6484", o: "#e8762c", O: "#b8501a", y: "#ffcf4a", Y: "#c98f12", r: "#d8344f", R: "#9c1f3b", p: "#f49ab0", b: "#3f7fe0", B: "#2550a8", c: "#7fd3f0", n: "#2f9e6b", N: "#1d6e4b", t: "#a5663a", T: "#6d3f22", m: "#f3dcb6", v: "#7b4bd6", V: "#4e2c98", l: "#b7e05a", u: "#3d4675" };
+  const PET_ART = {
+    cat: "k......kok....koOk..kkoookkkkooOoookowwoookowkoookooooopkoOoook.kooomm..kooom...kkkk",
+    owl: "k......ktk....kttkkkkktTttttktwwwtttwwwwwttwwkkwttwwkkwyktwwwyyktttttY.kTtTtT..kkkkk",
+    fox: "k......kok....kook...koOokkkkooooookooooowkookoookwoooookwwoooo.kwwwow..kwwwk...kkkk",
+    turtle: "....kkk..kkNnN.kNnnNnkNnNnnNknnnNnnkkkkkkkknlllllknlklllklllwll.klllll..kllkk...kkk.",
+    robot: "..k.....krk.....k.kkk.kkkgggkdgggggkdgkkkkkdkcckkkdkcckkkdgkkkk.kggggg.kgkwkw..kkkkk",
+    crow: "....kkk..kkuuu.kuuuuu.kuuukukuuuwwukuuuwkukuuuuyykuuuuyY.kuuuuy.kukuuu..kkkuu....kkk",
+    eagle: "....kkk..kkwww.kwwwww.kkkwwwkwwwkkwkwwykwwkwwwwyykswwyyy.kswwYy.ktsswYktTtssskkkkkkk",
+    wolf: "k......kgk....kggk...kgdgkkkkggggggkgyggggkgkyggskgggssskdggsss.kdgssk..kdsss...kkkk",
+    dragon: "k.....ykyk...y.kyk.kk..knnnn.knnnNnknnynnnknnkynnknnnnnnkNnllll.knlkll.kNllww..kkkkk",
+    octopus: "......k.....kB....kBb...kBbb..kBbbb.kBbbbb.kbkbbbkBbbbbskbbbssskbbkwkw.kbskkk..kkkkk",
+    unicorn: "..kkkkk.kOOoOokOoOooOkOOyyyykOyyyyyOoykyyYkOyyyyykoyyymmkOoymmkkOoymmm.kOoymk..kkOkk",
+    griffin: "y......yk.kkkkyykYyyy.kYyyyykYyykkykyywkyykyyyyookYyyooO.kYyyoO.kyYyyokyyYYyykkkkkkk",
+    phoenix: "..kkkkk.krrrrrkrRrrrrkrrkkrrkrrykrrkrrrrrrkrrrrRrkRrpppp.kwpwpw.kkkkkk.kRwpwp..kkkkk",
+    sphinx: "k......kvk..k.kvpkkVkkvvVvVVkVvvVvvVvvyyvVkVvykvvVvvvvsVkVVvssp.kvvssk..kvvss...kkkk"
+  };
+  const CHEST_ART = "..kkkkkk.k122222k1222222k1222222k1222233kkkkkk3kk3333k3wkkkkkk3kk1222k33k1222222k1222222k1111111kkkkkkkk";
+  const CHEST_INK = { basic: { 1: "#7a4526", 2: "#a5663a", 3: "#9aa3bd" }, gold: { 1: "#b8790c", 2: "#f2b72e", 3: "#fff0b8" }, legend: { 1: "#4e2c98", 2: "#7b4bd6", 3: "#ffcf4a" }, mythic: { 1: "#8e1f5d", 2: "#e0448e", 3: "#7fd3f0" }, vault: { 1: "#2c3558", 2: "#5b6484", 3: "#ffcf4a" } };
+  const PIX = { uav: "0018183cffbd1824", care: "3c7effa542183c3c", overclock: "0c1830fe7e0c1830", trophy: "7effbd99ff3c183c", cash: "3c7ee7e7e7e77e3c", emp: "422499a5a5992442", jugg: "ff818999a5bd4218", chopper: "fe10387f7d397c00", scanner: "3c4299a5a199423c", gunship: "18183cffff5a1824", airstrike: "060e1c387050a080", vtol: "18183c7effdb1866", orbital: "c3dbffdbc3183c00", chopgun: "fe10387f7d3f0a15", supernova: "1054387f38541092", nuke: "3c7effdb183c7e00", money: "3c7ee7e7e7e77e3c", combo: "10183a7e7e6e663c", speed: "3c4291919d81423c", insure: "e7ffffff7e7e3c18", luck: "7e81a58181a5817e", xp: "1818ff7e3c7e6642", bounty: "3c4299bdbd99423c", crateq: "3c42ffa55a241800", chest: "7e81ff999981ff00", headstart: "407c7e7c40404040", sudden: "3c7eff99997e3c24", strict: "060f1e3c7870c080", ironman: "ffff7e3c183c7e7e", wager: "7e81a58181a5817e", relic: "3c42ffa55a241800", pet: "242481bd3c7e7e24", token: "183c66dbdb663c18", dust: "40e44e0420722702", streakfreeze: "995a3cffff3c5a99" };
+  const artMemo = new Map();
+  function pixelArt(id, art, half, ink = {}) {
+    let svg = artMemo.get(id);
+    if (!svg) {
+      const W = half * 2, runs = {};
+      [...art].forEach((ch, i) => { if (ch === ".") return; const c = ink[ch] || INK[ch], x = i % half, y = Math.floor(i / half); runs[c] = (runs[c] || "") + `M${x} ${y}h1v1h-1zM${W - 1 - x} ${y}h1v1h-1z`; });
+      svg = `<svg viewBox="0 0 ${W} ${art.length / half}" shape-rendering="crispEdges">${Object.entries(runs).map(([c, d]) => `<path fill="${c}" d="${d}"/>`).join("")}</svg>`;
+      artMemo.set(id, svg);
+    }
+    const s = el("span", { class: "art", "aria-hidden": "true" }); s.innerHTML = svg; return s;
+  }
+  const petArt = id => pixelArt("pet:" + id, PET_ART[id], 7), chestArt = id => pixelArt("box:" + id, CHEST_ART, 8, CHEST_INK[id]);
+  const shopIcon = (id, cls = "") => el("span", { class: "item-ico " + cls }, [boonIcon({ px: PIX[id] })]);
 
   let shopTab = "upgrades";
   const SHOP_GROUPS = [
@@ -3800,32 +4009,33 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
   ].map(([name, tabs]) => ({ name, tabs, last: tabs[0][0] }));
   const SHOP_TABS = SHOP_GROUPS.flatMap(g => g.tabs);
   const SHOP_NOTES = {
-    upgrades: "Permanent boosts for this Prestige run. Tier 2 upgrades require Mastery Gates, and prices scale up each Prestige star.",
-    prestige: "Max every upgrade, then start a new run for a permanent star. Overclock nodes and The Monument unlock at Prestige 1 and survive resets.",
-    challenges: "Toggle high-risk Challenge Modifiers for bonus coins, XP, and relic drops (plus a +10% synergy bonus per extra modifier). Complete escalating Skill Trials to earn coins, tokens, dust, and exclusive unlocks.",
-    pets: `Equip one pet (plus a 50% support pet at Prestige 5). It levels up as you answer cards (2 pet XP for a right answer, 1 for a miss). Treats skip ahead to level ${PET_MAX} and cost more at higher levels; past ${PET_MAX} pets ascend to ${PET_ASC} by studying only.`,
-    contracts: "Three new contracts every day and one every week. They pay tokens, and tokens are the only currency the Black Market takes. Coins can't buy tokens.",
-    relics: `About 1 in 250 right answers without help drops a relic. Mythic relics drop at ${MYTHIC_COMBO}+ combo; Celestial relics drop at ${COSMOS_COMBO}+ combo with a Challenge Modifier active. Duplicates become dust; dust crafts what's missing.`,
-    effects: "How your wins look and sound: the celebration burst on crates, level-ups and goals, and the sounds for right and wrong answers.",
-    trophies: "Earned, not bought. Hit a milestone, then claim the reward.",
-    powerups: `Pick 3 for your loadout (4 at Prestige 3+). They fire on their own when you get that many right in a row in a drill. A miss resets the count unless a Trophy System or shield saves it. The Tactical Nuke is always on at ${NUKE_AT}.`,
-    mystery: "A random prize every time. Bigger boxes cost more and offer better prizes. If you own everything in a guaranteed box, you get half the cost back plus relic dust. The Relic Vault unlocks at Prestige 2.",
-    themes: "Change the whole look of the app. Buy once, switch any time.",
-    music: "A new soundtrack: every song has a written melody, verse and chorus over a real band. Garage Funk is untouched. Preview any track for 20 seconds, even locked ones. In a drill the band comes in and speeds up, and a 5+ combo adds a harmony line.",
-    titles: "Show off a title under your level."
+    upgrades: "Boosts for this Prestige run. Higher levels open as you answer more cards.",
+    prestige: "Max every upgrade, then start a new run for a permanent star.",
+    challenges: "Make your drills harder for more coins, XP and relics. Two or more at once pay a bonus on top.",
+    pets: `Equip one and it levels up as you study. Treats skip ahead to level ${PET_MAX}. After that only studying counts, up to level ${PET_ASC}.`,
+    contracts: "Three new ones every day and one every week. They pay tokens, the only thing the Black Market takes.",
+    relics: "About 1 in 250 right answers without help drops a relic. Spares turn into dust, and dust crafts the ones you're missing.",
+    effects: "How your wins look and sound.",
+    trophies: "Earned by playing, never bought.",
+    powerups: "Equip three, or four from Prestige 3. Each one fires on its own once you get that many right in a row. A miss starts the count over.",
+    mystery: "A random prize every time. If you already own everything a box can hold, you get half its price back plus relic dust.",
+    themes: "Change the whole look. Buy once, switch any time.",
+    music: "Preview any track for 20 seconds, even a locked one. In a drill the band speeds up, and a combo of 5 adds a harmony line.",
+    titles: "Show one under your level on the Play screen."
   };
   function shopCard(cls, kids) { return el("article", { class: "item " + (cls || "") }, kids); }
   function renderShop() {
-    $("#shop-coins").textContent = money(P.coins);
+    $("#shop-wallet").replaceChildren(...[["money", money(P.coins), "", "Coins"], ["token", P.tokens || 0, plural(P.tokens || 0, "token").replace(/^[\d,]+ /, ""), "Black Market tokens"], ["dust", P.dust || 0, "dust", "Relic dust"]].map(([id, n, unit, title]) => el("span", { title }, [boonIcon({ px: PIX[id] }), el("b", { text: n.toLocaleString() }), unit])));
     const tabs = $("#shop-tabs"); tabs.textContent = "";
     const group = SHOP_GROUPS.find(g => g.tabs.some(t => t[0] === shopTab)), groups = $("#shop-groups");
     group.last = shopTab;
+    const won = trophyList(), ready = { trophies: won.filter(trophyReady).length, challenges: TRIALS.filter(trialReady).length };
     groups.textContent = "";
-    for (const g of SHOP_GROUPS) groups.append(el("button", { type: "button", "aria-pressed": String(g === group), onclick: () => { shopTab = g.last; renderShop(); } }, g.name));
-    for (const [id, label] of group.tabs) tabs.append(el("button", { class: "chip" + (shopTab === id ? " on" : ""), type: "button", role: "tab", "aria-selected": String(shopTab === id), onclick: () => { shopTab = id; renderShop(); } }, label));
+    for (const g of SHOP_GROUPS) groups.append(el("button", { type: "button", "aria-pressed": String(g === group), onclick: () => { shopTab = g.last; renderShop(); } }, [g.name, g.tabs.some(t => ready[t[0]]) ? el("i", { class: "ready-dot", "aria-label": "Something to claim" }) : null]));
+    for (const [id, label] of group.tabs) tabs.append(el("button", { class: "chip" + (shopTab === id ? " on" : ""), type: "button", role: "tab", "aria-selected": String(shopTab === id), onclick: () => { shopTab = id; renderShop(); } }, [label, ready[id] ? el("span", { class: "ready-n", "aria-label": `${ready[id]} to claim`, text: String(ready[id]) }) : null]));
     $("#shop-note").textContent = SHOP_NOTES[shopTab];
-    const body = $("#shop-body"); body.textContent = "";
-    const buyBtn = (price, onclick, label) => el("button", { class: "btn primary small", type: "button", disabled: P.coins < price, onclick }, label || `Buy \u00b7 ${money(price)}`);
+    const body = $("#shop-body"); body.textContent = ""; body.classList.toggle("mystery-grid", shopTab === "mystery");
+    const buyBtn = (price, onclick, label) => el("button", { class: "btn primary small", type: "button", disabled: P.coins < price, onclick }, label || `Buy for ${money(price)}`);
     if (shopTab === "prestige") {
       const allMax = UPGRADES.every(u => (P.upgrades[u.id] || 0) >= u.vals.length - 1), pr = P.prestige || 0;
       const pCost = prestigeCost(pr), pCardsNeed = prestigeNeedCards(pr), pCardsHave = P.runCards || 0;
@@ -3839,7 +4049,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
         pr >= PRESTIGE_MAX ? el("span", { class: "badge on", text: "Max prestige" })
           : !allMax ? el("button", { class: "btn small", type: "button", disabled: true }, `Max all upgrades first (${maxCount}/${UPGRADES.length})`)
           : pCardsHave < pCardsNeed ? el("button", { class: "btn small", type: "button", disabled: true }, `Need ${pCardsNeed.toLocaleString()} run cards (${pCardsHave.toLocaleString()}/${pCardsNeed.toLocaleString()})`)
-          : el("button", { class: "btn primary small", type: "button", disabled: !canPrestige, onclick: doPrestige }, `Prestige \u00b7 ${money(pCost)} (resets coins)`)
+          : el("button", { class: "btn primary small", type: "button", disabled: !canPrestige, onclick: doPrestige }, `Prestige for ${money(pCost)} (resets coins)`)
       ]));
       const LI = legendInfo(), nextU = LEGEND_UNLOCKS.find(u => u[0] > LI.rank);
       body.append(shopCard("prestige" + (pr < PRESTIGE_MAX ? " locked" : ""), [
@@ -3852,21 +4062,21 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
         el("p", { class: "muted", text: nextU ? `Next unlock, rank ${nextU[0]}: ${nextU[1]}.` : "Every Legend unlock earned." })
       ]));
       // Infinite Endgame: Overclock Nodes & The Monument (Prestige 1+, survive Prestige resets)
-      body.append(el("h3", { style: "grid-column:1/-1;margin:14px 0 0", text: pr < 1 ? "Infinite Overclock (unlocks at Prestige 1)" : "Infinite Overclock (survives Prestige)" }));
+      body.append(el("h3", { class: "shop-h", text: pr < 1 ? "Infinite Overclock (unlocks at Prestige 1)" : "Infinite Overclock (survives Prestige)" }));
       for (const oc of OVERCLOCKS) {
         const lvl = overclockLvl(oc.id), price = overclockPrice(oc, lvl), val = overclockVal(oc.id);
         const atCap = oc.cap && val >= oc.cap;
         body.append(shopCard("overclock" + (pr < 1 ? " locked" : ""), [
-          el("div", { class: "item-top" }, [el("h3", { text: oc.name }), el("span", { class: "count gold", text: `Lv ${lvl}` })]),
+          el("div", { class: "item-top" }, [shopIcon(oc.id, lvl ? "own" : ""), el("h3", { text: oc.name }), el("span", { class: "count gold", text: `Lv ${lvl}` })]),
           el("p", { class: "muted", text: oc.desc }),
           el("p", { class: "effect mono", text: atCap ? `Capped: ${oc.fmt(val)}` : `Now: ${oc.fmt(val)}` }),
           pr < 1 ? el("span", { class: "badge", text: "Locked: Prestige 1" })
             : atCap ? el("button", { class: "btn small", type: "button", disabled: true }, "Capped")
-            : buyBtn(price, () => buyOverclock(oc.id), `Overclock \u00b7 ${money(price)}`)
+            : buyBtn(price, () => buyOverclock(oc.id), `Overclock for ${money(price)}`)
         ]));
       }
       const mTier = monumentTier(), mDon = (P.monument && P.monument.donated) || 0, mNeed = monumentNeed(mTier), mRem = Math.max(0, mNeed - mDon);
-      body.append(el("h3", { style: "grid-column:1/-1;margin:14px 0 0", text: pr < 1 ? "The Monument (unlocks at Prestige 1)" : "The Monument (endless coin sink)" }));
+      body.append(el("h3", { class: "shop-h", text: pr < 1 ? "The Monument (unlocks at Prestige 1)" : "The Monument (endless coin sink)" }));
       body.append(shopCard("monument" + (pr < 1 ? " locked" : ""), [
         el("div", { class: "item-top" }, [el("h3", { text: `Tier ${mTier} \u00b7 ${monumentName(mTier)}` }), el("span", { class: "count gold", text: `+${mTier}% coins & XP` })]),
         el("p", { class: "muted", text: "Pour surplus coins into your Monument for permanent +1% coins & XP per tier. Tier 3 unlocks title Monumental, Tier 5 unlocks the Monolith theme, Tier 10 unlocks title Architect of Ages." }),
@@ -3884,39 +4094,39 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
         const lvl = P.upgrades[u.id] || 0, maxed = lvl >= u.vals.length - 1, price = maxed ? 0 : upgradePrice(lvl);
         const gate = maxed ? { ok: true, text: "" } : upgradeGate(lvl);
         body.append(shopCard("", [
-          el("div", { class: "item-top" }, [el("h3", { text: u.name }), el("div", { class: "pips", role: "img", "aria-label": `Level ${lvl} of ${u.vals.length - 1}` }, u.vals.slice(1).map((_, i) => el("i", { class: i < lvl ? "on" : "" })))]),
+          el("div", { class: "item-top" }, [shopIcon(u.id, lvl ? "own" : ""), el("h3", { text: u.name }), el("div", { class: "pips", role: "img", "aria-label": `Level ${lvl} of ${u.vals.length - 1}` }, u.vals.slice(1).map((_, i) => el("i", { class: i < lvl ? "on" : "" })))]),
           el("p", { class: "muted", text: u.desc }),
           el("p", { class: "effect mono", text: maxed ? `Maxed: ${u.fmt(u.vals[lvl])}` : `${u.fmt(u.vals[lvl])} \u2192 ${u.fmt(u.vals[lvl + 1])}` }),
           !maxed && !gate.ok ? el("p", { class: "gate", text: gate.text }) : null,
-          maxed ? el("button", { class: "btn small", type: "button", disabled: true }, "Maxed")
+          maxed ? null
             : !gate.ok ? el("button", { class: "btn small", type: "button", disabled: true }, "Gate locked")
-            : buyBtn(price, () => buyUpgrade(u.id), `Upgrade \u00b7 ${money(price)}`)
+            : buyBtn(price, () => buyUpgrade(u.id), `Upgrade for ${money(price)}`)
         ]));
       }
     } else if (shopTab === "challenges") {
       P.challenges = P.challenges || {};
       const cm = challengeMults();
-      body.append(el("div", { class: "mod-banner" }, [
-        el("div", {}, [el("strong", { text: `Active modifiers: ${cm.active}` }), el("span", { class: "muted", text: cm.syn ? ` (includes +${cm.syn}% synergy bonus!)` : " (enable 2+ for synergy bonus!)" })]),
-        el("b", { text: `+${cm.coins}% coins \u00b7 +${cm.xp}% XP \u00b7 +${cm.relic}% relic find` })
+      if (cm.active) body.append(el("div", { class: "mod-banner" }, [
+        el("div", {}, [el("strong", { text: `${plural(cm.active, "modifier")} on` }), el("span", { class: "muted", text: cm.syn ? `, with a ${cm.syn}% bonus for combining them` : ". Turn on another for a bonus on top" })]),
+        el("b", { text: `+${cm.coins}% coins, +${cm.xp}% XP, +${cm.relic}% relic finds` })
       ]));
       for (const c of CHALLENGES) {
         const on = !!P.challenges[c.id];
         const tag = c.id === "wager" ? "2x stake + token" : `+${c.coins}% coins / +${c.xp}% XP`;
         body.append(shopCard("challenge" + (on ? " on" : ""), [
-          el("div", { class: "item-top" }, [el("h3", { text: c.name }), el("span", { class: "count gold", text: tag })]),
+          el("div", { class: "item-top" }, [shopIcon(c.id, on ? "on" : ""), el("h3", { text: c.name }), el("span", { class: "count gold", text: tag })]),
           el("p", { class: "muted", text: c.desc }),
           el("button", { class: "btn small" + (on ? " primary" : ""), type: "button", "aria-pressed": String(on), onclick: () => { P.challenges[c.id] = !P.challenges[c.id]; saveProfile(); renderShop(); } }, on ? "Active (tap to disable)" : "Enable modifier")
         ]));
       }
-      body.append(el("h3", { style: "grid-column:1/-1;margin:14px 0 0", text: `Skill Trials \u00b7 ${totalTrialTiers()} / ${TRIALS.length * 5} tiers claimed` }));
-      body.append(el("p", { class: "muted", style: "grid-column:1/-1;margin:0", text: "10 tiers unlock the Eclipse theme & title Trialmaster. 15 tiers unlock The Gauntlet music track. 20 tiers unlock title Unbreakable." }));
+      body.append(el("h3", { class: "shop-h", text: `Skill trials, ${totalTrialTiers()} of ${TRIALS.length * 5} tiers claimed` }));
+      body.append(el("p", { class: "muted shop-p", text: "10 tiers unlock the Eclipse theme & title Trialmaster. 15 tiers unlock The Gauntlet music track. 20 tiers unlock title Unbreakable." }));
       for (const t of TRIALS) {
         const tier = trialClaimed(t.id), maxed = tier >= t.goals.length, have = t.have(), goal = maxed ? t.goals[t.goals.length - 1] : t.goals[tier];
         const ready = !maxed && have >= goal;
         const [rc, rt, rd] = maxed ? [0, 0, 0] : TRIAL_REWARDS[tier];
         body.append(shopCard("trophy" + (maxed ? " done" : ""), [
-          el("div", { class: "item-top" }, [el("h3", { text: t.name }), el("span", { class: "count gold", text: maxed ? "5/5 Complete" : `Tier ${tier + 1} \u00b7 ${money(rc)} + ${rt}t + ${rd}d` })]),
+          el("div", { class: "item-top" }, [el("h3", { text: t.name }), el("span", { class: "count gold", text: maxed ? "5/5 Complete" : `Tier ${tier + 1}: ${money(rc)}, ${plural(rt, "token")}, ${rd} dust` })]),
           el("p", { class: "muted", text: t.desc }),
           el("div", { class: "track", "aria-hidden": "true" }, [el("div", { class: "fill" + (have >= goal ? " done" : ""), style: `transform:scaleX(${Math.min(1, have / goal)})` })]),
           el("p", { class: "effect mono", text: `${Math.min(have, goal).toLocaleString()} / ${goal.toLocaleString()}` }),
@@ -3928,7 +4138,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
       ctState(); const n = P.ct.n, wn = P.cw.n, wk = weeklyNow(), now = new Date(), mid = new Date(now); mid.setHours(24, 0, 0, 0);
       const hrs = Math.max(1, Math.round((mid - now) / 36e5));
       $("#shop-note").textContent = SHOP_NOTES.contracts;
-      body.append(el("h3", { style: "grid-column:1/-1;margin:4px 0 0", text: `Today's contracts \u00b7 new ones in about ${hrs} hour${hrs > 1 ? "s" : ""}` }));
+      body.append(el("h3", { class: "shop-h" }, ["Today's contracts", el("small", { text: `New ones in about ${plural(hrs, "hour")}` })]));
       for (const c of contractsToday()) {
         const have = n[c.kind] || 0, done = P.ct.done.includes(c.key), [tok, cash] = CT_PAY[c.tier];
         body.append(shopCard("trophy" + (done ? " done" : ""), [
@@ -3948,7 +4158,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
         P.cw.done ? el("span", { class: "badge on", text: "Done" }) : null
       ]));
       P.bm = P.bm || [];
-      body.append(el("h3", { style: "grid-column:1/-1;margin:14px 0 0" }, ["Black Market \u00b7 ", el("span", { class: "tokens", text: `${P.tokens || 0} token${(P.tokens || 0) === 1 ? "" : "s"}` })]));
+      body.append(el("h3", { class: "shop-h" }, ["Black Market", el("small", { text: `You have ${plural(P.tokens || 0, "token")}` })]));
       for (const it of BM) {
         const owned = !it.repeat && P.bm.includes(it.id);
         body.append(shopCard(owned ? "owned" : "", [
@@ -3959,45 +4169,52 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
       }
     } else if (shopTab === "relics") {
       const all = RELIC_SETS.flatMap(z => z.relics.map((_, i) => relicId(z, i))), got = all.filter(id => relicCount(id) > 0).length;
-      $("#shop-note").textContent = `${SHOP_NOTES.relics} You have ${got} of ${all.length} relics and ${P.dust || 0} dust.`;
+      $("#shop-note").textContent = `${SHOP_NOTES.relics} You have ${got} of ${all.length}.`;
       for (const set of RELIC_SETS) {
         const have = set.relics.filter((_, i) => relicCount(relicId(set, i))).length, done = have === set.relics.length;
-        body.append(el("h3", { style: "grid-column:1/-1;margin:12px 0 0", text: `${set.name} set \u00b7 ${have}/${set.relics.length}` + (done ? " \u00b7 complete" : "") }));
-        body.append(el("p", { class: "muted", style: "grid-column:1/-1;margin:0", text: `Set bonus: ${set.bonus}. Title: ${set.title}.` + (set.mythic ? ` Drops only during a ${MYTHIC_COMBO}+ combo.` : "") + (set.challenge ? ` Drops only with a Challenge Modifier active at ${COSMOS_COMBO}+ combo.` : "") }));
+        body.append(el("h3", { class: "shop-h", text: `${set.name} set` + (done ? ", complete" : `, ${have} of ${set.relics.length}`) }));
+        body.append(el("p", { class: "muted shop-p", text: `Set bonus: ${set.bonus}. Title: ${set.title}.` + (set.mythic ? ` Drops only during a ${MYTHIC_COMBO}+ combo.` : "") + (set.challenge ? ` Drops only with a Challenge Modifier active at ${COSMOS_COMBO}+ combo.` : "") }));
+        const grid = el("div", { class: "relic-grid" });
         set.relics.forEach(([name, tier], i) => {
           const cnt = relicCount(relicId(set, i)), r = RARITY[tier];
-          body.append(shopCard(`relic r${tier}` + (cnt ? " owned" : " locked"), [
-            el("div", { class: "item-top" }, [el("h3", { text: name }), el("span", { class: "count", text: r.name })]),
-            el("p", { class: "muted", text: cnt ? (cnt > 1 ? `Found ${cnt} times. Duplicates are worth ${r.dust} dust each.` : "Found.") : "Not found yet." }),
-            cnt ? el("span", { class: "badge on", text: "In your collection" }) : el("button", { class: "btn small", type: "button", disabled: (P.dust || 0) < r.craft, onclick: () => craftRelic(set.id, i) }, `Craft \u00b7 ${r.craft} dust`)
+          grid.append(shopCard(`relic r${tier}` + (cnt ? " got" : ""), [
+            shopIcon("relic", "gem"),
+            el("div", {}, [el("h3", { text: name }), el("span", { class: "count", text: cnt > 1 ? `${r.name}, found ${cnt} times` : r.name })]),
+            cnt ? null : el("button", { class: "btn small", type: "button", "aria-label": `Craft ${name} for ${r.craft} dust`, disabled: (P.dust || 0) < r.craft, onclick: () => craftRelic(set.id, i) }, `Craft for ${r.craft} dust`)
           ]));
         });
+        body.append(grid);
       }
     } else if (shopTab === "powerups") {
       P.ksOwned = P.ksOwned || ["uav", "care", "trophy"]; P.loadout = P.loadout || [];
-      $("#shop-note").textContent = `${SHOP_NOTES.powerups} Best run: ${P.stats.bestKs || 0} in a row \u00b7 nukes: ${P.stats.nukes || 0}.`;
+      $("#shop-note").textContent = `${SHOP_NOTES.powerups} Your best run is ${P.stats.bestKs || 0} in a row${P.stats.nukes ? `, with ${plural(P.stats.nukes, "nuke")} dropped` : ""}.`;
       const lMax = loadoutMax();
-      body.append(el("h3", { style: "grid-column:1/-1;margin:4px 0 0", text: `Loadout: ${P.loadout.length} of ${lMax} equipped` + ((P.prestige || 0) < 3 ? " (4th slot at Prestige 3)" : "") }));
+      const slot = (id, name, note, cls) => el("li", { class: cls }, [id ? shopIcon(id, "on") : el("span", { class: "item-ico" }), el("b", { text: name }), el("small", { text: note })]);
+      body.append(el("div", { class: "arena loadout" }, [el("h3", { text: "Your loadout" }), el("ul", {}, [
+        ...loadout().map(k => slot(k.id, k.name, `${k.cost} in a row`, "")),
+        ...Array.from({ length: Math.max(0, lMax - P.loadout.length) }, () => slot("", "Empty", "Equip one below", "empty")),
+        lMax < LOADOUT_MAX + 1 ? slot("", "Locked", "Prestige 3", "empty") : null,
+        slot("nuke", "Tactical Nuke", `${NUKE_AT} in a row`, "")])]));
       for (const k of STREAKS) {
         const owned = !k.price || P.ksOwned.includes(k.id), on = P.loadout.includes(k.id), full = P.loadout.length >= lMax;
         body.append(shopCard((owned ? "owned" : "") + (on ? " equipped" : ""), [
-          el("div", { class: "item-top" }, [el("h3", { text: k.name }), el("span", { class: "count gold", text: `${k.cost} in a row` })]),
+          el("div", { class: "item-top" }, [shopIcon(k.id, on ? "on" : owned ? "own" : ""), el("h3", { text: k.name }), el("span", { class: "count gold", text: `${k.cost} in a row` })]),
           el("p", { class: "muted", text: k.desc + (k.help ? " That card counts as helped." : "") }),
-          !owned ? buyBtn(k.price, () => { if (P.coins < k.price) return; P.coins -= k.price; P.ksOwned.push(k.id); if (P.loadout.length < lMax) P.loadout.push(k.id); sfx("crate"); confetti(60); saveProfile(); renderShop(); }, `Unlock \u00b7 ${money(k.price)}`)
+          !owned ? buyBtn(k.price, () => { if (P.coins < k.price) return; P.coins -= k.price; P.ksOwned.push(k.id); if (P.loadout.length < lMax) P.loadout.push(k.id); sfx("crate"); confetti(60); saveProfile(); renderShop(); }, `Unlock for ${money(k.price)}`)
             : on ? el("button", { class: "btn small", type: "button", onclick: () => { P.loadout = P.loadout.filter(x => x !== k.id); saveProfile(); renderShop(); } }, "Unequip")
-            : el("button", { class: "btn primary small", type: "button", disabled: full, onclick: () => { if (P.loadout.length >= lMax) return; P.loadout.push(k.id); sfx("power"); saveProfile(); renderShop(); } }, full ? `Loadout full (${lMax})` : "Equip")
+            : el("button", { class: "btn small" + (full ? "" : " primary"), type: "button", disabled: full, onclick: () => { if (P.loadout.length >= lMax) return; P.loadout.push(k.id); sfx("power"); saveProfile(); renderShop(); } }, full ? "Loadout full" : "Equip")
         ]));
       }
       body.append(shopCard("owned equipped", [
-        el("div", { class: "item-top" }, [el("h3", { text: "Tactical Nuke" }), el("span", { class: "count gold", text: `${NUKE_AT} in a row` })]),
+        el("div", { class: "item-top" }, [shopIcon("nuke", "on"), el("h3", { text: "Tactical Nuke" }), el("span", { class: "count gold", text: `${NUKE_AT} in a row` })]),
         el("p", { class: "muted", text: "Always on. 50x coins and a screen flash. Every 10 more in a row drops another, and each one pays more." }),
         el("span", { class: "badge on", text: "Always equipped" })
       ]));
-      body.append(el("h3", { style: "grid-column:1/-1;margin:10px 0 0", text: "Extras" }));
+      body.append(el("h3", { class: "shop-h", text: "Extras" }));
       for (const it of ITEMS.filter(x => x.passive)) {
         const have = P.items[it.id] || 0, fullI = it.max && have >= it.max;
         body.append(shopCard("", [
-          el("div", { class: "item-top" }, [el("h3", { text: it.name }), el("span", { class: "count", text: `You have ${have}` + (it.max ? ` of ${it.max}` : "") })]),
+          el("div", { class: "item-top" }, [shopIcon(it.id, have ? "own" : ""), el("h3", { text: it.name }), el("span", { class: "count", text: `You have ${have}` + (it.max ? ` of ${it.max}` : "") })]),
           el("p", { class: "muted", text: it.desc }),
           fullI ? el("button", { class: "btn small", type: "button", disabled: true }, "Full") : buyBtn(it.price, () => buyItem(it.id))
         ]));
@@ -4006,20 +4223,21 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
       for (const bx of BOXES) {
         const locked = bx.prestige && (P.prestige || 0) < bx.prestige;
         body.append(shopCard("mystery box-" + bx.id + (locked ? " locked" : ""), [
-          el("div", { class: "box", id: "mbox-" + bx.id, "aria-hidden": "true", text: "?" }),
+          el("div", { class: "box", id: "mbox-" + bx.id }, [chestArt(bx.id)]),
           el("h3", { text: bx.name }),
           el("ul", { class: "odds" }, bx.odds.map(o => el("li", { text: o }))),
           locked ? el("span", { class: "badge", text: `Locked: Prestige ${bx.prestige}` })
-            : buyBtn(bx.price, () => openMystery(bx.id), `Open \u00b7 ${money(bx.price)}`)
+            : buyBtn(bx.price, () => openMystery(bx.id), `Open for ${money(bx.price)}`)
         ]));
       }
     } else if (shopTab === "themes") {
       for (const k of SKINS) {
         const locked = (k.prestige && (P.prestige || 0) < k.prestige) || (k.excl && !exclOk(k.excl));
         const owned = !locked && ((P.skins || []).includes(k.id) || !k.price), on = (P.skin || "classic") === k.id;
-        if (locked) { body.append(shopCard("locked", [el("div", { class: "item-top" }, [el("h3", { text: k.name }), el("div", { class: "swatches", "aria-hidden": "true" }, k.colors.map(c => el("i", { style: `background:${c}` })))]), el("p", { class: "muted", text: k.desc }), el("span", { class: "badge", text: k.excl ? `Locked: ${exclText(k.excl)}` : `Locked: needs ${k.prestige} prestige star` })])); continue; }
+        const look = el("div", { class: "look", "aria-hidden": "true", style: `--b:${k.colors[0]};--i:${k.colors[1]};--a:${k.colors[2]}` }, [el("i"), el("i"), el("i"), el("i")]);
+        if (locked) { body.append(shopCard("locked", [look, el("h3", { text: k.name }), el("p", { class: "muted", text: k.desc }), el("span", { class: "badge", text: k.excl ? `Locked: ${exclText(k.excl)}` : `Locked: needs ${k.prestige} prestige star` })])); continue; }
         body.append(shopCard((owned ? "owned" : "") + (on ? " equipped" : ""), [
-          el("div", { class: "item-top" }, [el("h3", { text: k.name }), el("div", { class: "swatches", "aria-hidden": "true" }, k.colors.map(c => el("i", { style: `background:${c}` })))]),
+          look, el("h3", { text: k.name }),
           el("p", { class: "muted", text: k.desc }),
           on ? el("span", { class: "badge on", text: "In use" })
             : owned ? el("button", { class: "btn small", type: "button", onclick: () => { P.skin = k.id; saveProfile(); renderShop(); } }, "Use this theme")
@@ -4048,24 +4266,24 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
         const L2 = petLevel(pet.id), maxed = L2.lvl >= PET_ASC, asc = L2.lvl >= PET_MAX, tp = treatPrice(L2.lvl);
         const lockLabel = pet.excl && pet.excl.startsWith("bm:") ? "Black Market" : pet.excl ? "Prestige" : money(pet.price);
         body.append(shopCard((owned ? "owned" : "") + (on || on2 ? " equipped" : ""), [
-          el("div", { class: "item-top" }, [el("div", { class: "pet-face" + (pet.id === "griffin" ? " gilded" : ""), "aria-hidden": "true", text: pet.face }), el("span", { class: "count", text: owned ? (maxed ? `Level ${PET_ASC} (max)` : asc ? `Ascended \u00b7 Level ${L2.lvl}` : `Level ${L2.lvl}`) : lockLabel })]),
+          el("div", { class: "item-top" }, [el("div", { class: "pet-face" + (pet.id === "griffin" ? " gilded" : "") + (owned ? "" : " not-yet") }, [petArt(pet.id)]), el("span", { class: "count", text: owned ? (maxed ? `Level ${PET_ASC} (max)` : asc ? `Ascended, level ${L2.lvl}` : `Level ${L2.lvl}`) : lockLabel })]),
           el("h3", { text: pet.name }),
           el("p", { class: "muted", text: pet.desc }),
           el("p", { class: "effect mono", text: owned ? (maxed ? `Maxed: ${pet.fmt(petVal(pet, PET_ASC))}` : `${pet.fmt(petVal(pet, L2.lvl))} \u2192 ${pet.fmt(petVal(pet, L2.lvl + 1))}`) : `Level 1: ${pet.fmt(petVal(pet, 1))} \u00b7 Level ${PET_ASC}: ${pet.fmt(petVal(pet, PET_ASC))}` }),
           owned && !maxed ? el("div", { class: "track", "aria-hidden": "true" }, [el("div", { class: "fill xp", style: `transform:scaleX(${L2.into / L2.need})` })]) : null,
           owned && asc && !maxed ? el("p", { class: "muted", text: `Ascending: study to level up (${L2.into.toLocaleString()} / ${L2.need.toLocaleString()} pet XP). Treats only work up to level ${PET_MAX}.` }) : null,
           !owned && pet.excl ? el("span", { class: "badge", text: `Locked: ${exclText(pet.excl)}` })
-          : !owned ? buyBtn(pet.price, () => buyCosmetic("pets", pet.id, pet.price, () => { P.pet = pet.id; }), `Adopt \u00b7 ${money(pet.price)}`)
+          : !owned ? buyBtn(pet.price, () => buyCosmetic("pets", pet.id, pet.price, () => { P.pet = pet.id; }), `Adopt for ${money(pet.price)}`)
             : el("div", { class: "row", style: "display:flex;gap:8px;flex-wrap:wrap" }, [
                 on ? el("span", { class: "badge on", text: "Primary" }) : el("button", { class: "btn small", type: "button", onclick: () => { if (P.pet2 === pet.id) P.pet2 = ""; P.pet = pet.id; saveProfile(); renderShop(); } }, "Set primary"),
                 hasSup && !on ? (on2 ? el("button", { class: "btn small", type: "button", onclick: () => { P.pet2 = ""; saveProfile(); renderShop(); } }, "Remove support")
                   : el("button", { class: "btn small", type: "button", onclick: () => { P.pet2 = pet.id; saveProfile(); renderShop(); } }, "Set support (50%)")) : null,
-                asc ? null : buyBtn(tp, () => giveTreat(pet.id), `Treat +${TREAT_XP} XP \u00b7 ${money(tp)}`)
+                asc ? null : buyBtn(tp, () => giveTreat(pet.id), `Treat +${TREAT_XP} XP for ${money(tp)}`)
               ])
         ]));
       }
     } else if (shopTab === "effects") {
-      body.append(el("h3", { style: "grid-column:1/-1;margin:4px 0 0", text: "Celebrations" }));
+      body.append(el("h3", { class: "shop-h", text: "Celebrations" }));
       for (const fx of EFFECTS) {
         const locked = fx.excl && !exclOk(fx.excl), owned = fxOwned(fx.id), on = (P.fx || "classic") === fx.id;
         body.append(shopCard((owned ? "owned" : "") + (on ? " equipped" : "") + (locked ? " locked" : ""), [
@@ -4079,7 +4297,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
           ])
         ]));
       }
-      body.append(el("h3", { style: "grid-column:1/-1;margin:10px 0 0", text: "Sound packs" }));
+      body.append(el("h3", { class: "shop-h", text: "Sound packs" }));
       for (const sp of SOUNDS) {
         const owned = (P.sounds || []).includes(sp.id) || !sp.price, on = (P.soundPack || "classic") === sp.id;
         body.append(shopCard((owned ? "owned" : "") + (on ? " equipped" : ""), [
@@ -4093,38 +4311,27 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
         ]));
       }
     } else if (shopTab === "trophies") {
-      const list = trophyList(), done = list.filter(t => (P.claimed || []).includes(t.id)).length;
-      $("#shop-note").textContent = `${SHOP_NOTES.trophies} You've claimed ${done} of ${list.length}.`;
-      for (const t of list) {
-        const claimed = (P.claimed || []).includes(t.id), ready = !claimed && t.have >= t.goal;
-        body.append(shopCard("trophy" + (claimed ? " done" : ""), [
-          el("div", { class: "item-top" }, [el("h3", { text: t.name }), el("span", { class: "count gold", text: money(t.reward) + (t.tokens ? ` + ${t.tokens}t` : "") + (t.dust ? ` + ${t.dust}d` : "") })]),
-          el("p", { class: "muted", text: t.desc }),
-          el("div", { class: "track", "aria-hidden": "true" }, [el("div", { class: "fill" + (t.have >= t.goal ? " done" : ""), style: `transform:scaleX(${Math.min(1, t.have / t.goal)})` })]),
-          el("p", { class: "effect mono", text: `${Math.min(t.have, t.goal).toLocaleString()} / ${t.goal.toLocaleString()}` }),
-          claimed ? el("span", { class: "badge on", text: "Claimed" }) : el("button", { class: "btn primary small", type: "button", disabled: !ready, onclick: () => claimTrophy(t) }, ready ? `Claim ${money(t.reward)}` : "Not yet")
-        ]));
-      }
+      const claimed = won.filter(t => (P.claimed || []).includes(t.id)), open = won.filter(t => !claimed.includes(t)).sort((a, b) => Math.min(1, b.have / b.goal) - Math.min(1, a.have / a.goal));
+      $("#shop-note").textContent = `${SHOP_NOTES.trophies} You've claimed ${claimed.length} of ${won.length}.`;
+      const pay = t => money(t.reward) + (t.tokens ? `, ${plural(t.tokens, "token")}` : "") + (t.dust ? `, ${t.dust} dust` : "");
+      if (ready.trophies > 1) body.append(el("button", { class: "btn primary shop-p", type: "button", id: "claim-all", style: "justify-self:start", onclick: claimAllTrophies }, `Claim all ${ready.trophies}`));
+      for (const t of open) body.append(shopCard("trophy", [
+        el("div", { class: "item-top" }, [el("h3", { text: t.name }), el("span", { class: "count gold", text: pay(t) })]),
+        el("p", { class: "muted", text: t.desc }),
+        el("div", { class: "track", "aria-hidden": "true" }, [el("div", { class: "fill" + (t.have >= t.goal ? " done" : ""), style: `transform:scaleX(${Math.min(1, t.have / t.goal)})` })]),
+        trophyReady(t) ? el("button", { class: "btn primary small", type: "button", "aria-label": `Claim ${t.name}`, onclick: () => claimTrophy(t) }, `Claim ${money(t.reward)}`)
+          : el("p", { class: "effect mono", text: `${Math.min(t.have, t.goal).toLocaleString()} / ${t.goal.toLocaleString()}` })
+      ]));
+      if (claimed.length) body.append(el("details", { class: "claimed shop-p" }, [el("summary", { text: `Claimed trophies: ${claimed.length}` }),
+        el("ul", {}, claimed.map(t => el("li", {}, [el("b", { text: t.name }), el("span", { class: "muted", text: t.desc })])))]));
     } else if (shopTab === "titles") {
-      for (const [name, price] of TITLES) {
-        const owned = (P.titles || []).includes(name), on = P.title === name;
-        body.append(shopCard((owned ? "owned" : "") + (on ? " equipped" : ""), [
-          el("h3", { text: name }),
-          on ? el("button", { class: "btn small", type: "button", onclick: () => { P.title = ""; saveProfile(); renderShop(); } }, "Take it off")
-            : owned ? el("button", { class: "btn small", type: "button", onclick: () => { P.title = name; saveProfile(); renderShop(); } }, "Wear this title")
-            : buyBtn(price, () => buyCosmetic("titles", name, price, () => { P.title = name; }))
-        ]));
-      }
-      body.append(el("h3", { style: "grid-column:1/-1;margin:12px 0 0", text: "Earned titles (can't be bought with coins)" }));
-      for (const [name, lock] of EXCL_TITLES) {
-        const ok = exclOk(lock), on = P.title === name;
-        body.append(shopCard((ok ? "owned" : "locked") + (on ? " equipped" : ""), [
-          el("h3", { text: name }),
-          !ok ? el("span", { class: "badge", text: `Locked: ${exclText(lock)}` })
-            : on ? el("button", { class: "btn small", type: "button", onclick: () => { P.title = ""; saveProfile(); renderShop(); } }, "Take it off")
-            : el("button", { class: "btn small", type: "button", onclick: () => { P.title = name; saveProfile(); renderShop(); } }, "Wear this title")
-        ]));
-      }
+      const wear = (name, on) => el("button", { class: "btn small", type: "button", "aria-pressed": String(on), "aria-label": on ? `Take off ${name}` : `Wear ${name}`, onclick: () => { P.title = on ? "" : name; saveProfile(); renderShop(); } }, on ? "Take it off" : "Wear");
+      const row = (name, right, note = "") => el("li", { class: P.title === name ? "on" : "" }, [el("span", {}, [el("b", { text: name }), note ? el("small", { text: note }) : null]), right]);
+      const list = (head, rows) => { if (rows.length) body.append(el("h3", { class: "shop-h", text: head }), el("ul", { class: "titles shop-p" }, rows)); };
+      const mine = TITLES.filter(([n]) => (P.titles || []).includes(n)), earned = EXCL_TITLES.filter(([, lock]) => exclOk(lock));
+      list("Yours", [...mine, ...earned].map(([n]) => row(n, wear(n, P.title === n))));
+      list("To earn", EXCL_TITLES.filter(([, lock]) => !exclOk(lock)).map(([n, lock]) => row(n, null, exclText(lock))));
+      list("To buy", TITLES.filter(t => !mine.includes(t)).map(([n, price]) => row(n, buyBtn(price, () => buyCosmetic("titles", n, price, () => { P.title = n; }), money(price)))));
     }
   }
   function buyCosmetic(list, id, price, equip) {
@@ -4212,12 +4419,21 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     add("reliccosmos", "Starborn", "Finish the Celestial relic set.", RELIC_SETS.find(z => z.challenge).relics.filter((_, i) => relicCount("cosmos" + i)).length, 6, 150000, 50, 80);
     return T;
   }
-  function claimTrophy(t) {
-    P.claimed = P.claimed || [];
-    if (P.claimed.includes(t.id) || t.have < t.goal) return;
-    P.claimed.push(t.id); P.coins += t.reward;
+  const trophyReady = t => t.have >= t.goal && !(P.claimed || []).includes(t.id);
+  function takeTrophy(t) {
+    P.claimed = P.claimed || []; P.claimed.push(t.id); P.coins += t.reward;
     if (t.tokens) P.tokens = (P.tokens || 0) + t.tokens;
     if (t.dust) P.dust = (P.dust || 0) + t.dust;
+  }
+  function claimAllTrophies() {
+    let n = 0, coins = 0; // a claim can finish another trophy, so look again until none are left
+    for (let list; (list = trophyList().filter(trophyReady)).length;) for (const t of list) { takeTrophy(t); n++; coins += t.reward; }
+    if (!n) return;
+    sfx("level"); confetti(220); toast(`${n} ${n === 1 ? "trophy" : "trophies"} claimed: +${money(coins)}`, "gold"); saveProfile(); renderShop();
+  }
+  function claimTrophy(t) {
+    if (!trophyReady(t)) return;
+    takeTrophy(t);
     const extra = (t.tokens ? ` + ${t.tokens} tokens` : "") + (t.dust ? ` + ${t.dust} dust` : "");
     sfx("level"); confetti(160); toast(`Trophy: ${t.name} \u00b7 +${money(t.reward)}${extra}`, "gold"); saveProfile(); renderShop();
   }
@@ -4251,7 +4467,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     } else if (bx.id === "mythic") {
       if (newMythic.length) {
         const [list, x] = pick(newMythic); P[list].push(x.id);
-        text = list === "pets" ? `MYTHIC! New pet: ${x.face} ${x.name}. Bring it along in Pets.` : `MYTHIC! New ${list === "fxs" ? "effect" : "sound pack"}: ${x.name}. Turn it on in Effects.`;
+        text = list === "pets" ? `MYTHIC! New pet: ${x.name}. Bring it along in Pets.` : `MYTHIC! New ${list === "fxs" ? "effect" : "sound pack"}: ${x.name}. Turn it on in Effects.`;
         if (list === "pets" && !P.pet) P.pet = x.id;
       } else { const refund = Math.round(bx.price * 0.5); P.coins += refund; P.dust = (P.dust || 0) + 45; text = `${bx.name}: all owned \u00b7 +${money(refund)} & +45 dust`; }
       if (P.pet && petLevel(P.pet).lvl < PET_MAX) { feedPet(TREAT_XP * 3, true); text += " + 3 pet treats"; }
@@ -4934,7 +5150,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
   function startTower() {
     const line = towerLine(bossRows());
     if (line.studied < TOWER_MIN || !line.norm.length) { toast(`The tower opens once you've studied ${TOWER_MIN} cards.`); return; }
-    const deck = combinedDeck([...decks.values()].filter(d => !d.example), "quick", "Monster Tower");
+    const deck = combinedDeck([...decks.values()].filter(d => !d.example && d.cards.some(c => c.seen)), "quick", "Monster Tower");
     deck.quickMode = "tower"; deck.tower = line;
     const ids = deck.cards.filter(c => c.seen && quickAvailable(c, Date.now())).map(c => c.id);
     if (ids.length < BOSS_MIN) { toast(P.quiet ? "Quiet mode is hiding your listening cards. Turn it off to climb." : "Not enough studied cards to climb right now."); return; }
@@ -7166,9 +7382,9 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     if (title) title.placeholder = impFiles.length > 1 ? "Optional prefix for all selected decks" : "Uses the file name if left blank";
     if (!box) return;
     box.textContent = "";
-    box.classList.toggle("hidden", impFiles.length <= 1);
-    if (impFiles.length <= 1) return;
-    box.append(el("span", { text: `${impFiles.length} files selected:` }));
+    box.classList.toggle("hidden", !impFiles.length);
+    if (!impFiles.length) return;
+    if (impFiles.length > 1) box.append(el("span", { text: `${impFiles.length} files:` }));
     for (const f of impFiles.slice(0, 8)) box.append(el("span", { class: "badge", text: f.name, title: f.name }));
     if (impFiles.length > 8) box.append(el("span", { class: "badge", text: `+${impFiles.length - 8} more` }));
     box.append(el("button", { type: "button", class: "btn small", onclick: () => { impFiles = []; $("#file-in").value = ""; impFileText = ""; impMap = null; clearImportPreview(); renderSelectedFiles(); renderMap(); } }, "Clear"));
@@ -7280,6 +7496,12 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     if (impFiles.length === 1 && !/\.(apkg|colpkg|json)$/i.test(impFiles[0].name)) { try { impFileText = await impFiles[0].text(); } catch {} }
     renderMap();
   });
+  { // Dropping files anywhere on the import page works like choosing them.
+    const pane = $('#view-new [data-pane="import"]'), zone = pane.querySelector(".drop"), hasFiles = e => [...(e.dataTransfer && e.dataTransfer.types || [])].includes("Files");
+    pane.addEventListener("dragover", e => { if (!hasFiles(e)) return; e.preventDefault(); zone.classList.add("over"); });
+    pane.addEventListener("dragleave", e => { if (!pane.contains(e.relatedTarget)) zone.classList.remove("over"); });
+    pane.addEventListener("drop", e => { if (!hasFiles(e)) return; e.preventDefault(); zone.classList.remove("over"); $("#file-in").files = e.dataTransfer.files; $("#file-in").dispatchEvent(new Event("change")); });
+  }
   $("#pairs-in").addEventListener("input", () => { impCache = null; clearTimeout(renderMap.t); renderMap.t = setTimeout(renderMap, 250); });
   $("#imp-prog").addEventListener("change", () => { clearImportPreview(); renderMap(); });
   $("#imp-merge").addEventListener("change", () => { clearImportPreview(); renderMap(); });
@@ -7790,10 +8012,12 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     d.folder = folder || "mine";
     decks.set(d.id, d); persist(d);
     openCards(d);
-    setTimeout(() => $("#ed-q").focus({ preventScroll: true }), 50);
+    // Named already: start typing cards. Not named yet: name it first.
+    if (!title) $("#ed-set-box").open = true;
+    setTimeout(() => { if (title) $("#ed-q").focus({ preventScroll: true }); else $("#ed-title").select(); }, 50);
   }
   const parseTags = s => [...new Set(String(s || "").trim().split(/[\s,]+/).map(x => x.replace(/^#+/, "").trim()).filter(Boolean))];
-  let edSelected = new Set(), previewId = null, lastShownCards = [], lastMatchCards = [], onlyCard = null, dedupArmed = false, dedupTimer = null;
+  let edSelected = new Set(), previewId = null, moreId = null, lastShownCards = [], lastMatchCards = [], onlyCard = null, dedupArmed = false, dedupTimer = null;
   let activeRec = null;
   function stopRec() {
     if (!activeRec) return;
@@ -7878,13 +8102,12 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     openCards(d);
   }
   function openCards(d) {
-    editDeck = d; editingId = null; previewId = null; onlyCard = null; edSelected.clear(); stopRec(); resetDedup();
+    editDeck = d; editingId = previewId = moreId = onlyCard = null; edSelected.clear(); stopRec(); resetDedup();
     $("#c-starred").checked = false; $("#c-leech").checked = false;
     const many = !!d.custom, parts = editParts();
     $("#c-part").value = ""; fillPartSelects();
-    $("#ed-heading").textContent = many ? "Deck editor · whole deck" : "Deck editor";
     $("#ed-all-note").classList.toggle("hidden", !many);
-    $("#ed-all-note").textContent = many ? `You're editing all ${parts.length} subdecks together. Folder and read aloud change every subdeck.` : "";
+    $("#ed-all-note").textContent = many ? "You're editing every subdeck together. Folder and read aloud change all of them." : "";
     $("#ed-target-box").classList.toggle("hidden", !many); $("#c-part").classList.toggle("hidden", !many);
     $("#ed-anki").classList.toggle("hidden", many);
     $("#ed-delete").textContent = many ? "Delete whole deck" : "Delete deck";
@@ -7894,6 +8117,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     setShared($("#ed-folder"), catOf); setShared($("#ed-tts-lang"), x => x.ttsLang || ""); setShared($("#ed-tts-side"), x => x.ttsSide || "q");
     fillBulkMoveSelect(d);
     $("#c-search").value = ""; $("#c-status").textContent = ""; $("#ed-saved").textContent = ""; $("#ed-add-status").textContent = "";
+    $("#ed-add-box").open = !parts.some(x => x.cards.length); $("#ed-set-box").open = false;
     resetAddForm(); renderCards(); show("cards");
   }
   function savedNote(t) { const n = $("#ed-saved"); n.textContent = t || "Saved"; clearTimeout(savedNote.t); savedNote.t = setTimeout(() => { n.textContent = ""; }, 1500); }
@@ -7905,7 +8129,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
       editDeck.path = [...editDeck.path.slice(0, -1), nm]; editDeck.title = editDeck.path.join(DECK_SEP);
       renderCards(); savedNote("Renamed"); return;
     }
-    editDeck.title = e.target.value.trim() || "Untitled deck"; e.target.value = editDeck.title; persist(editDeck); savedNote();
+    editDeck.title = e.target.value.trim() || "Untitled deck"; e.target.value = editDeck.title; persist(editDeck); renderCards(); savedNote();
   });
   function setEditParts(k, v, note) { if (!editDeck) return; for (const d of editParts()) { d[k] = v; persist(d); } savedNote(note); }
   $("#ed-folder").addEventListener("change", e => { setEditParts("folder", e.target.value, "Moved"); setShared(e.target, catOf); });
@@ -7940,7 +8164,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
   })();
   $("#btn-cards-play").addEventListener("click", () => { if (editDeck && editDeck.cards.length) { stopRec(); syncEditDeck(); startDrill(editDeck, dueCards(editDeck).length ? "due" : "all"); } });
   $("#btn-cards-back").addEventListener("click", () => { stopRec(); editDeck = null; renderLibrary(); show("library"); });
-  $("#btn-blank-main").addEventListener("click", () => newBlankDeck("New deck", cats().some(c => c.id === libFilter) ? libFilter : "mine"));
+  $("#btn-blank-main").addEventListener("click", () => newBlankDeck("", cats().some(c => c.id === libFilter) ? libFilter : "mine"));
   $("#btn-blank").addEventListener("click", () => { const f = pickedFolder($("#blank-folder")); if (!f) return; newBlankDeck($("#blank-title").value.trim(), f); $("#blank-title").value = ""; });
 
   function wrapClozeSelection(ta) {
@@ -8121,7 +8345,8 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
   const cardAnswer = c => c.a || (c.choices ? c.choices[c.answer] : "") || "";
   function showStar(button, c) {
     button.setAttribute("aria-pressed", String(!!c.starred));
-    button.textContent = c.starred ? "★ Starred" : "☆ Star";
+    const icon = button.classList.contains("icon"); if (icon) button.setAttribute("aria-label", "Star");
+    button.textContent = (c.starred ? "★" : "☆") + (icon ? "" : c.starred ? " Starred" : " Star");
   }
   function toggleStar(deck, c, button) {
     c.starred = !c.starred;
@@ -8130,7 +8355,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     showStar(button, c);
   }
   function starButton(deck, c, editor = false) {
-    const button = el("button", { type: "button", class: "btn small starred", "data-star": c.id, onclick: () => {
+    const button = el("button", { type: "button", class: "btn small starred" + (editor ? " icon" : ""), "data-star": c.id, onclick: () => {
       toggleStar(deck, c, button);
       if (editor && $("#c-starred").checked) renderCards();
       // A question can show up under both guesses and misses.
@@ -8212,7 +8437,10 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     for (const c of shown) list.append(c.id === editingId ? cardEditRow(editHome(c), c) : cardRow(editHome(c), c));
     if (!d.cards.length) list.append(el("li", { class: "empty-note", text: "No cards yet. Add your first one above." }));
     else if (!match.length) list.append(el("li", { class: "empty-note", text: "No cards match these filters." }));
-    $("#c-count").textContent = `${d.title} · ${d.cards.length} ${d.cards.length === 1 ? "card" : "cards"}` + (match.length > shown.length ? ` · showing ${shown.length} of ${match.length}, search to find others` : term || starred || flagged || part || only ? ` · ${match.length} found` : "");
+    const path = (d.custom ? d.path.join(DECK_SEP) : d.title).split(DECK_SEP), up = path.slice(0, -1).join(DECK_SEP);
+    $("#ed-heading").textContent = path[path.length - 1];
+    $("#c-count").textContent = plural(d.cards.length, "card") + (d.custom ? ` in ${plural(editParts().length, "subdeck")}` : "") + (up ? `, part of ${up}` : "");
+    $("#c-shown").textContent = match.length > shown.length ? `Showing ${shown.length} of ${match.length.toLocaleString()}. Search to find the others.` : match.length < d.cards.length ? `${plural(match.length, "card")} shown` : "";
     $("#btn-cards-play").disabled = !d.cards.length;
     // The Spanish voice can no longer be turned on (decks bring their own audio); decks that have it keep a way to turn it off.
     $("#ed-say").classList.toggle("hidden", !d.cards.some(c => c.autoSay));
@@ -8274,38 +8502,40 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     sel.checked = edSelected.has(c.id);
     const isRec = activeRec && activeRec.cardId === c.id;
     const hasAudio = !!((c.snd && c.snd.length) || (c.asnd && c.asnd.length));
-    return el("li", { class: "crow" }, [
+    // Redraws just this row, and keeps the keyboard on the button you pressed.
+    const again = i => { const next = cardRow(d, c); row.replaceWith(next); next.querySelectorAll("button")[i].focus({ preventScroll: true }); }, small = (text, onclick, more) => el("button", { class: "btn small", type: "button", onclick, ...more }, text), tags = c.tags || [];
+    const badges = [
+      editDeck && editDeck.custom ? el("span", { class: "badge", text: partName(d) }) : null,
+      c.leech ? el("span", { class: "badge warn", text: `Leech, missed ${c.lapses || 0}x` }) : null, c.suspended ? el("span", { class: "badge", text: "Suspended" }) : null, c.revOf ? el("span", { class: "badge", text: "Reverse" }) : null,
+      c.flag ? el("span", { class: "badge flag", style: `background:${FLAGS[c.flag][1]}`, text: `${FLAGS[c.flag][0]} flag` }) : null,
+      hasAudio ? el("span", { class: "badge", text: "Audio" }) : null, c.vid || c.avid ? el("span", { class: "badge", text: "Video" }) : null, c.io ? el("span", { class: "badge", text: "Image occlusion" }) : null,
+      ...tags.slice(0, 2).map(t => el("span", { class: "badge", text: "#" + t.split("::").pop(), title: t })), tags.length > 2 ? el("span", { class: "badge", text: `+${tags.length - 2}`, title: tags.slice(2).join(" ") }) : null
+    ].filter(Boolean);
+    const row = el("li", { class: "crow" }, [
       el("div", { class: "crow-head" }, [
         sel,
-        c.img ? el("img", { class: "thumb", src: imgSrc(c.img), alt: "" }) : el("div", { class: "thumb empty", text: c.a ? "Q & A" : "Choices" }),
-        el("div", { class: "ctext" }, [
-          el("b", { text: c.q }), el("span", { class: "muted", text: cardAnswer(c) }),
-          editDeck && editDeck.custom ? el("span", { class: "badges" }, [el("span", { class: "badge", text: partName(d) })]) : null,
-          (c.leech || c.suspended || c.revOf) ? el("span", { class: "badges" }, [c.leech ? el("span", { class: "badge warn", text: `Leech · missed ${c.lapses || 0}x` }) : null, c.suspended ? el("span", { class: "badge", text: "Suspended" }) : null, c.revOf ? el("span", { class: "badge", text: "Reverse" }) : null]) : null,
-          (c.snd || c.asnd || c.vid || c.avid || c.flag || c.io || (c.tags && c.tags.length)) ? el("span", { class: "badges" }, [
-            c.flag ? el("span", { class: "badge flag", style: `background:${FLAGS[c.flag][1]}`, text: `${FLAGS[c.flag][0]} flag` }) : null,
-            hasAudio ? el("span", { class: "badge", text: "\u{1F50A} Audio" }) : null,
-            c.vid || c.avid ? el("span", { class: "badge", text: "\u{1F3AC} Video" }) : null,
-            c.io ? el("span", { class: "badge", text: "Image occlusion" }) : null,
-            ...(c.tags || []).slice(0, 6).map(t => el("span", { class: "badge", text: "#" + t }))
-          ]) : null
+        c.img ? el("img", { class: "thumb", src: imgSrc(c.img), alt: "" }) : null,
+        el("div", { class: "ctext" }, [el("b", { text: c.q }), el("span", { class: "muted", text: cardAnswer(c) }), badges.length ? el("span", { class: "badges" }, badges) : null]),
+        el("div", { class: "crow-acts" }, [
+          starButton(d, c, true),
+          small("Edit", () => { editingId = c.id; renderCards(); }),
+          small("⋯", () => { moreId = moreId === c.id ? null : c.id; if (previewId === c.id) previewId = null; again(2); }, { class: "btn small icon", "aria-label": "More for this card", "aria-expanded": String(moreId === c.id || isRec) })
         ])
       ]),
-      el("div", { class: "deck-actions" }, [
-        starButton(d, c, true),
-        el("button", { class: "btn small", type: "button", "aria-pressed": String(previewId === c.id), onclick: () => { previewId = previewId === c.id ? null : c.id; renderCards(); } }, previewId === c.id ? "Hide preview" : "Preview"),
-        el("button", { class: "btn small", type: "button", onclick: () => { editingId = c.id; renderCards(); } }, "Edit"),
-        el("button", { class: "btn small", type: "button", onclick: () => { picTarget = c; $("#pic-in").click(); } }, c.img ? "Change picture" : "Add picture"),
-        c.img ? el("button", { class: "btn small", type: "button", onclick: () => { c.img = null; persist(d); renderCards(); } }, "Remove picture") : null,
-        el("button", { class: "btn small", type: "button", onclick: () => toggleRecordCard(d, c) }, isRec ? "⏹ Stop" : "Record audio"),
-        hasAudio ? el("button", { class: "btn small", type: "button", onclick: () => playSnd((c.snd && c.snd.length) ? c.snd : c.asnd) }, "▶ Audio") : null,
-        hasAudio ? el("button", { class: "btn small", type: "button", onclick: () => { delete c.snd; delete c.asnd; soundMemo.delete(c); persist(d); renderCards(); } }, "Remove audio") : null,
-        el("button", { class: "btn small", type: "button", onclick: () => { c.suspended = !c.suspended; c.mod = Date.now(); persist(d); renderCards(); } }, c.suspended ? "Unsuspend" : "Suspend"),
+      moreId === c.id || isRec ? el("div", { class: "deck-actions crow-tools" }, [
+        small(previewId === c.id ? "Hide preview" : "Preview", () => { previewId = previewId === c.id ? null : c.id; again(3); }),
+        small(c.img ? "Change picture" : "Add picture", () => { picTarget = c; $("#pic-in").click(); }),
+        c.img ? small("Remove picture", () => { c.img = null; persist(d); renderCards(); }) : null,
+        small(isRec ? "Stop recording" : "Record audio", () => toggleRecordCard(d, c)),
+        hasAudio ? small("Play audio", () => playSnd((c.snd && c.snd.length) ? c.snd : c.asnd)) : null,
+        hasAudio ? small("Remove audio", () => { delete c.snd; delete c.asnd; soundMemo.delete(c); persist(d); renderCards(); }) : null,
+        small(c.suspended ? "Unsuspend" : "Suspend", () => { c.suspended = !c.suspended; c.mod = Date.now(); persist(d); renderCards(); }),
         el("span", { class: "spacer" }),
         confirmButton("Delete", "Tap again", () => { removeEditCards(new Set([c.id])); edSelected.delete(c.id); renderCards(); })
-      ]),
+      ]) : null,
       previewId === c.id ? cardPreviewEl(c) : null
     ]);
+    return row;
   }
   function cardEditRow(d, c) {
     const isFlash = !!c.a;
@@ -8604,10 +8834,10 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     const cu = $("#st-custom"); cu.textContent = "";
     for (const [kind, title, desc] of CUSTOM) {
       const n = customPool(kind).cards.length;
-      cu.append(el("article", { class: "item" }, [
-        el("div", { class: "item-top" }, [el("h3", { text: title }), el("span", { class: "count", text: `${n} ${n === 1 ? "card" : "cards"}` })]),
-        el("p", { class: "muted", text: desc }),
-        el("button", { class: "btn primary small", type: "button", disabled: !n, onclick: () => startCustom(kind, title) }, "Start")
+      cu.append(el("div", { class: "cs-row" }, [
+        el("div", {}, [el("b", { text: title }), el("span", { class: "muted", text: desc })]),
+        el("span", { class: "count", text: n ? plural(n, "card") : "None" }),
+        el("button", { class: "btn small", type: "button", disabled: !n, "aria-label": `Start: ${title}`, onclick: () => startCustom(kind, title) }, "Start")
       ]));
     }
   }
@@ -8706,30 +8936,46 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     box.append(...rows);
     if (cleanBtn) box.append(el("div", {}, [cleanBtn]));
   }
-  // What you'd remember today: every studied card's odds, added up. Below it, each world, starting with the one losing the most.
-  let memAll = false;
-  function renderMemory() {
-    const mine = [...decks.values()].filter(d => !d.example), m = memoryNow(mine), pct = n => Math.round(n / m.seen * 100) + "%";
-    $("#st-memory").classList.toggle("hidden", !m.seen); if (!m.seen) return;
+  function renderFacts(sel, list) { const box = $(sel); box.textContent = ""; for (const [label, v] of list) box.append(el("div", {}, [el("dt", { text: label }), el("dd", { text: String(v) })])); }
+  // What you'd remember today: every studied card's odds, added up.
+  function renderMemory(m) {
+    const pct = n => Math.round(n / m.seen * 100) + "%", parts = [["strong", "Solid, 90% or better"], ["fading", "Fading, 70 to 90%"], ["weak", "Slipping, under 70%"]], bar = $("#st-mem-bar"), key = $("#st-mem-key");
     $("#st-mem-sum").textContent = `About ${Math.round(m.sum).toLocaleString()} of the ${plural(m.seen, "card")} you've studied, if you were asked right now.`;
-    const parts = [["strong", "Solid, 90% or better"], ["fading", "Fading, 70 to 90%"], ["weak", "Slipping, under 70%"]], bar = $("#st-mem-bar"), key = $("#st-mem-key"), box = $("#st-mem-worlds");
-    bar.textContent = key.textContent = box.textContent = "";
+    bar.textContent = key.textContent = "";
     bar.setAttribute("aria-label", parts.map(([k, t]) => `${t}: ${plural(m[k], "card")}, ${pct(m[k])}`).join(". "));
     for (const [k, t] of parts) {
       if (m[k]) bar.append(el("i", { class: "m-" + k, style: `flex:${m[k]}`, title: `${t}: ${plural(m[k], "card")}, ${pct(m[k])}` }));
       key.append(el("span", {}, [el("i", { class: "m-" + k, "aria-hidden": "true" }), `${t}: ${m[k].toLocaleString()}`]));
     }
-    const rows = worldNodes(mine).map(n => ({ n, m: memoryNow(decksUnder(n)) })).filter(r => r.m.seen).sort((a, b) => (b.m.seen - b.m.sum) - (a.m.seen - a.m.sum));
-    for (const { n, m: w } of memAll ? rows : rows.slice(0, 8)) {
-      const kept = Math.round(w.sum), share = Math.round(w.sum / w.seen * 100) + "%";
-      box.append(el("button", { class: "frow mem", type: "button", title: `${n.name}: ${share}`, "aria-label": `${n.name}: about ${kept} of ${w.seen} studied cards, ${share}`, onclick: () => openWorld(n.name) }, [
-        el("span", { text: n.name }), el("div", { class: "fbar" }, [el("i", { style: `width:${share}` })]), el("b", { text: `${kept} of ${w.seen}` })]));
-    }
-    $("#st-mem-all").classList.toggle("hidden", rows.length <= 8); $("#st-mem-all").textContent = memAll ? "Show fewer" : `Show all ${rows.length}`;
   }
-  $("#st-mem-all").addEventListener("click", () => { memAll = !memAll; renderMemory(); });
+  // The same for each world you've started. Opening one lists its decks, drawn only then: a big library has hundreds.
+  const STAT_WORLDS = 8; let statAll = false;
+  function renderStatWorlds(mine) {
+    const box = $("#st-decks"), more = $("#st-more"); box.textContent = "";
+    const rows = worldNodes(mine).map(n => { const ds = decksUnder(n); return { n, ds, m: memoryNow(ds) }; }).filter(r => r.m.seen).sort((a, b) => (b.m.seen - b.m.sum) - (a.m.seen - a.m.sum));
+    const cells = (name, ds, m) => {
+      let right = 0, wrong = 0; for (const d of ds) for (const c of d.cards) { right += c.right || 0; wrong += c.wrong || 0; }
+      const due = dueForDecks(ds).length, share = m.seen ? Math.round(m.sum / m.seen * 100) : 0;
+      return [el("span", { class: "nm" }, [el("span", { text: name })]), el("div", { class: "fbar", title: `${share}% of the cards you've studied` }, [el("i", { style: `width:${share}%` })]),
+        el("b", { class: "kept", text: `${Math.round(m.sum)} of ${m.seen}` }), el("b", { text: right + wrong ? `${Math.round(right / (right + wrong) * 100)}% right` : "\u2013" }), el("b", { class: due ? "due" : "", text: due ? `${due} due` : "None due" })];
+    };
+    for (const { n, ds, m } of statAll ? rows : rows.slice(0, STAT_WORLDS)) {
+      const det = el("details", { class: "stw" }, [el("summary", {}, cells(n.name, ds, m))]);
+      det.firstChild.addEventListener("click", () => {
+        if (det.childElementCount > 1) return;
+        const list = ds.map(d => ({ d, m: memoryNow([d]) })), on = list.filter(x => x.m.seen).sort((a, b) => a.d.title.localeCompare(b.d.title, undefined, { numeric: true })), rest = list.length - on.length;
+        det.append(el("div", { class: "stw-in" }, [
+          ...(ds.length > 1 ? on.map(x => el("div", { class: "stw-deck" }, cells(x.d.title.startsWith(n.name + " \u203a ") ? x.d.title.slice(n.name.length + 3) : shortTitle(x.d), [x.d], x.m))) : []),
+          rest ? el("p", { class: "muted", style: "font-size:14px", text: `${plural(rest, "deck")} here not started yet.` }) : null,
+          el("button", { class: "btn small", type: "button", onclick: () => openWorld(n.name) }, `Go to ${n.name}`)]));
+      });
+      box.append(det);
+    }
+    more.classList.toggle("hidden", rows.length <= STAT_WORLDS); more.textContent = statAll ? "Show fewer" : `Show all ${rows.length} worlds`;
+  }
+  $("#st-more").addEventListener("click", () => { statAll = !statAll; renderStatWorlds([...decks.values()].filter(d => !d.example)); });
   function renderStats() {
-    const all = [...decks.values()].flatMap(d => d.cards), days = P.days || {}, now = Date.now();
+    const mine = [...decks.values()].filter(d => !d.example), all = [...decks.values()].flatMap(d => d.cards), days = P.days || {}, now = Date.now(), mem = memoryNow(mine);
     let rev30 = 0, ok30 = 0, ms7 = 0;
     for (let i = 0; i < 30; i++) {
       const dd = new Date(); dd.setDate(dd.getDate() - i);
@@ -8738,18 +8984,13 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     }
     const todayRow = days[dayKey()] || [0, 0, 0];
     const avgMs = P.stats && P.stats.timeN ? P.stats.timeMs / P.stats.timeN : 0;
-    const tiles = [
-      ["Reviews today", String(todayRow[0])], ["Retention (30 days)", rev30 ? Math.round(ok30 / rev30 * 100) + "%" : "–"],
-      ["Time today", fmtStudyDur(todayRow[2] || 0)], ["Time (7 days)", fmtStudyDur(ms7)],
-      ["Avg answer", avgMs ? (avgMs / 1000).toFixed(1) + "s" : "–"],
-      ["Day streak", String(displayStreak())], ["Cards learned", String(all.filter(c => c.seen).length)],
-      ["Mature (21+ days)", String(all.filter(c => (c.stab || 0) >= 21).length)], ["Leeches", String(all.filter(c => c.leech).length)]
-    ];
-    const t = $("#st-tiles"); t.textContent = "";
-    for (const [label, v] of tiles) t.append(el("div", { class: "stat" }, [el("small", { text: label }), el("b", { text: v })]));
-    $("#st-sum").textContent = `${all.length} cards across ${decks.size} ${decks.size === 1 ? "deck" : "decks"}`;
-
-    renderMemory();
+    $("#st-sum").textContent = `${all.length.toLocaleString()} cards in ${plural(decks.size, "deck")}`;
+    $("#st-empty").classList.toggle("hidden", !!mem.seen);
+    for (const id of ["#st-memory", "#st-worlds"]) $(id).classList.toggle("hidden", !mem.seen);
+    if (mem.seen) { renderMemory(mem); renderStatWorlds(mine); }
+    renderFacts("#st-mem-facts", [["Cards learned", all.filter(c => c.seen).length.toLocaleString()], ["Mature, 21+ days", all.filter(c => (c.stab || 0) >= 21).length.toLocaleString()], ["Right, last 30 days", rev30 ? Math.round(ok30 / rev30 * 100) + "%" : "\u2013"], ["Leeches", all.filter(c => c.leech).length.toLocaleString()]]);
+    renderFacts("#st-tiles", [["Cards today", todayRow[0].toLocaleString()], ["Time today", fmtStudyDur(todayRow[2] || 0)], ["Time this week", fmtStudyDur(ms7)], ["Day streak", displayStreak()]]);
+    $("#st-avg").textContent = avgMs ? `You take ${(avgMs / 1000).toFixed(1)} seconds on average.` : "Answer a few cards to see how you do by style and speed.";
 
     // Heatmap: the last 20 weeks, one column per week.
     const heat = $("#st-heat"); heat.textContent = "";
@@ -8799,11 +9040,9 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
       stModes.textContent = "";
       const modes = (P.stats && P.stats.modes) || {};
       const rows = [["pick", "Pick"], ["think", "Think"], ["type", "Type"], ["flip", "Flip"]];
-      let any = false;
       for (const [k, label] of rows) {
         const [n = 0, ok = 0, ms = 0] = modes[k] || [];
         if (!n) continue;
-        any = true;
         const pct = Math.round(ok / n * 100), avg = (ms / n / 1000).toFixed(1) + "s";
         stModes.append(el("div", { class: "frow" }, [
           el("span", { text: label, title: `${n} answers · avg ${avg}` }),
@@ -8811,7 +9050,6 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
           el("b", { text: `${pct}%`, title: `${n} answers · avg ${avg}` })
         ]));
       }
-      if (!any) stModes.append(el("p", { class: "muted", style: "font-size:14px", text: "Answer a few cards to see retention by style." }));
     }
 
     // Accuracy vs. answer speed.
@@ -8819,42 +9057,15 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     if (stSpeed) {
       stSpeed.textContent = "";
       const speed = (P.stats && P.stats.speed) || {};
-      const buckets = [["fast", "Fast (<4s)"], ["med", "Med (4–10s)"], ["slow", "Slow (>10s)"]];
-      let any = false;
+      const buckets = [["fast", "Fast (under 4s)"], ["med", "Medium (4 to 10s)"], ["slow", "Slow (over 10s)"]];
       for (const [k, label] of buckets) {
         const [n = 0, ok = 0] = speed[k] || [];
         if (!n) continue;
-        any = true;
         const pct = Math.round(ok / n * 100);
         stSpeed.append(el("div", { class: "frow" }, [
           el("span", { text: label, title: `${ok}/${n} right` }),
           el("div", { class: "fbar", title: `${ok}/${n} right` }, [el("i", { style: `width:${pct}%` })]),
           el("b", { text: `${pct}%`, title: `${n} answers` })
-        ]));
-      }
-      if (!any) stSpeed.append(el("p", { class: "muted", style: "font-size:14px", text: "Answer a few cards to see accuracy by speed." }));
-    }
-
-    // Per-deck breakdown leaderboard.
-    const stDecks = $("#st-decks");
-    if (stDecks) {
-      stDecks.textContent = "";
-      const ds = [...decks.values()].filter(d => !d.example).sort((a, b) => {
-        const sa = a.cards.filter(c => c.seen).length, sb = b.cards.filter(c => c.seen).length;
-        return sb - sa || a.title.localeCompare(b.title, undefined, { numeric: true });
-      });
-      if (!ds.length) stDecks.append(el("p", { class: "muted", style: "font-size:14px", text: "No decks yet." }));
-      else for (const d of ds) {
-        const total = d.cards.length, mastered = d.cards.filter(c => c.seen && c.box >= MASTERED_BOX).length;
-        const mPct = total ? Math.round(mastered / total * 100) : 0;
-        const right = d.cards.reduce((s, c) => s + (c.right || 0), 0), wrong = d.cards.reduce((s, c) => s + (c.wrong || 0), 0);
-        const rPct = right + wrong ? Math.round(right / (right + wrong) * 100) + "%" : "–";
-        const due = dueCards(d).length;
-        stDecks.append(el("div", { class: "st-deck-row" }, [
-          el("span", { text: shortTitle(d), style: "overflow-wrap:anywhere" }),
-          el("b", { text: `${mPct}% mast`, style: "color:var(--good)" }),
-          el("b", { text: `${rPct} acc`, class: "muted" }),
-          el("b", { text: due ? `${due} due` : "done", style: due ? "color:var(--accent)" : "color:var(--muted)" })
         ]));
       }
     }
@@ -8874,12 +9085,11 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
 
     $("#seg-goal").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(Number(b.dataset.v) === P.goal)));
     $("#seg-ret").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(Number(b.dataset.v) === (P.retention || 0.9))));
-    $("#seg-look").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String((b.dataset.v === "1") === (P.firstLook !== false))));
-    $("#seg-twice").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String((b.dataset.v === "1") === (P.askTwice !== false))));
+    $("#set-look").checked = P.firstLook !== false; $("#set-twice").checked = P.askTwice !== false;
     renderTiming(); renderReminder();
   }
-  $("#seg-look").addEventListener("click", e => { const b = e.target.closest("button[data-v]"); if (!b) return; P.firstLook = b.dataset.v === "1"; saveProfile(); renderSettings(); });
-  $("#seg-twice").addEventListener("click", e => { const b = e.target.closest("button[data-v]"); if (!b) return; P.askTwice = b.dataset.v === "1"; saveProfile(); renderSettings(); });
+  $("#set-look").addEventListener("change", e => { P.firstLook = e.target.checked; saveProfile(); });
+  $("#set-twice").addEventListener("change", e => { P.askTwice = e.target.checked; saveProfile(); });
   $("#seg-tune").addEventListener("click", e => { const b = e.target.closest("button[data-v]"); if (!b) return; P.tune = b.dataset.v === "1"; saveProfile(); renderTiming(); });
   $("#rt-go").addEventListener("click", async () => {
     const res = await tuneTiming(true);
@@ -8940,16 +9150,16 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     const LN = notifier(), cfg = reminderCfg(), st = $("#rm-status");
     $("#rm-controls").classList.toggle("hidden", !LN);
     if (!LN) { st.textContent = "Reminders work in the Android app. A web page can't send them while it's closed."; return; }
-    $("#seg-remind").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String((b.dataset.v === "1") === cfg.on)));
+    $("#rm-on").checked = cfg.on;
     $("#rm-time").value = cfg.time;
     if (!cfg.on) { st.textContent = "Off."; return; }
     const ok = (await LN.checkPermissions().catch(() => ({}))).display === "granted", next = planReminders(cfg.time)[0];
     st.textContent = !ok ? "Notifications are blocked for Rapid Recall. Allow them in Android's settings for the app, then turn this on again."
       : next ? `Next: ${next.at.toLocaleString([], { weekday: "long", hour: "numeric", minute: "2-digit" })}. "${next.title}. ${next.body}"` : "On. Nothing is due in the next two weeks.";
   }
-  $("#seg-remind").addEventListener("click", async e => {
-    const b = e.target.closest("button[data-v]"), LN = notifier(); if (!b || !LN) return;
-    let on = b.dataset.v === "1";
+  $("#rm-on").addEventListener("change", async e => {
+    const LN = notifier(); if (!LN) return;
+    let on = e.target.checked;
     if (on) { try { on = (await LN.requestPermissions()).display === "granted"; } catch { on = false; } if (!on) toast("Android didn't allow notifications"); }
     setReminderCfg({ on }); await syncReminders(); renderReminder();
   });
@@ -9764,7 +9974,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     b.addEventListener("click", () => {
       const ta = $("#bk-text"), st = $("#bk-status"), merge = $("#bk-merge") ? $("#bk-merge").checked : true;
       if (ta.classList.contains("hidden") || !ta.value.trim() || ta.value === backupText()) {
-        ta.value = ""; ta.placeholder = "Paste your backup text here, then tap Restore from backup again."; ta.classList.remove("hidden"); ta.focus();
+        ta.value = ""; ta.placeholder = "Paste your backup text here, then tap Restore from text again."; ta.classList.remove("hidden"); ta.focus();
         st.className = "status work"; st.textContent = "Paste your backup in the box, then tap Restore again."; return;
       }
       let data; try { data = JSON.parse(ta.value); } catch { st.className = "status err"; st.textContent = "That isn't a Rapid Recall backup. Make sure you pasted all of it."; return; }
@@ -9772,10 +9982,10 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
       if (!armed) {
         armed = true; b.classList.add("armed");
         b.textContent = merge ? "Tap again: merge backup with this device" : "Tap again: decks in the backup replace ones with the same ID";
-        t = setTimeout(() => { armed = false; b.classList.remove("armed"); b.textContent = "Restore from backup"; }, 4000);
+        t = setTimeout(() => { armed = false; b.classList.remove("armed"); b.textContent = "Restore from text"; }, 4000);
         return;
       }
-      clearTimeout(t); armed = false; b.classList.remove("armed"); b.textContent = "Restore from backup";
+      clearTimeout(t); armed = false; b.classList.remove("armed"); b.textContent = "Restore from text";
       const res = applyBackup(data, { merge });
       ta.value = ""; ta.classList.add("hidden");
       st.className = "status work";
@@ -11272,6 +11482,8 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
   const sndNow = c => c && (S.locked && c.asnd && c.asnd.length ? c.asnd : c.snd);
   function revealSnd(card) {
     const home = homeDeck(S.deck, card), aSpeak = cardSpeakFor(card, home, "a");
+    // A front with no sound of its own: these buttons join the back of the card, so the choices don't jump when they appear.
+    if ($("#d-say").classList.contains("hidden") && $("#d-play").classList.contains("hidden")) $("#d-ahear").append($("#d-say"), $("#d-play"));
     if (aSpeak) { $("#d-say").classList.remove("hidden"); if (autoPlayCard()) speak(aSpeak.text, aSpeak.lang); }
     if (!(card.asnd && card.asnd.length)) return;
     $("#d-play").classList.remove("hidden"); $("#d-play").innerHTML = "&#9654; Play answer audio";
@@ -11484,7 +11696,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     if (!S || !S.card || S.paused || S.editing) return;
     const c = S.card, home = homeDeck(S.deck, c), isFlash = !!c.a;
     S.editing = true; S.editPausedAt = performance.now(); S.blitzLast = 0;
-    cancelAnimationFrame(raf); clearTimeout(S.autoTimer); clearHf();
+    cancelAnimationFrame(raf); holdCard(); clearHf();
     const box = $("#d-editor"); box.textContent = "";
     const q = el("textarea", { class: "short", rows: "2", "aria-label": "Question" }); q.value = c.q;
     const ex = el("input", { type: "text", placeholder: "Explanation (optional)", "aria-label": "Explanation" }); ex.value = c.explain || "";
@@ -11724,15 +11936,27 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     for (const id of ["#d-choices", "#d-thinkbar", "#d-flipbar", "#d-idkbar", "#d-typeform", "#d-grades", "#btn-stay", "#btn-last-guess"]) $(id).classList.add("hidden");
     const speakQ = cardSpeakFor(card, home, "q");
     $("#d-say").classList.toggle("hidden", !speakQ);
+    $("#d-hear").append($("#d-say"), $("#d-play"));
     $("#d-play").classList.toggle("hidden", !(card.snd && card.snd.length)); $("#d-play").innerHTML = "&#9654; Play audio";
     if (autoPlayCard()) { if (speakQ) speak(speakQ.text, speakQ.lang); else playSnd(card.snd); }
     $("#d-flash").textContent = "New card. Take your time: you'll be quizzed on it in a moment.";
     $("#d-fill").style.transform = "scaleX(1)"; $("#d-fill").classList.remove("low"); $("#d-secs").textContent = "\u221e";
     updateGauges(); renderPowers();
-    showFeedback(card, true, "First look");
+    showFeedback(card, true, "First look"); dockState("look");
     $("#btn-nolook").classList.remove("hidden");
-    $("#btn-next").classList.remove("hidden"); $("#btn-next").textContent = "Got it (Enter)";
+    $("#btn-next").classList.remove("hidden"); keyed($("#btn-next"), "Got it", "Enter");
   }
+  // Where a drill's buttons are: "ask" (answer it), "good"/"bad" (what happened, then Next), "grade" (Flip), "look" (first look).
+  function dockState(s) { $("#d-dock").dataset.state = s; if (s === "ask") holdCard(); }
+  function keyed(b, text, key) { b.textContent = text; b.append(el("span", { class: "kh", text: ` (${key})` })); }
+  // Auto-next with the answer on screen: Next counts down, and Stay (or anything you do with the card) stops it.
+  function goSoon(card, ms) {
+    const next = $("#btn-next"); clearTimeout(S.autoTimer);
+    next.style.setProperty("--wait", ms + "ms"); next.classList.remove("counting"); void next.offsetWidth; next.classList.add("counting");
+    $("#btn-stay").classList.remove("hidden");
+    S.autoTimer = setTimeout(() => { if (stillOn(card)) nextCard(); }, ms);
+  }
+  function holdCard() { if (S) clearTimeout(S.autoTimer); $("#btn-stay").classList.add("hidden"); $("#btn-next").classList.remove("counting"); }
   $("#btn-nolook").addEventListener("click", () => {
     if (!S || !S.looking) return;
     P.firstLook = false; saveProfile(); toast("First looks are off. Turn them back on in Settings."); nextCard();
@@ -11780,6 +12004,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
       if (!S.blitz && !S.timerOverride) { S.noTimer = !home.seconds; setTimerBtn(); }
     }
     S.frozen = false;
+    if (scrollY > 0) window.scrollTo(0, 0); // a long card may have been scrolled: the next one starts at its question
     S.paused = false; $("#d-paused").classList.add("hidden"); setPauseBtn(false);
     S.second = false;
     S.card = card; S.locked = false; S.assisted = false; S.fiftyUsed = false; S.typedResult = null; S.hinted = false; S.idk = false; S.markGuess = false; S.override = false; setGuessBtn();
@@ -11813,8 +12038,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     $("#d-play").innerHTML = "&#9654; Play audio";
     if (autoPlayCard()) playSnd(card.snd);
     $("#d-flash").textContent = S.proving ? (S.typing ? "Recall check: type it from memory" : "Recall check: say it in your head, then show the answer") : again ? "Once more, from memory this time" : "";
-    $("#d-feedback").classList.add("hidden");
-    $("#btn-stay").classList.add("hidden");
+    $("#d-feedback").classList.add("hidden"); $("#d-hear").append($("#d-say"), $("#d-play")); dockState("ask");
     const box = $("#d-choices"); box.textContent = "";
     S.order.forEach((ci, i) => {
       box.append(el("button", { class: "choice", type: "button", "data-i": i, onclick: () => answer(i) }, [
@@ -11920,7 +12144,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     $("#d-score").textContent = `${S.right}/${S.answered}`;
     $("#d-mult").textContent = "x" + comboMult(S.streak).toFixed(1);
     $("#d-coins").textContent = money(P.coins);
-    $("#g-streak").classList.toggle("fire", S.streak >= 5);
+    $("#g-streak").classList.toggle("fire", S.streak >= 5); $("#g-streak").classList.toggle("zero", !S.streak);
   }
 
   // Undo: one step back, restoring the card, the session and your coins/XP.
@@ -11947,7 +12171,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     restoreUndo();
     S.card = card; S.locked = false; S.override = true; S.second = false; S.idk = false; S.markGuess = false;
     document.querySelectorAll("#d-choices .choice").forEach(b => b.classList.remove("wrong", "right", "dim"));
-    $("#d-feedback").classList.add("hidden"); $("#btn-right").classList.add("hidden");
+    $("#d-feedback").classList.add("hidden"); $("#btn-right").classList.add("hidden"); dockState("ask");
     if (typing) { S.typedResult = true; answer(-1); }
     else answer(S.order.indexOf(card.answer));
     $("#d-flash").textContent = `Counted as right · ${reviewHint(card)}`;
@@ -12065,9 +12289,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
   function setGuessBtn() {
     const b = $("#btn-guess"); if (!b || !S) return;
     b.setAttribute("aria-pressed", String(!!S.markGuess));
-    b.textContent = S.locked
-      ? (S.markGuess ? "Marked as guess (G)" : "That was a guess (G)")
-      : (S.markGuess ? "Guess marked (G)" : "I'm guessing (G)");
+    keyed(b, S.locked ? (S.markGuess ? "Marked as guess" : "That was a guess") : (S.markGuess ? "Guess marked" : "I'm guessing"), "G");
   }
   function updateLastGuessBtn() {
     const b = $("#btn-last-guess"); if (!b) return;
@@ -12127,11 +12349,11 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
       if (nextGuess) {
         $("#d-flash").textContent = `Right, but you marked it a guess${S.cram || S.practice ? "" : " · counted as Hard"} · ${reviewHint(S.card)}`;
         showFeedback(S.card, true, "Right, but it was a guess");
-        if (P.autoNext !== false) { $("#btn-stay").classList.remove("hidden"); S.autoTimer = setTimeout(() => { if (stillOn(S.card)) nextCard(); }, S.blitz ? 900 : 3000); }
+        if (P.autoNext !== false) goSoon(S.card, S.blitz ? 900 : 3000);
       } else {
         $("#d-flash").textContent = `Correct · ${reviewHint(S.card)}`;
         showFeedback(S.card, true, "Correct");
-        $("#btn-stay").classList.add("hidden");
+        holdCard();
       }
     } else {
       $("#d-flash").textContent = nextGuess
@@ -12230,7 +12452,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     if (correct && guessWhy) {
       $("#d-flash").textContent = `Right, but you marked it a guess${S.cram || S.practice ? "" : " · counted as Hard"} · +${money(earned)}${blitzTag} · ${reviewHint(card)}`;
       showFeedback(card, true, "Right, but it was a guess");
-      if (P.autoNext !== false) { $("#btn-stay").classList.remove("hidden"); S.autoTimer = setTimeout(() => { if (stillOn(card)) nextCard(); }, S.blitz ? 900 : 3000); }
+      if (P.autoNext !== false) goSoon(card, S.blitz ? 900 : 3000);
     } else if (correct) {
       $("#d-flash").textContent = (fast ? `Fast! ${(elapsed / 1000).toFixed(1)}s` : `Correct · ${(elapsed / 1000).toFixed(1)}s`) + ` · +${money(earned)}` + (S.streak >= 3 ? ` · ${S.streak} combo` : "") + blitzTag + ` · ${reviewHint(card)}`;
       if (P.autoNext !== false && (!hadSentence || S.blitz)) S.autoTimer = setTimeout(() => { if (stillOn(card)) nextCard(); }, S.blitz ? 350 : 650);
@@ -12238,10 +12460,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
         // The example sentence only appears now, so stay long enough to read it (longer sentences get more time).
         // Tap Next to move on sooner, or Stay to keep it up as long as you like.
         showFeedback(card, true, "Correct");
-        if (P.autoNext !== false) {
-          $("#btn-stay").classList.remove("hidden");
-          S.autoTimer = setTimeout(() => { if (stillOn(card)) nextCard(); }, Math.min(8000, 2000 + card.q.length * 50));
-        }
+        if (P.autoNext !== false) goSoon(card, Math.min(8000, 2000 + card.q.length * 50));
       }
     } else {
       if (S.practice) $("#d-flash").textContent = S.blitz ? `Missed${blitzTag} · schedule unchanged` : "Added to Weak Spots · schedule unchanged";
@@ -12252,13 +12471,10 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
       if (mixedWith) {
         const q = mixedWith.q.replace(/\s+/g, " ");
         $("#d-mix").textContent = `You answered "${cardAnswer(mixedWith)}", which goes with: ${q.length > 140 ? q.slice(0, 140) + "…" : q}`;
-        $("#d-mix").classList.remove("hidden");
+        $("#d-mix").classList.remove("hidden"); $("#d-feedback").classList.remove("bare");
       }
-      if (P.autoNext !== false) {
-        // Auto-next: give time to read the right answer, then move on. "Stay on this card" cancels.
-        $("#btn-stay").classList.remove("hidden");
-        S.autoTimer = setTimeout(() => { if (stillOn(card)) nextCard(); }, S.blitz ? 900 : (card.explain || "").length > 80 ? 5500 : 3500);
-      }
+      // Auto-next: give time to read the right answer, then move on. "Stay on this card" cancels.
+      if (P.autoNext !== false) goSoon(card, S.blitz ? 900 : (card.explain || "").length > 80 ? 5500 : 3500);
     }
   }
 
@@ -12271,16 +12487,15 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     const card = S.card, home = homeDeck(S.deck, card);
     $("#d-flipbar").classList.add("hidden"); $("#d-idkbar").classList.add("hidden"); updateLastGuessBtn();
     revealSentence();
-    showFeedback(card, null, "How well did you remember it?");
-    $("#d-feedback").classList.remove("good", "bad");
-    $("#btn-next").classList.add("hidden"); $("#btn-stay").classList.add("hidden");
+    showFeedback(card, null, "How well did you remember it?"); dockState("grade");
+    $("#btn-next").classList.add("hidden");
     const box = $("#d-grades"); box.textContent = "";
     const relearn = S.missed.has(card.id);
     for (const [g, label] of [[1, "Again"], [2, "Hard"], [3, "Good"], [4, "Easy"]]) {
       const when = S.practice ? (g === 1 ? (S.boss ? "Lose a heart" : S.survival ? "Lose a life" : S.blitz ? "-3.0s" : "Weak Spots") : "No date change")
         : S.cram ? (g === 1 ? "Retry this round" : "Next round")
         : relearn ? (g === 1 ? "10m" : fmtGap(Date.now() + intervalDays(card.stab || 1, P.retention || 0.9) * DAY)) : g > 1 && S.once.has(card.id) ? fmtGap(card.due) : fmtGap(schedule(card, g).due);
-      box.append(el("button", { class: "btn grade g" + g, type: "button", onclick: () => gradeFlip(g) }, [el("b", { text: `${g} · ${label}` }), el("small", { text: when })]));
+      box.append(el("button", { class: "btn grade g" + g, type: "button", onclick: () => gradeFlip(g) }, [el("b", {}, [el("span", { class: "kh", text: g + " " }), label]), el("small", { text: when })]));
     }
     box.classList.remove("hidden");
     $("#d-swipe-tip").classList.remove("hidden");
@@ -12479,12 +12694,14 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
   $("#btn-quit").addEventListener("click", endDrill);
   const stillOn = c => S && S.locked && S.card === c && !$("#view-drill").classList.contains("hidden");
   function showFeedback(card, good, verdict) {
-    const fb = $("#d-feedback");
+    const fb = $("#d-feedback"), back = !!(card.ahtml || card.raw), full = $("#d-full");
+    dockState(good ? "good" : "bad");
     $("#btn-right").classList.add("hidden"); $("#d-mix").classList.add("hidden"); $("#btn-nolook").classList.add("hidden");
-    fb.classList.toggle("good", good); fb.classList.toggle("bad", !good);
     $("#d-verdict").textContent = verdict;
     $("#d-answer").textContent = card.choices[card.answer];
     $("#d-arow").classList.toggle("hidden", !!card.io);
+    // The dock has room for three lines, so an answer you wouldn't otherwise see in full goes on the card too.
+    full.textContent = card.choices[card.answer]; full.classList.toggle("hidden", !!card.io || back || !(S.flip || S.looking || full.textContent.length > 120));
     const ai = $("#d-aimg");
     if (card.aimg && !card.io && !hasImg(card.raw ? card.raw.a : card.ahtml)) { ai.src = imgSrc(card.aimg); ai.classList.remove("hidden"); } else { ai.removeAttribute("src"); ai.classList.add("hidden"); }
     const io = $("#d-io"); io.textContent = "";
@@ -12496,15 +12713,17 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     const ah = $("#d-ahtml"); ah.textContent = "";
     if (card.raw) ah.append(scriptFrame(card.raw.a, card.nt, S && S.deck));
     else if (card.ahtml) { ah.append(ankiBox(card.ahtml, card.nt)); keepReadable(ah); }
-    ah.classList.toggle("hidden", !(card.ahtml || card.raw));
-    $("#d-explain").classList.toggle("hidden", !!(card.ahtml || card.raw));
-    typesetMath(fb);
+    ah.classList.toggle("hidden", !back);
+    $("#d-explain").classList.toggle("hidden", back || !card.explain);
+    typesetMath(fb); typesetMath($("#d-arow"));
     const link = timeLink(homeDeck(S.deck, card), card.t), a = $("#d-rewatch");
     if (link) { a.href = link; a.textContent = `Rewatch this part (${fmtStamp(card.t)})`; a.classList.remove("hidden"); }
     else a.classList.add("hidden");
     renderHook(card);
-    fb.classList.remove("hidden");
-    $("#btn-next").textContent = S.tower && !S.bossHp ? "Floor cleared (Enter)" : bossOver() || S.practice && !S.boss && (S.idx >= S.queue.length || (S.survival && !livesLeft())) ? "See results (Enter)" : "Next card (Enter)";
+    fb.classList.toggle("look", !!S.looking); fb.classList.remove("hidden");
+    // Nothing on the back worth showing (no explanation, hook, sound or picture)? Leave the whole section out.
+    fb.classList.toggle("bare", [...fb.children].every(c => c.classList.contains("hidden") || (c.tagName === "DIV" && ![...c.childNodes].some(n => n.nodeType !== 1 || !n.classList.contains("hidden")))));
+    keyed($("#btn-next"), S.tower && !S.bossHp ? "Floor cleared" : bossOver() || S.practice && !S.boss && (S.idx >= S.queue.length || (S.survival && !livesLeft())) ? "See results" : "Next card", "Enter");
     $("#btn-next").focus({ preventScroll: true });
   }
   // Memory hooks: your own words that tie a question to its answer. Offered on a first look and after a miss, shown with the answer,
@@ -12520,7 +12739,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
       box.append(el("form", { class: "typeform", onsubmit: e => { e.preventDefault(); save(); } }, [input, el("button", { class: "btn small", type: "submit" }, "Save hook")]));
       input.focus({ preventScroll: true }); return;
     }
-    const write = () => { clearTimeout(S.autoTimer); $("#btn-stay").classList.add("hidden"); renderHook(card, true); };
+    const write = () => { holdCard(); renderHook(card, true); };
     if (card.hook) box.append(el("p", {}, [el("b", { text: "Your hook: " }), card.hook]));
     box.append(el("button", { class: "btn small", type: "button", onclick: write }, card.hook ? "Change it" : "Add a memory hook"));
   }
@@ -12529,12 +12748,11 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     S.assisted = true; $("#btn-hook").classList.add("hidden"); $("#d-flash").textContent = `Your hook: ${S.card.hook}`;
   }
   $("#btn-hook").addEventListener("click", hintHook);
-  $("#btn-stay").addEventListener("click", () => { if (S) clearTimeout(S.autoTimer); $("#btn-stay").classList.add("hidden"); $("#btn-next").focus({ preventScroll: true }); });
+  $("#btn-stay").addEventListener("click", () => { holdCard(); $("#btn-next").focus({ preventScroll: true }); });
   $("#btn-auto").addEventListener("click", () => {
     P.autoNext = P.autoNext === false; saveProfile();
     if (P.autoNext === false && S) {
-      clearTimeout(S.autoTimer);
-      $("#btn-stay").classList.add("hidden");
+      holdCard();
       // A fast correct answer normally skips the feedback panel. Give it a Next button now.
       if (S.locked && $("#d-feedback").classList.contains("hidden")) showFeedback(S.card, true, "Correct");
     }

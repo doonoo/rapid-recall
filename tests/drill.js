@@ -81,7 +81,7 @@
     openStack(mid);
     $("#ed-title").value = "Middle"; $("#ed-title").dispatchEvent(new Event("change"));
     assert(d.title === "Top › Middle › Leaf" && e.title === "Top › Middle › Twig" && o.title === "Top › Other", d.title + " / " + o.title);
-    assert($("#c-count").textContent.startsWith("Top › Middle"), "heading kept the old name");
+    assert($("#ed-heading").textContent === "Middle" && $("#c-count").textContent === "1 card in 2 subdecks, part of Top", "heading kept the old name: " + $("#c-count").textContent);
   });
   check("A sync while a parent deck is open", () => {
     const a = deck("A"), b = deck("B");
@@ -792,11 +792,11 @@
     const d = deck("Prev", 1);
     d.cards[0].explain = "Details here";
     openCards(d);
-    const btn = [...document.querySelectorAll("#c-list button")].find(b => b.textContent === "Preview");
-    btn.click();
+    const press = t => [...document.querySelectorAll("#c-list button")].find(b => b.textContent === t).click();
+    press("⋯"); press("Preview");
     const pv = document.querySelector("#c-list .card-prev");
     assert(pv && pv.textContent.includes("Prev0") && pv.textContent.includes("correct") && pv.textContent.includes("Details here"), "preview missing content");
-    [...document.querySelectorAll("#c-list button")].find(b => b.textContent === "Hide preview").click();
+    press("Hide preview");
     assert(!document.querySelector("#c-list .card-prev"), "preview did not collapse");
   });
   check("Blitz 60s adds/subtracts time, supports Undo, and separates personal bests", () => {
@@ -863,7 +863,7 @@
     renderStats();
     assert($("#st-modes").textContent.includes("Pick"), "#st-modes missing Pick row");
     assert($("#st-speed").textContent.includes("Fast"), "#st-speed missing Fast row");
-    assert($("#st-decks").textContent.includes("St"), "#st-decks missing deck row");
+    assert($("#st-decks summary").textContent.includes("Test"), "#st-decks missing the world's row");
     assert(!$("#st-catchup").classList.contains("hidden"), "#st-catchup should appear with 2 overdue cards");
   });
   check("Backup freshness nudge and deckExportJson behave properly", () => {
@@ -1863,6 +1863,63 @@
   check("Typing in the deck search doesn't redraw the Play screen until you go back to it", () => {
     studied("A", 12); go("play"); const first = $("#worlds").firstChild; go("library"); renderLibrary(); assert($("#worlds").firstChild === first, "Play was redrawn out of sight");
     studied("B", 12); renderLibrary(); go("play"); assert($("#worlds").firstChild !== first && /12|24/.test($("#worlds").innerHTML), "Play is out of date");
+  });
+  check("Next and the grades stay on screen, however long the back of a card is", () => {
+    const inView = q => { const r = $(q).getBoundingClientRect(); return r.height > 0 && r.top >= 0 && r.bottom <= innerHeight + 1; };
+    const long = "<p>A line of the back.</p>".repeat(150), d = studied("L", 4); d.cards.forEach(c => { c.due = 0; c.ahtml = long; });
+    P.autoNext = false; startDrill(d, "every");
+    assert($("#d-dock").dataset.state === "ask" && !inView("#btn-next"), "Next shows before you answer");
+    pick(false); assert($("#d-dock").dataset.state === "bad" && document.documentElement.scrollHeight > innerHeight * 2, "the card isn't long enough to test: " + document.documentElement.scrollHeight);
+    assert(inView("#btn-next") && inView("#d-answer"), "Next or the right answer is off the screen after a miss");
+    scrollTo(0, 900); $("#btn-next").click(); assert(scrollY === 0, "the next card started scrolled down");
+    const f = flash("F", [["a", "1"], ["b", "2"], ["c", "3"], ["e", "4"]]); f.answerModes = ["flip"]; f.cards.forEach(c => { c.ahtml = long; });
+    startDrill(f, "every"); revealAnswer(); scrollTo(0, 0);
+    assert($("#d-dock").dataset.state === "grade" && [...$("#d-grades").children].length === 4 && inView("#d-grades"), "the grades are off the screen");
+    startDrill(studied("P", 4), "every"); pick(true); assert($("#d-feedback").classList.contains("bare"), "a card with nothing on its back still opened a panel");
+  });
+  check("Stats sums up memory by world: eight at a time, decks listed when you open one", () => {
+    for (let i = 0; i < 10; i++) for (const part of ["One", "Two"]) { const d = studied("x", 2, part === "One" ? 2 : 0); d.title = `World ${i} \u203a ${part}`; }
+    go("stats"); const rows = () => document.querySelectorAll("#st-decks .stw").length;
+    assert(rows() === 8 && $("#st-more").textContent === "Show all 10 worlds", rows() + " rows, " + $("#st-more").textContent);
+    $("#st-more").click(); assert(rows() === 10 && $("#st-more").textContent === "Show fewer", "the rest did not show"); $("#st-more").click();
+    const first = $("#st-decks .stw"); assert(first.childElementCount === 1, "decks were drawn before the world was opened");
+    first.querySelector("summary").click();
+    assert(first.querySelectorAll(".stw-deck").length === 1 && first.textContent.includes("1 deck here not started yet"), first.textContent);
+    decks.clear(); go("stats"); assert(!$("#st-empty").classList.contains("hidden") && $("#st-worlds").classList.contains("hidden"), "an empty library shows an empty chart");
+  });
+  check("Everything in the shop has its own picture", () => {
+    for (const x of PETS) assert(PET_ART[x.id] && PET_ART[x.id].length % 7 === 0, "no picture for the pet " + x.id);
+    for (const x of BOXES) assert(CHEST_INK[x.id], "no chest for the box " + x.id);
+    for (const x of [...UPGRADES, ...OVERCLOCKS, ...CHALLENGES, ...STREAKS, ...ITEMS.filter(x => x.passive)]) assert(/^[0-9a-f]{16}$/.test(PIX[x.id]), "no icon for " + x.id);
+    for (const [tab] of SHOP_TABS) { shopTab = tab; go("shop"); assert($("#shop-body").textContent && !/undefined|NaN|\[object/.test($("#view-shop").textContent), "the " + tab + " tab is broken"); }
+  });
+  check("Claim all takes every finished trophy once, and unclaimed ones come first", () => {
+    P.lifetime = 5000; P.stats.bestCombo = 60; P.level = 12; shopTab = "trophies"; go("shop");
+    const ready = trophyList().filter(trophyReady), coins = P.coins, owed = ready.reduce((n, t) => n + t.reward, 0);
+    assert(ready.length > 1 && $("#claim-all"), "nothing to claim: " + ready.length);
+    assert($("#shop-body .trophy .btn"), "the first trophies can't be claimed");
+    $("#claim-all").click();
+    assert(P.coins >= coins + owed && new Set(P.claimed).size === P.claimed.length && !trophyList().some(trophyReady) && !$("#claim-all"), "claim all missed or repeated one");
+  });
+  check("The deck editor opens on its cards, or on the add form when there are none", () => {
+    const d = deck("E", 3); openCards(d);
+    assert(!$("#ed-add-box").open && !$("#ed-set-box").open && $("#ed-heading").textContent === "E", "the forms are in the way");
+    const more = () => document.querySelector('#c-list [aria-label="More for this card"]');
+    assert(!$("#c-list .crow-tools"), "every card shows all its buttons"); more().click();
+    assert(document.querySelectorAll("#c-list .crow-tools").length === 1 && more().getAttribute("aria-expanded") === "true", "More did not open"); more().click(); assert(!$("#c-list .crow-tools"), "More did not close");
+    $("#c-search").value = "E1"; $("#c-search").dispatchEvent(new Event("input")); assert($("#c-shown").textContent === "1 card shown", $("#c-shown").textContent);
+    $("#btn-blank-main").click(); assert($("#ed-add-box").open && $("#ed-set-box").open && editDeck.title === "New deck", "a new deck hides its form");
+    newBlankDeck("Named", "mine"); assert($("#ed-add-box").open && !$("#ed-set-box").open, "a named deck asks for its name again"); decks.delete(editDeck.id);
+  });
+  check("Settings switches save, and dropping a file on the import page picks it", () => {
+    P.firstLook = true; P.askTwice = false; go("settings"); settingsTab("study");
+    assert($("#set-look").checked && !$("#set-twice").checked, "switches don't match the settings");
+    $("#set-look").click(); $("#set-twice").click(); assert(P.firstLook === false && P.askTwice === true, "a switch did not save");
+    show("new"); const dt = new DataTransfer(); dt.items.add(new File(["a :: b"], "words.txt", { type: "text/plain" }));
+    const zone = $('#view-new [data-pane="import"] .drop'); zone.dispatchEvent(new DragEvent("dragover", { bubbles: true, cancelable: true, dataTransfer: dt })); assert(zone.classList.contains("over"), "no sign that it can be dropped");
+    zone.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: dt }));
+    assert(!zone.classList.contains("over") && impFiles.length === 1 && $("#imp-files").textContent.includes("words.txt"), "the dropped file was not picked");
+    $("#imp-files .btn").click(); assert(!impFiles.length && $("#imp-files").classList.contains("hidden"), "Clear did not clear it");
   });
 
   const report = document.createElement("pre");
