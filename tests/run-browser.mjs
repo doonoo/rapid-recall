@@ -1,27 +1,43 @@
 // Run the drill checks in Chrome without exposing any test hooks in the shipped app.
-import { spawnSync } from "node:child_process";
+import { execFile } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
+import { promisify } from "node:util";
 
 const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
 const html = read("../www/index.html");
-const boot = "  initStorage();";
+const boot = "  initStorage();", title = "<title>Rapid Recall</title>";
 if (html.split(boot).length !== 2) throw Error("Cannot locate the storage startup call");
+if (html.split(title).length !== 2) throw Error("Cannot locate the page title");
+const page = html.replace(boot, () => read("drill.js"));
+// The Android app runs the same file inside Capacitor's bridge. Without a bundler, a page gets plain methods there that
+// return promises, except addListener, which returns { remove } straight away.
+const bridge = `<script>
+  window.heard = {}; window.left = [];
+  window.Capacitor = { isNativePlatform: () => true, Plugins: { App: {
+    addListener: (event, fn) => { heard[event] = fn; return { remove: async () => {} }; },
+    minimizeApp: async () => { left.push("minimize"); }
+  } } };
+</script>`;
 const dir = mkdtempSync(join(tmpdir(), "rapid-recall-test-"));
-try {
-  const file = join(dir, "index.html");
-  writeFileSync(file, html.replace(boot, () => read("drill.js")));
-  const result = spawnSync(process.env.CHROME_BIN || "google-chrome", [
+async function run(name, text) {
+  const file = join(dir, name + ".html");
+  writeFileSync(file, text);
+  const { stdout, stderr } = await promisify(execFile)(process.env.CHROME_BIN || "google-chrome", [
     "--headless", "--no-first-run", "--disable-background-networking",
-    "--user-data-dir=" + join(dir, "profile"), "--dump-dom", pathToFileURL(file).href
+    "--user-data-dir=" + join(dir, name), "--dump-dom", pathToFileURL(file).href
   ], { encoding: "utf8", timeout: 30000, maxBuffer: 32 * 1024 * 1024 });
-  if (result.error) throw result.error;
-  const report = result.stdout.match(/<pre id="test-result" data-status="(\w+)">([\s\S]*?)<\/pre>/);
-  if (!report || result.status !== 0) throw Error("Chrome did not finish the drill checks.\n" + result.stderr);
-  console.log("Browser drill checks:", report[2]);
+  const report = stdout.match(/<pre id="test-result" data-status="(\w+)">([\s\S]*?)<\/pre>/);
+  if (!report) throw Error(`Chrome did not finish the ${name} checks.\n` + stderr);
   if (report[1] !== "passed") process.exitCode = 1;
+  return report[2];
+}
+try {
+  const [web, android] = await Promise.all([run("browser", page), run("android", page.replace(title, () => title + bridge))]);
+  console.log("Browser drill checks:", web);
+  console.log("Android app checks:", android);
 } finally {
   rmSync(dir, { recursive: true, force: true, maxRetries: 3 });
 }

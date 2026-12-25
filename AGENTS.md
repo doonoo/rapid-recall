@@ -14,3 +14,4 @@ description: Release, build-anchor, and test guardrails for Rapid Recall
 ## Build & Verification Invariants
 - Keep all `tools/build.py` and `tests/run-browser.mjs` single-occurrence anchors intact in `src/index.html` (`<title>Rapid Recall</title>`, `</body>`, the Google Fonts `<link>`, the 5 `LIBS` URL lines, and `  initStorage();`).
 - Keep `tests/drill.js` checks synchronous and run `node tests/offline.test.mjs` plus headless Chrome against `src/index.html` with `tests/drill.js` injected before pushing.
+- Checks in `tests/drill.js` whose name starts with "Android" run on a second page, inside a stand-in for Capacitor's bridge (`tests/run-browser.mjs`). Keep the stand-in true to the real one: the app isn't bundled, so `Plugins.X.addListener` returns `{ remove }`, not a promise.

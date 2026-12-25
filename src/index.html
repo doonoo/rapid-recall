@@ -2497,6 +2497,9 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
   // since Android doesn't know .apkg and would grey those out.
   const NATIVE = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === "function" && window.Capacitor.isNativePlatform());
   if (NATIVE) document.querySelectorAll("input[type=file][accept]").forEach(i => { if (!/^image\//.test(i.accept)) i.removeAttribute("accept"); });
+  // Events from the Android app. Its bridge answers addListener with a plain object, not a promise, so there's nothing to wait for.
+  // Whatever goes wrong here, the app itself has to start.
+  const onApp = (event, fn) => { if (NATIVE) try { window.Capacitor.Plugins.App.addListener(event, fn); } catch (e) { console.error(e); } };
   async function nativeSaveFile(name, blob) {
     const { Filesystem, Share } = window.Capacitor.Plugins;
     if (!Filesystem || !Share) throw new Error("Saving files isn't available in this version of the app.");
@@ -2771,6 +2774,27 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     if (v === "library") renderLibrary(); else if (v === "play") renderPlay(); else if (v === "stats") renderStats(); else if (v === "shop") renderShop(); else if (v === "settings") renderSettings();
   }
   $("#main-nav").addEventListener("click", e => { const b = e.target.closest("button[data-go]"); if (b) go(b.dataset.go); });
+  // Android's Back button: close whatever is open on top, then leave the screen the way its own back button does.
+  // In a drill the first press pauses and the second ends it, so a stray swipe can't cut a round short.
+  // Play is the last stop: there it returns false, and the app steps aside.
+  function goUp() {
+    const open = id => !$(id).classList.contains("hidden"), tap = id => { $(id).click(); return true; };
+    if (open("#vol-panel")) return tap("#vol-close");
+    if (isDrilling()) {
+      if (open("#d-menu")) closeDrillMenu();
+      else if (S.editing) closeDrillEditor();
+      else if (S.backAt && (S.paused || Date.now() - S.backAt < 4000)) endDrill();
+      else { S.backAt = Date.now(); pauseDrill(); toast("Go back again to end the drill"); }
+      return true;
+    }
+    if (open("#view-summary")) return tap("#btn-back");
+    for (const v of ["world", "boss", "book", "cards", "new"]) if (open("#view-" + v)) return tap(`#btn-${v}-back`);
+    if (open("#view-library") && fmOpen) return tap("#btn-folders");
+    if (open("#view-play")) return false;
+    go("play");
+    return true;
+  }
+  onApp("backButton", () => { if (!goUp()) window.Capacitor.Plugins.App.minimizeApp(); });
   // A row of chips that shows one [data-pane] of its screen at a time.
   function paneTabs(bar, view, picked = () => {}) {
     const pick = id => {
@@ -11280,22 +11304,19 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
       }
     } catch {}
     // Android deep link & app resume listeners.
-    if (NATIVE && window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App) {
-      const AppPlugin = window.Capacitor.Plugins.App;
+    onApp("appUrlOpen", data => {
+      const u = data && data.url ? String(data.url) : "";
+      if (!u.startsWith("rapidrecall://oauth")) return;
+      const hashIdx = u.indexOf("#");
+      const params = {};
+      if (hashIdx !== -1) new URLSearchParams(u.slice(hashIdx + 1)).forEach((v, k) => { params[k] = v; });
       const BrowserPlugin = window.Capacitor.Plugins.Browser;
-      AppPlugin.addListener("appUrlOpen", data => {
-        const u = data && data.url ? String(data.url) : "";
-        if (!u.startsWith("rapidrecall://oauth")) return;
-        const hashIdx = u.indexOf("#");
-        const params = {};
-        if (hashIdx !== -1) new URLSearchParams(u.slice(hashIdx + 1)).forEach((v, k) => { params[k] = v; });
-        if (BrowserPlugin && typeof BrowserPlugin.close === "function") BrowserPlugin.close().catch(() => {});
-        handleOauthParams(params);
-      }).catch(() => {});
-      AppPlugin.addListener("appStateChange", st => {
-        if (st && st.isActive && autoSyncEnabled()) syncSoon(800);
-      }).catch(() => {});
-    }
+      if (BrowserPlugin && typeof BrowserPlugin.close === "function") BrowserPlugin.close().catch(() => {});
+      handleOauthParams(params);
+    });
+    onApp("appStateChange", st => {
+      if (st && st.isActive && autoSyncEnabled()) syncSoon(800);
+    });
     window.addEventListener("online", () => { if (autoSyncEnabled()) syncSoon(1000); });
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible" && autoSyncEnabled()) syncSoon(1500);
@@ -12895,7 +12916,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
   }
   function resumeDrill() {
     if (!S || !S.paused) return;
-    S.paused = false; S.start += performance.now() - S.pausedAt; S.pausedAt = 0;
+    S.paused = false; S.backAt = 0; S.start += performance.now() - S.pausedAt; S.pausedAt = 0;
     if (S.blitz) S.blitzLast = performance.now();
     $("#d-paused").classList.add("hidden"); setPauseBtn(false);
     if (P.quiet && S.card && !S.locked && needsSound(S.card)) { S.idx++; nextCard(); return; }
