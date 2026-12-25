@@ -701,12 +701,12 @@
     assert(d.cards.every((c, i) => c.stab === 5 + i && c.diff === 5), "spreadOverdue mutated stab/diff");
   });
   check("fmtEstTime formats estimates and stack play button text stays intact", () => {
-    assert(fmtEstTime(5) === "~<1 min", "expected ~<1 min, got " + fmtEstTime(5));
+    assert(fmtEstTime(5) === "under 1 min", "expected under 1 min, got " + fmtEstTime(5));
     assert(fmtEstTime(50) === "~5 min", "expected ~5 min, got " + fmtEstTime(50));
     assert(fmtEstTime(900) === "~1h 30m", "expected ~1h 30m, got " + fmtEstTime(900));
     const d = deck("Est", 3); d.newPerDay = 0;
     renderLibrary();
-    assert($("#lib-summary").textContent.includes("~<1 min"), "library summary missing estimate");
+    assert($("#lib-summary").textContent.includes("under 1 min"), "library summary missing estimate");
     const playText = stackEl(parent()).querySelector(".play").textContent;
     assert(playText === "Play all 3 due", "stack play button text changed: " + playText);
   });
@@ -1892,6 +1892,20 @@
     for (const x of BOXES) assert(CHEST_INK[x.id], "no chest for the box " + x.id);
     for (const x of [...UPGRADES, ...OVERCLOCKS, ...CHALLENGES, ...STREAKS, ...ITEMS.filter(x => x.passive)]) assert(/^[0-9a-f]{16}$/.test(PIX[x.id]), "no icon for " + x.id);
     for (const [tab] of SHOP_TABS) { shopTab = tab; go("shop"); assert($("#shop-body").textContent && !/undefined|NaN|\[object/.test($("#view-shop").textContent), "the " + tab + " tab is broken"); }
+  });
+  check("A killstreak shows up on the combo rail, not over the question", () => {
+    const d = studied("K", 8); d.cards.forEach(c => { c.due = 0; }); P.ks = ["uav", "care", "trophy"]; startDrill(d, "every");
+    for (let i = 0; i < 3; i++) { if (S.locked) nextCard(); pick(true); }
+    const ks = $("#ks"); assert(ks.classList.contains("show") && ks.textContent.includes("UAV"), "no callout: " + ks.textContent);
+    assert(ks.offsetTop + ks.offsetHeight <= $("#d-q").getBoundingClientRect().top + 2, `it covers the question: ${ks.offsetTop + ks.offsetHeight} > ${$("#d-q").getBoundingClientRect().top}`);
+  });
+  check("A first look shows the whole answer, and a covered part of a picture is uncovered in place", () => {
+    const f = flash("Look", [["What is osmosis?", "Water moving through a membrane toward the side with more dissolved in it"], ["b", "2"], ["c", "3"], ["e", "4"]]);
+    P.firstLook = true; startDrill(f, "every"); assert(S.looking, "no first look");
+    const box = $("#d-feedback").getBoundingClientRect(), text = $("#d-full").getBoundingClientRect(); assert(text.height > 20 && text.bottom <= box.bottom + 1 && text.width > box.width * .8, `the answer is squeezed: ${Math.round(text.width)} of ${Math.round(box.width)} wide`);
+    P.firstLook = false; const io = makeDeck({ title: "IO", cards: [] }); io.cards = buildIoCards({ q: "Name it", img: "data:image/gif;base64,R0lGODlhAQABAAAAACw=", masks: [{ l: .1, t: .1, w: .2, h: .2, label: "One" }, { l: .5, t: .5, w: .2, h: .2, label: "Two" }] }); decks.set(io.id, io);
+    startDrill(io, "every"); assert(document.querySelectorAll("#view-drill .io").length === 1 && $("#d-q .io .on") && !$("#d-q .io .shown"), "the picture isn't masked");
+    revealAnswer(); assert(document.querySelectorAll("#view-drill .io").length === 1 && $("#d-q .io .shown") && !$("#d-q .io .on"), "the picture shows twice, or stays covered");
   });
   check("Claim all takes every finished trophy once, and unclaimed ones come first", () => {
     P.lifetime = 5000; P.stats.bestCombo = 60; P.level = 12; shopTab = "trophies"; go("shop");
