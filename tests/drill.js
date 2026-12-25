@@ -1928,6 +1928,12 @@
     const [a, ...more] = box.querySelectorAll("a"); assert(a && !more.length && a.href === "https://example.com/a" && a.target === "_blank" && /noopener/.test(a.rel) && !a.hasAttribute("onclick") && box.textContent === "DictionaryBadPlain", box.innerHTML);
     const d = deck("At", 4); startDrill(d, "every"); const c = S.card; key("@"); assert(c.suspended || c.susp, "@ did not suspend the card");
   });
+  check("After a miss on a listening card you can hear the one you picked, instead of reading its label", () => {
+    const d = flash("Ear", [["A1", "hora"], ["A1", "cama"], ["A1", "mesa"], ["A1", "casa"]]); d.cards.forEach(c => { c.snd = ["asset:" + c.a]; }); d.answerModes = ["pick"]; P.firstLook = false;
+    const miss = () => { startDrill(d, "every"); if (S.think) showChoices(); pick(false); return $("#d-mix"); };
+    let mix = miss(); assert(!mix.classList.contains("hidden") && !/A1/.test(mix.textContent) && mix.querySelector("button"), mix.outerHTML);
+    d.cards.forEach(c => { delete c.snd; }); mix = miss(); assert(mix.classList.contains("hidden"), "it names a label: " + mix.textContent);
+  });
   check("A sealed card starts as tall as the last one, so the answers don't jump", () => {
     frameTall.q9 = 240; const f = scriptFrame("<p>x</p>", "9", null, "q"); assert(f.style.height === "240px" && f.getAttribute("sandbox") === "allow-scripts", f.outerHTML); delete frameTall.q9;
     assert(!scriptFrame("<p>x</p>", "9", null, "q").style.height, "it guessed a height");

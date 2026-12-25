@@ -12561,9 +12561,12 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
       showFeedback(card, false, S.idk ? "Here's the answer" : i === null ? "Out of time" : "Missed");
       if (!S.idk && i !== null) $("#btn-right").classList.remove("hidden");
       if (mixedWith) {
-        const q = mixedWith.q.replace(/\s+/g, " ");
-        $("#d-mix").textContent = `You answered "${cardAnswer(mixedWith)}", which goes with: ${q.length > 140 ? q.slice(0, 140) + "…" : q}`;
-        $("#d-mix").classList.remove("hidden"); $("#d-feedback").classList.remove("bare");
+        const q = mixedWith.q.replace(/\s+/g, " "), mix = $("#d-mix"), said = cardAnswer(mixedWith);
+        // A listening card's question is often only a label, like "A1", so the two are told apart by ear instead.
+        const label = homeDeck(S.deck, mixedWith).cards.filter(c => c.q === mixedWith.q).length > 2, heard = label && mixedWith.snd && mixedWith.snd.length;
+        mix.textContent = heard ? `You answered "${said}". ` : `You answered "${said}", which goes with: ${q.length > 140 ? q.slice(0, 140) + "…" : q}`;
+        if (heard) mix.append(el("button", { class: "btn small", type: "button", onclick: () => { holdCard(); playSnd(mixedWith.snd); } }, "Hear that one"));
+        if (heard || !label) { mix.classList.remove("hidden"); $("#d-feedback").classList.remove("bare"); }
       }
       // Auto-next: give time to read the right answer, then move on. "Stay on this card" cancels.
       if (P.autoNext !== false) goSoon(card, S.blitz ? 900 : (card.explain || "").length > 80 ? 5500 : 3500);
