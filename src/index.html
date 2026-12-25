@@ -472,6 +472,16 @@ textarea.short { min-height: 64px; font-family: var(--font-body); font-size: 16p
 .fbar { height: 12px; background: var(--bg); border-radius: 999px; overflow: hidden; }
 .fbar i { display: block; height: 100%; background: var(--accent); border-radius: 999px; }
 .frow b { font: 600 14px var(--font-num); text-align: right; }
+/* Stats: what you'd remember today. One hue, darker for the memories that will last. */
+.segbar { display: flex; gap: 2px; height: 14px; }
+.segbar i { border-radius: 4px; min-width: 4px; }
+.segkey { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 14px; }
+.segkey span { display: inline-flex; align-items: center; gap: 7px; }
+.segkey i { width: 12px; height: 12px; border-radius: 4px; }
+.m-strong { background: var(--accent); } .m-fading { background: color-mix(in srgb, var(--accent) 62%, var(--surface)); } .m-weak { background: color-mix(in srgb, var(--accent) 34%, var(--surface)); }
+.frow.mem { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 92px; width: 100%; padding: 6px 0; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; }
+.frow.mem:hover span { text-decoration: underline; }
+.frow.mem span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .badges { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
 .badge.warn { color: var(--bad); border-color: var(--bad); }
 .check { display: inline-flex; gap: 8px; align-items: center; font-size: 14px; color: var(--muted); }
@@ -832,6 +842,7 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
 .world .line { font-size: 14px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 2px 12px; }
 .world .mini { height: 8px; }
 .bar-learn { background: var(--cat); }
+.bar-slip { background: color-mix(in srgb, var(--cat) 38%, var(--line)); }
 
 .world-head { padding: 24px; display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 24px; align-items: center; }
 .world-head .who { display: grid; justify-items: center; }
@@ -843,7 +854,7 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
   .world-head { grid-template-columns: 92px minmax(0, 1fr); gap: 16px; padding: 18px; }
   .world-head .sprite { width: 86px; } .world-head .arena-floor { width: 92px; height: 16px; margin-top: -10px; }
   .world-head h2 { font-size: 20px; }
-  .world-head .form-actions, .world-head .need { grid-column: 1 / -1; }
+  .world-head .form-actions, .world-head .need, .world-head .kept { grid-column: 1 / -1; }
   .world-head .info { display: contents; } .world-head .info > .top { align-self: center; }
 }
 .stages { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 218px), 1fr)); gap: 12px; }
@@ -867,11 +878,82 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
 .fight.hit .sprite { animation: hit .32s; } .fight.hit .sprite .sp-body, .fight.hit .sprite .sp-low { fill: #fff; }
 .fight.bite { animation: shake .35s; } .fight.bite .sprite { animation: lunge .35s; }
 .fight.dead .sprite { animation: faint .6s forwards; }
-.dmg { position: absolute; left: 50%; top: 8px; font: 400 24px/1 var(--font-score); color: #ffcf4a; animation: rise .9s ease-out forwards; pointer-events: none; }
+.dmg { position: absolute; left: 50%; top: 40px; z-index: 2; font: 400 24px/1 var(--font-score); color: #ffcf4a; animation: rise .9s ease-out forwards; pointer-events: none; }
 @keyframes hit { 25% { transform: translateX(10px) rotate(6deg); } 60% { transform: translateX(-4px); } }
 @keyframes lunge { 45% { transform: translate(16px, 6px) scale(1.18); } }
 @keyframes faint { 40% { transform: translateY(-14px) rotate(-10deg); opacity: 1; } 100% { transform: translateY(46px) scaleY(.25); opacity: 0; } }
 @media (max-width: 700px) { .fight { padding: 8px 12px; grid-template-columns: 54px minmax(0, 1fr); gap: 12px; border-radius: 14px; } .fight .sprite { width: 54px; } .fight .boss-name { font-size: 14px; } .fight .hearts { font-size: 17px; } .hp { height: 13px; margin-top: 5px; } .dmg { top: 4px; font-size: 19px; } }
+
+/* What the monster does, what you've picked up, and your buddy across from it */
+.trick { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; margin-top: 8px; font-size: 14px; color: #b1baec; min-height: 20px; }
+.trick b { color: #f2f4ff; font-weight: 600; }
+.held { display: inline-flex; gap: 8px; margin-left: auto; }
+.boon-i { display: inline-flex; gap: 3px; align-items: center; } .boon-i b { font-size: 12px; }
+.px { display: inline-block; width: 16px; height: 16px; flex: none; } .px svg { display: block; width: 100%; height: 100%; fill: #ffcf4a; }
+.dmg small { font: 600 13px var(--font-body); margin-left: 7px; }
+.fight.duo { grid-template-columns: 92px minmax(0, 1fr) 60px; } .fight .pal { width: 58px; align-self: end; }
+.fight.enter .sprite:first-child { animation: drop .5s cubic-bezier(.2, 1.3, .4, 1); }
+.fight.hit .pal, .fight.dead .pal { animation: strike .35s; } .fight.hit .pal .sp-body { fill: var(--c); } .fight.hit .pal .sp-low { fill: color-mix(in srgb, var(--c) 60%, #0a0f33); }
+.fight.bite .pal { animation: hit .32s; }
+@keyframes drop { 0% { transform: translateY(-70px); opacity: 0; } 100% { transform: none; opacity: 1; } }
+@keyframes strike { 45% { transform: translate(-22px, -8px) scale(1.12); } }
+@media (max-width: 700px) { .trick { font-size: 12.5px; margin-top: 5px; } .trick > span:first-child { display: inline-block; } .trick > span:first-child::first-letter { text-transform: uppercase; } .trick b:not(.boon-i b) { display: none; } .fight.duo { grid-template-columns: 54px minmax(0, 1fr) 36px; } .fight .pal { width: 36px; } }
+.buddy { position: absolute; top: -29px; right: 18px; width: 40px; z-index: 3; pointer-events: none; }
+.buddy.cheer .sprite { animation: hop .5s; } .buddy.slump .sprite { animation: slump .8s; transform-origin: bottom; }
+@keyframes hop { 30% { transform: translateY(-16px) scaleY(1.06); } 60% { transform: none; } 80% { transform: translateY(-6px); } }
+@keyframes slump { 20%, 70% { transform: scaleY(.72) scaleX(1.12); } }
+.goal-walk { height: 34px; margin-bottom: -10px; position: relative; }
+.goal-walk .sprite { position: absolute; bottom: 0; width: 36px; left: calc(var(--p) * (100% - 36px)); }
+
+/* Between floors: take one of three */
+.boons { padding: 26px 24px; display: grid; gap: 14px; justify-items: center; text-align: center; }
+.boons h2 { font: 400 28px/1.15 var(--font-score); outline: none; }
+.boon-row { width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.boon { position: relative; display: grid; justify-items: center; align-content: start; gap: 8px; padding: 22px 14px 18px; border-radius: 14px; background: #262f70; border: 2px solid #3b4690; border-bottom-width: 5px; color: #f2f4ff; font: inherit; cursor: pointer; }
+.boon:hover, .boon:focus-visible { border-color: #ffcf4a; } .boon:active { transform: translateY(2px); }
+.boon .px { width: 48px; height: 48px; } .boon b { font-size: 17px; } .boon span { font-size: 14px; line-height: 1.4; color: #c9d0f5; }
+.boon kbd { position: absolute; top: 9px; left: 12px; font: 600 13px var(--font-num); color: #8e99d8; }
+.upnext { display: flex; gap: 14px; align-items: center; text-align: left; font-size: 15px; } .upnext .sprite { width: 54px; flex: none; }
+#view-drill.choosing :is(.timer, .rail, .powers, .qcard, .d-score, .keys-help, .d-tools) { display: none; }
+@media (max-width: 700px) {
+  .boons { padding: 20px 14px; } .boon-row { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .boon { grid-template-columns: 38px minmax(0, 1fr); gap: 2px 14px; justify-items: start; text-align: left; padding: 13px 14px; }
+  .boon .px { width: 38px; height: 38px; grid-row: span 2; align-self: center; } .boon kbd { display: none; }
+}
+
+/* Monster Tower on the Play screen: the first five floors, as stairs */
+.tower { padding: 0 24px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 34px; align-items: end; }
+.tower-in { display: grid; gap: 10px; justify-items: start; align-self: center; padding: 22px 0; }
+.tower h2 { font: 400 25px/1.15 var(--font-score); } .tower p { font-size: 15px; } .tower .need { max-width: 340px; }
+.tower .btn { min-height: 50px; padding-inline: 22px; font-size: 16px; }
+.stairs { display: flex; align-items: flex-end; padding-top: 18px; }
+.stair { width: 78px; display: grid; justify-items: center; } .stair .sprite { width: 50px; } .stair.top .sprite { width: 72px; }
+.stair i { display: grid; justify-items: center; width: 100%; height: calc(var(--n) * 20px + 14px); padding-top: 4px; border-top: 4px solid #4a57ad; background: color-mix(in srgb, #2b3580 calc(40% + var(--n) * 12%), #141a47); font: 400 13px/1 var(--font-score); color: #8e99d8; }
+@media (max-width: 700px) {
+  .tower { grid-template-columns: minmax(0, 1fr); padding: 0 16px; } .tower-in { padding: 18px 0 0; } .tower .btn { width: 100%; }
+  .stairs { margin-inline: -16px; padding-top: 6px; } .stair { width: 20%; } .stair .sprite { width: 40px; } .stair.top .sprite { width: 58px; } .stair i { height: calc(var(--n) * 12px + 14px); }
+}
+
+/* One monster's page, and the book of them all */
+.boss-head { padding: 28px; display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 30px; align-items: center; }
+.boss-head .who { display: grid; justify-items: center; } .boss-head .sprite { width: 200px; z-index: 1; }
+.boss-head .info { display: grid; gap: 14px; } .boss-head h2 { font: 400 36px/1.1 var(--font-score); overflow-wrap: anywhere; }
+.boss-head .btn[aria-pressed="true"] { border-color: #ffcf4a; color: #ffcf4a; }
+@media (max-width: 700px) { .boss-head { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 18px; } .boss-head .sprite { width: 150px; } .boss-head h2 { font-size: 27px; } .boss-head .form-actions .btn { flex: 1 1 100%; min-height: 48px; } }
+.tiers { display: grid; gap: 10px; }
+.tier { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 6px 16px; align-items: center; padding: 14px 18px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; font-size: 15px; }
+.tier.up { border: 2px solid var(--coin); padding: 13px 17px; }
+.tier .medal { width: 34px; height: 34px; } .tier h3 { font-size: 17px; } .tier .state { font-weight: 600; } .tier .muted { font-size: 14px; }
+@media (max-width: 600px) { .tier { grid-template-columns: 34px minmax(0, 1fr); } .tier .state { grid-column: 2; } }
+.book { display: grid; gap: 10px; }
+.book details { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+.book summary { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 14px; padding: 13px 16px; cursor: pointer; } .book summary h3 { font-size: 16px; overflow-wrap: anywhere; } .book summary .muted { font-size: 14px; }
+.book-row { display: flex; flex-wrap: wrap; gap: 4px; padding: 12px; background: #141a47; align-items: end; }
+.mon { width: 82px; min-height: 92px; display: grid; justify-items: center; align-content: end; gap: 7px; padding: 10px 6px 8px; border: 2px solid transparent; border-radius: 12px; background: none; color: #f2f4ff; cursor: pointer; }
+.mon:hover, .mon:focus-visible { background: #232c6b; border-color: #3b4690; } .mon .sprite { width: 52px; } .mon.big { width: 104px; } .mon.big .sprite { width: 76px; }
+.mon-t { font: 600 12px/16px var(--font-body); min-height: 16px; color: #ffcf4a; }
+.book-row .sprite.asleep path:not(.sp-edge) { fill: #333c7e; }
+.book-row .medal, .arena .medal:not(.m1, .m2, .m3) { border-color: #5a66b4; }
 
 .ks b { font: 400 min(52px, 12vw)/1 var(--font-score); color: #ffcf4a; text-shadow: 0 3px 0 #141b47, 2px 0 0 #141b47, -2px 0 0 #141b47, 0 -2px 0 #141b47; }
 
@@ -974,9 +1056,10 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
       </section>
         <section id="next-boss" class="arena next-boss" aria-label="Next boss"></section>
       </div>
+      <section id="tower" class="arena tower" aria-label="Monster Tower"></section>
       <div id="hud" class="hud"></div>
       <section aria-labelledby="worlds-heading" style="display:grid;gap:12px">
-        <div class="lib-head"><h2 id="worlds-heading">Worlds</h2><p id="worlds-sum" class="summary"></p></div>
+        <div class="lib-head"><h2 id="worlds-heading">Worlds</h2><p id="worlds-sum" class="summary"></p><button id="btn-book" class="btn small" type="button">Monster book</button></div>
         <div id="worlds" class="worlds"></div>
       </section>
     </div>
@@ -988,6 +1071,24 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
       <button id="btn-world-back" class="btn small" type="button" style="justify-self:start">Back to Play</button>
       <div id="world-head" class="arena world-head"></div>
       <div id="world-stages" class="stages"></div>
+    </div>
+  </section>
+
+  <!-- BOSS: one monster's own page, to size it up before a fight -->
+  <section id="view-boss" class="hidden" aria-label="Boss">
+    <div class="drill" style="gap:18px">
+      <button id="btn-boss-back" class="btn small" type="button" style="justify-self:start">Back to Play</button>
+      <div id="boss-head" class="arena boss-head"></div>
+      <div id="boss-tiers" class="tiers"></div>
+    </div>
+  </section>
+
+  <!-- MONSTER BOOK: every monster in your decks -->
+  <section id="view-book" class="hidden" aria-label="Monster book">
+    <div class="drill" style="gap:18px">
+      <button id="btn-book-back" class="btn small" type="button" style="justify-self:start">Back to Play</button>
+      <div class="lib-head"><div style="display:grid;gap:4px"><h2>Monster book</h2><p id="book-sum" class="summary"></p></div></div>
+      <div id="book-list" class="book"></div>
     </div>
   </section>
 
@@ -1141,6 +1242,14 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
         <div style="display:grid;gap:4px"><h2>Stats</h2><p id="st-sum" class="summary"></p></div>
       </div>
       <div id="st-tiles" class="stats"></div>
+      <div id="st-memory" class="panel" style="gap:12px">
+        <h3>What you'd remember today</h3>
+        <p id="st-mem-sum" class="muted" style="font-size:15px"></p>
+        <div id="st-mem-bar" class="segbar" role="img"></div>
+        <div id="st-mem-key" class="segkey"></div>
+        <div id="st-mem-worlds" class="fore"></div>
+        <button id="st-mem-all" class="btn small hidden" type="button" style="justify-self:start"></button>
+      </div>
       <div class="panel" style="gap:10px">
         <h3>Study days</h3>
         <div id="st-heat" class="heat" role="img" aria-label="Cards studied per day for the last 20 weeks"></div>
@@ -1649,6 +1758,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
       </div>
       <div id="d-flag-bar" class="flag-bar hidden" role="group" aria-label="Pick a flag color"></div>
       <div id="d-boss" class="arena fight hidden" aria-label="Boss"></div>
+      <div id="d-boons" class="arena boons hidden" role="group" aria-label="Pick a power-up"></div>
       <div class="timer" aria-hidden="true">
         <div class="track"><div id="d-fill" class="fill"></div></div>
         <span id="d-secs" class="secs">8.0</span>
@@ -1660,6 +1770,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
       </div>
       <div id="d-powers" class="powers" aria-label="Active power-ups"></div>
       <div class="qcard">
+        <div id="d-buddy" class="buddy hidden" aria-hidden="true"></div>
         <div id="d-pop" class="pop-layer" aria-hidden="true"></div>
         <div id="d-swipe-hint" class="swipe-hint hidden" aria-hidden="true"></div>
         <div id="d-paused" class="paused hidden" role="dialog" aria-label="Paused"><b>Paused</b><p class="muted">The timer is stopped. Press P or tap Resume.</p><button id="btn-resume" class="btn primary" type="button">Resume</button></div>
@@ -2441,12 +2552,14 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
   window.addEventListener("pagehide", () => { if (dirty.size) flush(); });
 
   // ---------- Views ----------
-  const views = ["play", "world", "library", "shop", "cards", "stats", "settings", "new", "drill", "summary"];
+  const views = ["play", "world", "boss", "book", "library", "shop", "cards", "stats", "settings", "new", "drill", "summary"];
+  let playStale = true;
   function show(v) {
+    if (v === "play" && playStale) renderPlay();
     for (const name of views) $("#view-" + name).classList.toggle("hidden", name !== v);
     document.body.classList.toggle("drilling", v === "drill");
     const from = ["drill", "summary"].includes(v) ? cameFrom : v;
-    const here = ["stats", "shop", "settings", "play"].includes(from) ? from : from === "world" ? "play" : "library";
+    const here = ["stats", "shop", "settings", "play"].includes(from) ? from : ["world", "boss", "book"].includes(from) ? "play" : "library";
     closeDrillMenu();
     for (const b of document.querySelectorAll("#main-nav button")) { if (b.dataset.go === here) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); }
     window.scrollTo(0, 0);
@@ -2924,6 +3037,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     // Pets can now ascend past level 10. XP piled up while a pet sat at 10 doesn't count: ascension starts from level 10.
     if (!P.petAscV1) { const cap = 50 * PET_MAX * (PET_MAX - 1); for (const id of Object.keys(P.petXp || {})) P.petXp[id] = Math.min(P.petXp[id], cap); P.petAscV1 = true; }
     P.econV2 = true;
+    for (const k of Object.keys(P.bosses)) if (k.startsWith("w:")) { const to = medalKey(k); P.bosses[to] = Math.max(P.bosses[to] || 0, P.bosses[k]); delete P.bosses[k]; }
     refreshCoins();
   }
   const upv = id => { const u = UPGRADES.find(x => x.id === id); return u.vals[Math.min(P.upgrades[id] || 0, u.vals.length - 1)]; };
@@ -3028,7 +3142,8 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     { id: "survival", name: "Survivalist", desc: "Best score in Survival.", goals: [15, 30, 50, 80, 120], have: () => (P.stats && P.stats.survivalBest) || 0 },
     { id: "ironwill", name: "Iron Will", desc: "Drills at 90%+ (10+ cards) with 2+ Challenge Modifiers.", goals: [1, 5, 15, 35, 75], have: () => (P.stats && P.stats.challengeDrills) || 0 },
     { id: "speedster", name: "Speedster", desc: "Fast unassisted right answers.", goals: [50, 200, 600, 1500, 4000], have: () => (P.stats && P.stats.fastTotal) || 0 },
-    { id: "nuker", name: "Nuke Commander", desc: "Tactical Nukes called in.", goals: [1, 5, 15, 40, 100], have: () => (P.stats && P.stats.nukes) || 0 }
+    { id: "nuker", name: "Nuke Commander", desc: "Tactical Nukes called in.", goals: [1, 5, 15, 40, 100], have: () => (P.stats && P.stats.nukes) || 0 },
+    { id: "tower", name: "Tower Climber", desc: "Highest floor cleared in the Monster Tower.", goals: [3, 6, 10, 16, 25], have: () => (P.stats && P.stats.towerBest) || 0 }
   ];
   const trialClaimed = id => (P.trials && P.trials[id]) || 0;
   const totalTrialTiers = () => TRIALS.reduce((s, t) => s + trialClaimed(t.id), 0);
@@ -3124,6 +3239,11 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     { id: "challengeDrills", text: n => `Finish ${n} 90%+ drill${n > 1 ? "s" : ""} with 2+ Challenges`, tiers: [1, 2, 4] },
     { id: "bounties", text: n => `Earn ${n} Accuracy Bount${n > 1 ? "ies" : "y"}`, tiers: [1, 3, 6] }
   ];
+  // These two join the draw once you've won a fight or climbed a floor. That's settled when the day starts, so the list can't change midway.
+  const CT_ARENA = [
+    { id: "bossWins", text: n => `Win ${n} boss fight${n > 1 ? "s" : ""}`, tiers: [1, 2, 4] },
+    { id: "floors", text: n => `Clear ${n} Monster Tower floors`, tiers: [3, 8, 16] }
+  ];
   const CT_TIER = ["Easy", "Medium", "Hard"], CT_PAY = [[1, 1500], [2, 4000], [4, 10000]];
   const WEEKLY = [
     { id: "answers", text: "Answer 2,000 cards this week", goal: 2000 },
@@ -3138,15 +3258,16 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
   const WEEKLY_PAY = { tokens: 15, coins: 40000, dust: 15 };
   const weekKey = (d = new Date()) => { const x = new Date(d); x.setHours(12, 0, 0, 0); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return dayKey(x); };
   function contractsToday() {
+    ctState();
     const rr = (P.ct && P.ct.day === dayKey() && P.ct.reroll) || 0;
-    const rnd = seeded("ct:" + dayKey() + (rr ? ":" + rr : "")), pool = CT_KINDS.slice(), out = [];
+    const rnd = seeded("ct:" + dayKey() + (rr ? ":" + rr : "")), pool = [...CT_KINDS, ...(P.ct.arena ? CT_ARENA : [])], out = [];
     for (let tier = 0; tier < 3; tier++) { const k = pool.splice(Math.floor(rnd() * pool.length), 1)[0]; out.push({ key: k.id + tier + (rr ? "r" + rr : ""), kind: k.id, tier, goal: k.tiers[tier], text: k.text(k.tiers[tier]) }); }
     return out;
   }
   const weeklyNow = () => WEEKLY[Math.floor(seeded("wk:" + weekKey())() * WEEKLY.length)];
   function ctState() {
     const k = dayKey(), w = weekKey();
-    if (!P.ct || P.ct.day !== k) P.ct = { day: k, n: {}, done: [], reroll: 0 };
+    if (!P.ct || P.ct.day !== k) P.ct = { day: k, n: {}, done: [], reroll: 0, arena: !!(P.stats.bossWins || P.stats.floors) };
     if (!P.cw || P.cw.wk !== w) P.cw = { wk: w, n: {}, done: false };
   }
   function ctBump(kind, amt = 1, isMax) {
@@ -3209,11 +3330,12 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     ["Legend", "legend:1"], ["Living Legend", "legend:10"], ["Mythic Mind", "legend:40"], ["Beyond Prestige", "legend:75"], ["Immortal", "legend:100"],
     ["Prestige Crown", "prestige:10"], ["Trialmaster", "trials:10"], ["Unbreakable", "trials:20"],
     ["Boss Slayer", "medals:10"], ["Monster Hunter", "medals:50"], ["Arena Champion", "medals:150"],
+    ["Stair Master", "tower:5"], ["Cloudwalker", "tower:12"], ["Top of the Tower", "tower:25"],
     ["Monumental", "monument:3"], ["Architect of Ages", "monument:10"],
     ...RELIC_SETS.map(z => [z.title, "set:" + z.id]), ["Grand Curator", "set:all"],
     ["The Closer", "bm:t-contract"], ["Ironclad", "bm:t-iron"], ["Shadow Legend", "bm:t-night"], ["Ghost Protocol", "bm:t-ghost"], ["Apex Scholar", "bm:t-apex"]
   ];
-  // Is an earned-only item unlocked? "legend:20", "set:net" (or "set:all"), "bm:<id>", "prestige:<n>", "trials:<n>", "monument:<n>", "medals:<n>".
+  // Is an earned-only item unlocked? "legend:20", "set:net" (or "set:all"), "bm:<id>", "prestige:<n>", "trials:<n>", "monument:<n>", "medals:<n>", "tower:<n>".
   function exclOk(x) {
     if (!x) return true;
     const [k, v] = String(x).split(":");
@@ -3222,6 +3344,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     if (k === "trials") return totalTrialTiers() >= Number(v);
     if (k === "monument") return monumentTier() >= Number(v);
     if (k === "medals") return totalMedals() >= Number(v);
+    if (k === "tower") return ((P.stats && P.stats.towerBest) || 0) >= Number(v);
     if (k === "set") return relicSetDone(v);
     if (k === "bm") return (P.bm || []).includes(v);
     return false;
@@ -3233,6 +3356,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     if (k === "trials") return `${v} Skill Trial tiers`;
     if (k === "monument") return `Monument Tier ${v}`;
     if (k === "medals") return `${v} boss medals`;
+    if (k === "tower") return `Tower floor ${v}`;
     if (k === "set") { const z = RELIC_SETS.find(q => q.id === v); return v === "all" ? "Finish all standard relic sets" : `Finish the ${z ? z.name : v} relic set`; }
     if (k === "bm") { const it = BM.find(q => q.id === v); return `Black Market${it ? ` · ${it.price} tokens` : ""}`; }
     return "Locked";
@@ -3324,6 +3448,9 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     } catch {}
   }
   function sfx(kind, streak = 0, packOverride) {
+    if (kind === "hit") { noise(0.07, 0, 0.05, 500); sweep(190, 70, 0.12, "square", 0, 0.03); return; }
+    if (kind === "hurt") { sweep(130, 45, 0.3, "sawtooth", 0.02, 0.05); return; }
+    if (kind === "down") { noise(0.18, 0, 0.05, 300); sweep(420, 50, 0.5, "square", 0, 0.035); return; }
     const pack = packOverride || ((P.sounds || []).includes(P.soundPack) ? P.soundPack : "classic");
     const up = Math.pow(2, Math.min(streak, 12) / 12);
     if (pack === "chime") {
@@ -3574,7 +3701,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     }
     ctBump("answers");
     addXp(correct ? (fast ? 15 : 10) : 3, true);
-    feedPet(correct ? 2 : 1);
+    feedPet(correct ? 2 : 1); buddyReact(correct);
     useStreakFreezes();
     const k = dayKey();
     if (P.today.count >= P.goal && P.lastGoalDay !== k) {
@@ -4042,6 +4169,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     [[1, 1000], [50, 8000], [250, 30000]].forEach(([g, r]) => add("ks" + g, `${g} kill streak${g > 1 ? "s" : ""}`, `Earn ${g} kill streak reward${g > 1 ? "s" : ""} (counted from now on).`, P.stats.killstreaks || 0, g, r));
     [[1, 10000], [10, 50000], [50, 200000]].forEach(([g, r]) => add("nuke" + g, g === 1 ? "Tactical Nuke" : `${g} nukes`, `Call in ${g === 1 ? "a nuke" : g + " nukes"}: 30 right in a row.`, P.stats.nukes || 0, g, r));
     [[1, 1000], [10, 5000], [25, 15000], [75, 50000], [200, 200000]].forEach(([g, r]) => add("medal" + g, g === 1 ? "First boss down" : `${g} boss medals`, g === 1 ? "Win a medal in a boss fight." : `Win ${g} medals in boss fights.`, totalMedals(), g, r));
+    [[5, 3000], [10, 12000], [20, 60000], [30, 200000]].forEach(([g, r]) => add("floor" + g, `Floor ${g}`, `Clear floor ${g} of the Monster Tower.`, (P.stats && P.stats.towerBest) || 0, g, r));
     const shopPets = PETS.filter(x => !x.excl), shopPetsOwned = shopPets.filter(x => (P.pets || []).includes(x.id)).length;
     add("pet1", "First pet", "Adopt a pet.", petsOwned, 1, 1000);
     add("petall", "Zookeeper", "Own every pet in the shop.", shopPetsOwned, shopPets.length, 50000);
@@ -4535,7 +4663,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     if (treeName(libFilter)) chips.append(chip(libFilter, treeName(libFilter), shown.length));
 
     const term = $("#deck-search").value.trim().toLowerCase(), cardHits = renderCardHits(term);
-    renderPlay();
+    playStale = true; if (!$("#view-play").classList.contains("hidden")) renderPlay();
 
     const wrap = $("#decks");
     wrap.textContent = "";
@@ -4581,13 +4709,24 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
   // A boss wakes once you've studied enough of its cards, so medals can only be earned by studying, never bought.
   // Fights are practice: they never change a review date.
   const BOSS_TIERS = [null,
-    { name: "Bronze", hp: 100, whp: 160, coins: 500, tokens: 1, xp: 100 },
-    { name: "Silver", hp: 150, whp: 220, coins: 1500, tokens: 2, xp: 250 },
-    { name: "Gold", hp: 200, whp: 300, coins: 4000, tokens: 4, xp: 600 }];
-  const BOSS_MIN = 5, HEARTS = 3;
+    { name: "Bronze", hp: 100, whp: 160, coins: 500, tokens: 1, xp: 100, how: "A straight fight." },
+    { name: "Silver", hp: 150, whp: 220, coins: 1500, tokens: 2, xp: 250, how: "It uses its trick." },
+    { name: "Gold", hp: 200, whp: 300, coins: 4000, tokens: 4, xp: 600, how: "It uses its trick, and the choices stay hidden until you've thought of the answer." }];
+  const BOSS_MIN = 5, HEARTS = 3, HEARTS_MAX = 5;
+  // Every monster has one trick, always the same one: [name, what it does, the short version for the fight itself].
+  const TRICKS = {
+    hide: ["Thick hide", "Hits do half damage until you have a combo of 3.", "half damage below a 3 combo"],
+    regrow: ["Regrowth", "It heals 15 every time you miss.", "a miss heals it 15"],
+    glass: ["Glass jaw", "Every hit does half again as much, but a miss costs two hearts.", "big hits, but a miss costs 2 hearts"],
+    nimble: ["Quick feet", "Once half the clock is gone, hits do half damage.", "slow answers do half damage"]
+  };
+  // With the timer off there's no clock to beat, so a quick-footed monster grows a thick hide instead.
+  function trickOf(key, timed = true) { const ids = Object.keys(TRICKS), t = ids[Math.floor(seeded("trick:" + key)() * ids.length)]; return t === "nimble" && !timed ? "hide" : t; }
   const bossMedals = () => (P && P.bosses) || {};
   const totalMedals = () => Object.values(bossMedals()).reduce((a, t) => a + (Number(t) || 0), 0);
   const worldKey = name => "w:" + name;
+  // Medals for a parent deck are saved under a short code instead of its name, which can hold characters some storage refuses in a key.
+  const medalKey = key => key.startsWith("w:") ? "w" + sha256Hex(key.slice(2)).slice(0, 12) : key;
   // Every deck has its own monster, drawn from its ID: half a body is filled in from a shape, then mirrored.
   // "#" is always body, "+" is body two times in three, "." is a coin flip, "o" is an eye, "=" is mouth or belly.
   const SHAPES = [
@@ -4643,13 +4782,12 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     return c && c !== "#6b7a8c" ? c : FOLDER_COLORS[Math.floor(r() * (FOLDER_COLORS.length - 1))];
   }
   function bossInfo(key, title, ds, world = false) {
-    let total = 0, studied = 0;
-    for (const d of ds) for (const c of d.cards) if (!c.suspended) { total++; if (c.seen) studied++; }
-    const example = !!(ds[0] && ds[0].example), won = Math.min(3, (example ? EXAMPLE.bosses || {} : bossMedals())[key] || 0);
-    const first = Math.min(world ? 25 : 10, total), need = [0, first, Math.max(first, Math.ceil(total / 2)), total];
+    const { total, seen: studied, sum } = memoryNow(ds);
+    const example = !!(ds[0] && ds[0].example), won = Math.min(3, (example ? EXAMPLE.bosses || {} : bossMedals())[medalKey(key)] || 0);
+    const first = Math.min(world ? 25 : 10, total), need = [0, first, Math.max(first, Math.min(Math.ceil(total / 2), world ? 250 : 100)), Math.min(total, world ? 1000 : 300)];
     const next = Math.min(3, won + 1), exists = total >= BOSS_MIN, ready = exists && won < 3 && studied >= need[next];
     // Once a medal is won, the boss can always be fought again at that level.
-    return { key, title, ds, world, example, total, studied, won, next, need: need[next], ready, tier: !exists ? 0 : ready ? next : studied >= BOSS_MIN ? won : 0, exists, name: bossName(key), color: bossColor(ds[0]) };
+    return { key, title, ds, world, example, total, studied, sum, won, next, needs: need, need: need[next], ready, tier: !exists ? 0 : ready ? next : studied >= BOSS_MIN ? won : 0, exists, name: bossName(key), color: bossColor(ds[0]) };
   }
   function startBoss(b) {
     const info = bossInfo(b.key, b.title, b.ds, b.world);
@@ -4670,37 +4808,61 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
       el("span", { text: `${b.studied.toLocaleString()} of ${b.need.toLocaleString()} cards studied for ${BOSS_TIERS[b.next].name}` })
     ]);
   }
+  // One bar for a deck or a world: solid is what you'd still remember today, lighter is what you've studied but is slipping.
+  function memoryBar(b) {
+    const pct = n => (b.total ? n / b.total * 100 : 0) + "%", kept = Math.round(b.sum);
+    return el("div", { class: "mini", role: "img", "aria-label": `${b.studied} of ${b.total} cards studied${b.studied ? `, about ${kept} you'd still remember today` : ""}` }, [
+      el("span", { class: "bar-learn", style: `width:${pct(b.sum)}` }), el("span", { class: "bar-slip", style: `width:${pct(b.studied - b.sum)}` })]);
+  }
   const fightLabel = b => b.ready ? `Fight for ${BOSS_TIERS[b.next].name}` : "Fight again";
-  // Damage: right answers hit, fast ones and long combos hit harder. A miss costs a heart (see livesLeft).
-  function bossHit(correct, fast) {
-    const dmg = correct ? 10 + (fast ? 5 : 0) + (S.streak >= 5 ? 5 : 0) : 0, box = $("#d-boss");
-    S.bossHp = Math.max(0, S.bossHp - dmg);
-    box.classList.remove("hit", "bite", "dead"); void box.offsetWidth;
+  // Damage: right answers hit, fast ones and long combos hit harder. A miss costs a heart, and the card comes back a few cards
+  // later: get it right then and it hits hardest of all.
+  function bossHit(card, correct, fast, elapsed) {
+    const trick = S.trick, up = S.boons, box = $("#d-boss"), owed = S.owed.has(card.id); let dmg = 0, note = "";
+    if (correct) {
+      dmg = 10 + 4 * (up.claws || 0) + (up.eye ? 8 : 0) + (fast ? 5 + 6 * (up.quick || 0) : 0) + (S.streak >= 5 ? 5 + 6 * (up.fire || 0) : 0);
+      if (owed) { S.owed.delete(card.id); dmg += 10 + 15 * (up.grudge || 0); note = "Payback"; }
+      if (trick === "glass") dmg *= 1.5;
+      if ((trick === "hide" && S.streak < 3) || (trick === "nimble" && !S.noTimer && elapsed > S.dur / 2)) { dmg /= 2; note = TRICKS[trick][0]; }
+      dmg = Math.round(dmg); S.bossHp = Math.max(0, S.bossHp - dmg);
+    } else {
+      if (S.guard) { S.guard--; note = "Iron skin"; } else S.hearts = Math.max(0, S.hearts - (trick === "glass" ? 2 : 1));
+      if (trick === "regrow") { S.bossHp = Math.min(S.bossMax, S.bossHp + 15); note = "+15"; }
+      S.owed.add(card.id); S.queue.splice(Math.min(S.idx + 5, S.queue.length), 0, card.id);
+    }
+    box.classList.remove("hit", "bite", "dead", "enter"); void box.offsetWidth;
     box.classList.add(!correct ? "bite" : S.bossHp ? "hit" : "dead");
-    if (dmg) { const n = el("span", { class: "dmg", "aria-hidden": "true", text: "-" + dmg }); box.append(n); setTimeout(() => n.remove(), 900); }
+    if (dmg || note) { const n = el("span", { class: "dmg", "aria-hidden": "true" }, [dmg ? "-" + dmg : "", note ? el("small", { text: note }) : null]); box.append(n); setTimeout(() => n.remove(), 1100); }
+    sfx(!correct ? "hurt" : S.bossHp ? "hit" : "down");
   }
   function renderFight() {
     const box = $("#d-boss"), b = S.boss; box.classList.toggle("hidden", !b); if (!b) return;
     if (box.dataset.k !== S.bossRun) {
-      box.dataset.k = S.bossRun; box.textContent = ""; box.classList.remove("hit", "bite", "dead");
+      box.dataset.k = S.bossRun; box.textContent = ""; box.classList.remove("hit", "bite", "dead"); box.classList.add("enter");
+      const t = TRICKS[S.trick], pal = buddySprite("pal");
+      box.classList.toggle("duo", !!pal);
       box.append(spriteEl(b.key, b.color, "idle"), el("div", {}, [
         el("div", { class: "top" }, [el("span", { class: "boss-name", text: b.name }), el("span", { class: "hearts", role: "status" })]),
-        el("div", { class: "hp", role: "img" }, [el("i")])
+        el("div", { class: "hp", role: "img" }, [el("i")]),
+        el("div", { class: "trick" }, [t ? el("span", {}, [el("b", { text: t[0] + ": " }), t[2]]) : null, el("span", { class: "held" })])
       ]));
+      if (pal) box.append(pal);
     }
-    const left = livesLeft(), hp = box.querySelector(".hp"), hearts = box.querySelector(".hearts"), pct = S.bossHp / S.bossMax;
-    hearts.textContent = "♥".repeat(left) + "♡".repeat(HEARTS - left); hearts.setAttribute("aria-label", `${plural(left, "heart")} left`);
+    const left = S.hearts, hp = box.querySelector(".hp"), hearts = box.querySelector(".hearts"), pct = S.bossHp / S.bossMax, held = box.querySelector(".held");
+    hearts.textContent = "♥".repeat(left) + "♡".repeat(Math.max(0, HEARTS - left)); hearts.setAttribute("aria-label", `${plural(left, "heart")} left`);
     hp.classList.toggle("low", pct <= 0.3); hp.setAttribute("aria-label", `${b.name} has ${S.bossHp} of ${S.bossMax} health`);
     hp.firstChild.style.transform = `scaleX(${pct})`;
+    held.textContent = "";
+    for (const x of BOONS) { const n = x.id === "guard" ? S.guard : S.boons[x.id]; if (n) held.append(el("span", { class: "boon-i", title: `${x.name}: ${x.text}` }, [boonIcon(x), n > 1 ? el("b", { text: String(n) }) : null])); }
     if (S.bossHp) box.classList.remove("dead");
   }
   // First win at a level pays its reward and keeps the medal. Later wins pay only the coins from your answers.
   function bossResult() {
     const b = S.boss, won = S.bossHp <= 0, t = BOSS_TIERS[b.fight], store = b.example ? (EXAMPLE.bosses = EXAMPLE.bosses || {}) : (P.bosses = P.bosses || {});
-    const out = { won, first: won && (store[b.key] || 0) < b.fight, coins: 0, tokens: 0, xp: 0 };
-    if (won && !b.example) P.stats.bossWins = (P.stats.bossWins || 0) + 1;
+    const key = medalKey(b.key), out = { won, first: won && (store[key] || 0) < b.fight, coins: 0, tokens: 0, xp: 0 };
+    if (won && !b.example) { P.stats.bossWins = (P.stats.bossWins || 0) + 1; ctBump("bossWins"); }
     if (!out.first) return out;
-    store[b.key] = b.fight;
+    store[key] = b.fight;
     if (!b.example) {
       const x = b.world ? 3 : 1, before = S.xpEarned;
       out.coins = t.coins * x; out.tokens = t.tokens * x;
@@ -4709,6 +4871,122 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     }
     saveProfile();
     return out;
+  }
+
+  // ---------- Your buddy: a monster you've beaten that comes along to your drills ----------
+  const buddySprite = (cls = "") => P.buddy && P.buddy.key ? spriteEl(P.buddy.key, P.buddy.color, cls) : null;
+  function setBuddy(b) {
+    P.buddy = P.buddy && P.buddy.key === b.key ? null : { key: b.key, color: b.color };
+    saveProfile(); toast(P.buddy ? `${b.name} is coming along` : `${b.name} went home`, P.buddy ? "gold" : ""); if (P.buddy) sfx("crate");
+  }
+  // It hops when you're right and slumps when you're not. In a fight it stands across from the monster instead.
+  function renderBuddy() {
+    const box = $("#d-buddy"), key = P.buddy && !S.boss ? P.buddy.key : ""; box.classList.toggle("hidden", !key);
+    if (key && box.dataset.k !== key) { box.dataset.k = key; box.textContent = ""; box.append(buddySprite()); }
+  }
+  function buddyReact(good) {
+    const box = $("#d-buddy"); box.classList.remove("cheer", "slump"); void box.offsetWidth; box.classList.add(good ? "cheer" : "slump");
+  }
+
+  // ---------- Monster Tower: three hearts, one climb, and a monster from your own decks on every floor ----------
+  // The line-up changes each day, and a whole world guards every fifth floor. Climbing is practice, so review dates stay put.
+  // Beat a floor and you pick one of three boons. Icons are 8x8 pixels, one byte a row.
+  const BOONS = [
+    { id: "claws", name: "Sharper claws", text: "Every hit does 4 more damage.", px: "1225254a4a949400" },
+    { id: "quick", name: "Quick hands", text: "Fast answers do 6 more damage.", px: "1c38707e0c183020" },
+    { id: "fire", name: "Hot streak", text: "Hits do 6 more damage while your combo is 5 or more.", px: "10183a7e7e6e663c" },
+    { id: "grudge", name: "Grudge", text: "Cards you missed hit for 15 more when they come back.", px: "3c7edbdbff7e5a00" },
+    { id: "heart", name: "Extra heart", text: `One more heart, up to ${HEARTS_MAX}.`, px: "0066ffffff7e3c18", ok: () => S.hearts < HEARTS_MAX },
+    { id: "guard", name: "Iron skin", text: "Your next miss costs no heart.", px: "e7ffffff7e7e3c18" },
+    { id: "clock", name: "Slow clock", text: "20% more time on every card.", px: "3c4291919d81423c", ok: () => !S.noTimer && (S.boons.clock || 0) < 3 },
+    { id: "bite", name: "First bite", text: "Every monster starts a floor with 10% less health.", px: "ffdb4a000052dbff", ok: () => (S.boons.bite || 0) < 3 },
+    { id: "eye", name: "Mind's eye", text: "Choices stay hidden until you've thought of the answer. Every hit does 8 more damage.", px: "003c4299bd423c00", ok: () => !S.boons.eye }
+  ];
+  function boonIcon(x) {
+    let d = ""; for (let y = 0; y < 8; y++) { const row = parseInt(x.px.substr(y * 2, 2), 16); for (let i = 0; i < 8; i++) if (row & (128 >> i)) d += `M${i} ${y}h1v1h-1z`; }
+    const s = el("i", { class: "px", "aria-hidden": "true" }); s.innerHTML = `<svg viewBox="0 0 8 8" shape-rendering="crispEdges"><path d="${d}"/></svg>`; return s;
+  }
+  // Your buddy starts you off with a boon of its own: once for Bronze, twice for Silver, three times for Gold.
+  const BUDDY_BOONS = ["claws", "quick", "fire", "grudge", "guard"];
+  const buddyBoon = key => BOONS.find(x => x.id === BUDDY_BOONS[Math.floor(seeded("boon:" + key)() * BUDDY_BOONS.length)]);
+  const TOWER_MIN = 25, towerBest = () => (P.stats && P.stats.towerBest) || 0;
+  const bossRows = (list = deckList()) => worldNodes(list).map(n => ({ n, boss: worldBoss(n), stages: stageBosses(n) }));
+  const monstersIn = rows => rows.flatMap(r => [...r.stages.map(b => ({ b, w: r.n })), { b: r.boss, w: r.n }]).filter(x => x.b.exists);
+  function towerLine(rows) {
+    const day = dayKey(), order = list => list.map(b => [seeded(`tower:${day}:${b.key}`)(), b]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
+    const up = monstersIn(rows).map(x => x.b).filter(b => b.studied >= BOSS_MIN && !b.example), small = up.filter(b => !b.world);
+    const norm = order(small.length >= 4 ? small : up), guards = order(up.filter(b => b.world && b.studied >= 15));
+    return { norm, guards: guards.length ? guards : norm, studied: rows.reduce((a, r) => a + (r.boss.example ? 0 : r.boss.studied), 0) };
+  }
+  const floorBoss = (line, n) => n % 5 ? line.norm[(n - 1 - Math.floor(n / 5)) % line.norm.length] : line.guards[(n / 5 - 1) % line.guards.length];
+  const floorHp = n => 5 * Math.round((20 + 14 * n + 0.6 * n * n) * (n % 5 ? 1 : 1.5) / 5);
+  // A floor asks the monster's own cards. If it has too few for a fight this long, cards from the same world join in, then any others.
+  function floorCards(b, n) {
+    const now = Date.now(), need = Math.min(30, Math.ceil(floorHp(n) / 10)), ids = new Set(), ok = c => c.seen && quickAvailable(c, now);
+    const mine = d => b.ds.includes(d), near = d => deckPathOf(d)[0] === deckPathOf(b.ds[0])[0], all = sourceDecks(S.deck);
+    for (const c of b.ds.flatMap(d => d.cards).filter(ok)) ids.add(c.id);
+    for (const from of [all.filter(d => near(d) && !mine(d)), all.filter(d => !near(d))]) {
+      if (ids.size >= need) break;
+      for (const c of shuffle(from.flatMap(d => d.cards).filter(ok))) { if (ids.size >= need) break; ids.add(c.id); }
+    }
+    return spreadSiblings(shuffle([...ids]).map(cardById)).map(c => c.id);
+  }
+  function startTower() {
+    const line = towerLine(bossRows());
+    if (line.studied < TOWER_MIN || !line.norm.length) { toast(`The tower opens once you've studied ${TOWER_MIN} cards.`); return; }
+    const deck = combinedDeck([...decks.values()].filter(d => !d.example), "quick", "Monster Tower");
+    deck.quickMode = "tower"; deck.tower = line;
+    const ids = deck.cards.filter(c => c.seen && quickAvailable(c, Date.now())).map(c => c.id);
+    if (ids.length < BOSS_MIN) { toast(P.quiet ? "Quiet mode is hiding your listening cards. Turn it off to climb." : "Not enough studied cards to climb right now."); return; }
+    startDrill(deck, "custom", ids);
+  }
+  function enterFloor(n) {
+    const t = S.tower, b = floorBoss(t.line, n), owed = [...S.owed];
+    t.floor = n; t.offer = null;
+    S.boss = { ...b, fight: 0 }; S.bossMax = floorHp(n); S.bossHp = Math.round(S.bossMax * (1 - 0.1 * (S.boons.bite || 0)));
+    S.bossRun = uid("b"); S.trick = n >= 4 ? trickOf(b.key, !S.noTimer) : "";
+    S.blitzPool = floorCards(b, n); S.idx = 0;
+    // Cards you still owe an answer follow you up, one every third card.
+    S.queue = S.blitzPool.filter(id => !S.owed.has(id)); owed.forEach((id, i) => S.queue.splice(Math.min(2 + i * 3, S.queue.length), 0, id));
+  }
+  function takeBoon(id) { if (id === "heart") S.hearts = Math.min(HEARTS_MAX, S.hearts + 1); else if (id === "guard") S.guard++; else S.boons[id] = (S.boons[id] || 0) + 1; }
+  // A cleared floor counts once. A floor you've never reached before also pays.
+  function clearFloor() {
+    const t = S.tower, n = t.floor; if (t.cleared >= n) return; t.cleared = n;
+    P.stats.floors = (P.stats.floors || 0) + 1; ctBump("floors");
+    if (n % 5 === 0) S.hearts = Math.min(HEARTS_MAX, S.hearts + 1);
+    if (n > towerBest()) {
+      const coins = 100 * n, tokens = n % 5 ? 0 : n / 5 + 1; P.stats.towerBest = n; t.newBest = true; t.coins += coins; t.tokens += tokens;
+      P.coins += coins; S.coinsEarned += coins; P.tokens = (P.tokens || 0) + tokens; addXp(20 + 5 * n);
+    }
+    saveProfile();
+  }
+  function showBoons() {
+    const t = S.tower, n = t.floor, box = $("#d-boons"), next = floorBoss(t.line, n + 1), trick = n + 1 >= 4 ? TRICKS[trickOf(next.key, !S.noTimer)] : null; clearFloor();
+    S.choosing = true; S.locked = true; S.undo = null; updateGauges(); $("#btn-undo").disabled = true; closeDrillMenu();
+    t.offer = t.offer || shuffle(BOONS.filter(x => !x.ok || x.ok())).slice(0, 3);
+    box.textContent = "";
+    box.append(el("h2", { tabindex: "-1", text: `Floor ${n} cleared` }),
+      el("p", { class: "muted", text: (n % 5 ? "" : "Beating a guardian gave you a heart. ") + (t.newBest && n === towerBest() ? "That's your highest floor yet. " : "") + "Take one thing with you:" }),
+      el("div", { class: "boon-row" }, t.offer.map((x, i) => el("button", { class: "boon", type: "button", onclick: () => pickBoon(x.id) }, [boonIcon(x), el("b", { text: x.name }), el("span", { text: x.text }), el("kbd", { "aria-hidden": "true", text: String(i + 1) })]))),
+      el("div", { class: "upnext" }, [spriteEl(next.key, next.color), el("p", {}, [el("b", { text: `Floor ${n + 1}: ${next.name}` }), el("span", { class: "muted", text: ` guards ${next.title}.` + ((n + 1) % 5 ? "" : " It's a guardian, so expect a long fight and a heart if you win.") }), trick ? el("span", { style: "display:block" }, [el("b", { text: trick[0] }), `: ${trick[1].charAt(0).toLowerCase()}${trick[1].slice(1)}`]) : ""])]));
+    box.classList.remove("hidden"); $("#view-drill").classList.add("choosing"); box.querySelector("h2").focus({ preventScroll: true }); window.scrollTo(0, 0);
+    sfx("level");
+  }
+  function hideBoons() { $("#d-boons").classList.add("hidden"); $("#view-drill").classList.remove("choosing"); }
+  function pickBoon(id) {
+    if (!S || !S.choosing) return;
+    S.choosing = false; takeBoon(id); hideBoons(); enterFloor(S.tower.floor + 1); nextCard();
+  }
+  function renderTower(rows) {
+    const box = $("#tower"), line = towerLine(rows), best = towerBest(), open = line.studied >= TOWER_MIN && line.norm.length > 0; box.textContent = "";
+    // Stairs: the next five floors from where today's climb starts.
+    const steps = el("div", { class: "stairs", "aria-hidden": "true" }, [1, 2, 3, 4, 5].map(n => { const b = open ? floorBoss(line, n) : null; return el("div", { class: "stair" + (n === 5 ? " top" : ""), style: `--n:${n}` }, [spriteEl(b ? b.key : "stair" + n, b ? b.color : "#3a4384", b ? "" : "asleep"), el("i", { text: String(n) })]); }));
+    box.append(el("div", { class: "tower-in" }, [el("h2", { text: "Monster Tower" }),
+      el("p", { class: "muted", text: open ? "Three hearts, and a stronger monster on every floor. Beat one and you pick a power-up. The line-up changes every day." : `A climb through every monster you've woken. It opens once you've studied ${TOWER_MIN} cards.` }),
+      open ? el("p", {}, [el("b", { text: best ? `Your best is floor ${best}` : "You haven't climbed yet" }), best ? el("span", { class: "muted", text: `. Floor ${best + 1} pays ${money(100 * (best + 1))}.` }) : null])
+        : el("div", { class: "need" }, [el("div", { class: "track", "aria-hidden": "true" }, [el("div", { class: "fill", style: `transform:scaleX(${Math.min(1, line.studied / TOWER_MIN)})` })]), el("span", { text: `${line.studied} of ${TOWER_MIN} cards studied` })]),
+      open ? el("button", { class: "btn primary", type: "button", id: "tower-go", onclick: startTower }, "Climb the tower") : null]), steps);
   }
 
   // ---------- Play: what to do today, the next boss, and your decks as worlds ----------
@@ -4754,24 +5032,26 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     const left = Math.max(0, P.goal - P.today.count), streak = displayStreak(), n = Math.min(20, P.goal), on = Math.min(n, Math.floor(P.today.count / P.goal * n)), box = $("#play-goal");
     box.textContent = "";
     const note = !left ? `Day streak: ${streak}. Anything more today is a bonus.` : streak && P.lastGoalDay === yesterdayKey() ? `Finish to keep your ${streak}-day streak alive.` : streak ? `Day streak: ${streak}.` : "Finish to start a day streak.";
-    box.append(el("h2", { text: left ? `${plural(left, "card")} to go today` : "Today's goal is done" }),
+    box.append(el("h2", { text: left ? `${plural(left, "card")} to go today` : "Today's goal is done" }));
+    box.append(P.buddy ? el("div", { class: "goal-walk", "aria-hidden": "true", style: `--p:${on / n}` }, [buddySprite("idle")]) : "",
       el("div", { class: "goal-bar" + (left ? "" : " done"), role: "img", "aria-label": `${P.today.count} of ${P.goal} cards today` }, Array.from({ length: n }, (_, i) => el("i", { class: i < on ? "on" : "" }))),
       el("p", { text: note }));
   }
   function renderPlay() {
+    playStale = false;
     const list = deckList(), nodes = worldNodes(list), now = scopeDecks(list);
     renderBackupNudge(list.filter(d => !d.example).length);
     renderGoal(); renderHud(); renderScope(list, nodes);
     renderQuickPlay(now);
-    const rows = nodes.map(n => ({ n, boss: worldBoss(n), stages: stageBosses(n) }));
-    renderNextBoss(rows);
+    const rows = bossRows(list);
+    renderNextBoss(rows); renderTower(rows);
     const box = $("#worlds"); box.textContent = "";
     for (const r of rows) box.append(worldCard(r));
     const m = totalMedals(), all = rows.flatMap(r => [r.boss, ...r.stages]).filter(b => b.exists).length;
     $("#worlds-sum").textContent = list[0].example ? "Add a deck to make your own" : `${m} of ${(all * 3).toLocaleString()} boss medals`;
   }
   function renderNextBoss(rows) {
-    const box = $("#next-boss"), all = rows.flatMap(r => [...r.stages.map(b => ({ b, w: r.n })), { b: r.boss, w: r.n }]).filter(x => x.b.exists);
+    const box = $("#next-boss"), all = monstersIn(rows);
     const last = b => Math.max(0, ...b.ds.map(d => d.lastStudied || 0));
     const open = all.filter(x => x.b.won < 3).sort((x, y) => (y.b.ready - x.b.ready) || (x.b.ready ? x.b.next - y.b.next : y.b.studied / y.b.need - x.b.studied / x.b.need) || last(y.b) - last(x.b));
     const top = open[0]; box.textContent = ""; box.classList.toggle("hidden", !all.length);
@@ -4781,8 +5061,8 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     box.append(
       el("div", {}, [el("div", { class: "boss-name", text: awake ? b.name : "Someone's asleep" }), el("p", { class: "muted", text: `Guards ${b.title}${b.world || b.title === w.name ? "" : ` in ${w.name}`}` })]),
       el("div", { class: "who" }, [bossSprite(b, awake ? "idle" : ""), el("div", { class: "arena-floor" })]),
-      b.ready ? el("p", { class: "muted", text: "Three hearts. Fast answers and long combos hit harder." }) : needEl(b),
-      b.ready ? el("button", { class: "btn primary", type: "button", id: "boss-go", onclick: () => startBoss(b) }, fightLabel(b))
+      b.ready ? el("p", { class: "muted", text: `It's awake, and ${BOSS_TIERS[b.next].name} is up for grabs.` }) : needEl(b),
+      b.ready ? el("button", { class: "btn primary", type: "button", id: "boss-go", onclick: () => openBoss(b) }, `Face ${b.name}`)
         : el("button", { class: "btn", type: "button", id: "boss-go", onclick: () => studyDecks(b.ds, b.title) }, `Study ${b.world ? "this world" : "this deck"}`)
     );
   }
@@ -4791,7 +5071,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     return el("button", { class: "world", type: "button", style: `--cat:${boss.color}`, onclick: () => openWorld(n.name) }, [
       bossSprite(boss),
       el("h3", { text: n.name }),
-      el("div", { class: "mini", role: "img", "aria-label": `${boss.studied} of ${boss.total} cards studied` }, [el("span", { class: "bar-learn", style: `width:${boss.total ? boss.studied / boss.total * 100 : 0}%` })]),
+      memoryBar(boss),
       el("span", { class: "line" }, [el("span", { text: `${due} due` }), el("span", { text: won ? plural(won, "medal") : plural(ds.length, "deck") }), ready ? el("b", { style: "color:var(--coin)", text: ready === 1 ? "Boss ready" : `${ready} bosses ready` }) : null])
     ]);
   }
@@ -4805,10 +5085,11 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     head.append(el("div", { class: "who" }, [bossSprite(boss, boss.tier ? "idle" : ""), el("div", { class: "arena-floor" })]),
       el("div", { class: "info" }, [
         el("div", { class: "top" }, [el("h2", { text: n.name }), el("p", { class: "muted" }, [!boss.exists ? "A boss moves in once this deck has 5 cards. " : boss.tier ? `Guarded by ${boss.name} ` : `${boss.name} is asleep `, boss.exists ? medalsEl(boss.won) : null])]),
+        boss.studied ? el("p", { class: "kept", text: `You'd still remember about ${Math.round(boss.sum)} of your ${plural(boss.studied, "studied card")} today.` }) : null,
         boss.exists && !boss.ready && boss.won < 3 ? needEl(boss) : null,
         el("div", { class: "form-actions" }, [
           el("button", { class: "btn" + (boss.ready ? "" : " primary"), type: "button", id: "world-play", disabled: !boss.total, onclick: () => studyDecks(ds, n.name) }, due ? `Play ${due} due` : "Practice"),
-          boss.tier ? el("button", { class: "btn" + (boss.ready ? " primary" : ""), type: "button", id: "world-fight", onclick: () => startBoss(boss) }, fightLabel(boss)) : null,
+          boss.tier ? el("button", { class: "btn" + (boss.ready ? " primary" : ""), type: "button", id: "world-fight", onclick: () => openBoss(boss) }, `Face ${boss.name}`) : null,
           el("button", { class: "btn", type: "button", onclick: () => n.kids.size ? openStack(n) : openCards(n.deck) }, "Edit")
         ])
       ]));
@@ -4819,22 +5100,79 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
         bossSprite(b),
         el("div", { style: "display:grid;gap:4px" }, [el("h3", { text: b.title }), medalsEl(b.won),
           el("span", { class: "meta", text: !b.exists ? `${plural(b.total, "card")}, no boss under 5` : b.ready ? `${b.name} is awake` : b.won === 3 ? "All medals won" : `${b.studied}/${b.need} studied for ${BOSS_TIERS[b.next].name}` })]),
-        el("div", { class: "mini", "aria-hidden": "true" }, [el("span", { class: "bar-learn", style: `width:${b.total ? b.studied / b.total * 100 : 0}%` })]),
+        memoryBar(b),
         el("div", { class: "acts" }, [
           el("button", { class: "btn small", type: "button", disabled: !b.total, "aria-label": `${dd ? "Play" : "Practice"} ${b.title}`, onclick: () => studyDecks([d]) }, dd ? `Play ${dd}` : "Practice"),
-          b.tier ? el("button", { class: "btn small" + (b.ready ? " primary" : ""), type: "button", "aria-label": `${fightLabel(b)}: ${b.title}`, onclick: () => startBoss(b) }, b.ready ? "Fight" : "Rematch") : null
+          b.tier ? el("button", { class: "btn small" + (b.ready ? " primary" : ""), type: "button", "aria-label": `Face ${b.name}, who guards ${b.title}`, onclick: () => openBoss(b) }, b.ready ? "Fight" : "Rematch") : null
         ])
       ]));
     }
     return true;
   }
   $("#btn-world-back").addEventListener("click", () => go("play"));
+
+  // ---------- One monster's page: what it guards, its trick, how ready you are, and its three medals ----------
+  let bossKey = "", bossFrom = "play";
+  function openBoss(b) {
+    const at = views.find(v => !$("#view-" + v).classList.contains("hidden"));
+    if (at !== "boss") bossFrom = ["world", "book"].includes(at) ? at : "play";
+    bossKey = b.key; if (renderBoss()) show("boss");
+  }
+  function renderBoss() {
+    const hit = monstersIn(bossRows()).find(x => x.b.key === bossKey); if (!hit) return false;
+    const { b, w } = hit, head = $("#boss-head"), list = $("#boss-tiers"), due = dueForDecks(b.ds).length, awake = b.tier > 0, x = b.world ? 3 : 1;
+    const trick = TRICKS[trickOf(b.key, !!b.ds[0].seconds)], odds = b.studied ? Math.round(b.sum / b.studied * 10) : 0, mine = !!(P.buddy && P.buddy.key === b.key);
+    $("#btn-boss-back").textContent = bossFrom === "world" ? `Back to ${worldName}` : bossFrom === "book" ? "Back to the monster book" : "Back to Play";
+    head.textContent = list.textContent = "";
+    head.append(el("div", { class: "who" }, [bossSprite(b, awake ? "idle" : ""), el("div", { class: "arena-floor" })]),
+      el("div", { class: "info" }, [
+        el("div", {}, [el("h2", { text: awake || b.won ? b.name : "Someone's asleep" }), el("p", { class: "muted", text: `Guards ${b.title}${b.world || b.title === w.name ? "" : ` in ${w.name}`}` })]),
+        awake || b.won ? el("p", {}, [el("b", { text: trick[0] }), `. ${trick[1]}`]) : null,
+        b.studied ? el("p", { text: odds >= 9 ? "You'd get nearly all of its cards right today." : `You'd get about ${odds} in 10 of its cards right today.` }) : null,
+        !b.ready && b.won < 3 ? needEl(b) : null,
+        el("div", { class: "form-actions" }, [
+          awake ? el("button", { class: "btn primary", type: "button", id: "fight-go", onclick: () => startBoss(b) }, fightLabel(b)) : null,
+          due || !awake ? el("button", { class: "btn" + (awake ? "" : " primary"), type: "button", id: "boss-study", onclick: () => studyDecks(b.ds, b.title) }, awake ? `Review ${due} due first` : due ? `Study ${due} due` : "Practice") : null,
+          b.won && !b.example ? el("button", { class: "btn", type: "button", id: "boss-buddy", "aria-pressed": String(mine), onclick: () => { setBuddy(b); renderBoss(); $("#boss-buddy").focus({ preventScroll: true }); } }, mine ? "Your buddy" : "Make it your buddy") : null
+        ])
+      ]));
+    BOSS_TIERS.forEach((t, i) => {
+      if (!t) return;
+      const won = b.won >= i, left = b.needs[i] - b.studied;
+      list.append(el("article", { class: "tier" + (won ? " won" : b.ready && b.next === i ? " up" : "") }, [
+        el("i", { class: "medal" + (won ? " m" + i : ""), "aria-hidden": "true" }),
+        el("div", {}, [el("h3", { text: t.name }), el("p", { text: `${b.world ? t.whp : t.hp} health. ${t.how}` }), el("p", { class: "muted", text: b.example ? "Add your own deck to earn rewards that last." : `Pays ${money(t.coins * x)}, ${plural(t.tokens * x, "token")} and ${t.xp * x} XP the first time.` })]),
+        el("span", { class: "state", text: won ? "Won" : left > 0 ? `Study ${left.toLocaleString()} more` : b.next === i ? "Ready" : `Win ${BOSS_TIERS[i - 1].name} first` })
+      ]));
+    });
+    if (b.won && !b.example) { const bo = buddyBoon(b.key); list.append(el("p", { class: "muted", text: `As your buddy, ${b.name} joins your drills and starts each tower climb with ${bo.name}${b.won > 1 ? `, ${b.won} times over` : ""}: ${bo.text.charAt(0).toLowerCase()}${bo.text.slice(1)}` })); }
+    return true;
+  }
+  $("#btn-boss-back").addEventListener("click", () => { if (bossFrom === "world") openWorld(worldName); else if (bossFrom === "book") openBook(); else go("play"); });
+
+  // ---------- Monster book: every monster in your decks. The ones still asleep are only shapes. ----------
+  function openBook() {
+    const rows = bossRows(), all = monstersIn(rows), beaten = all.filter(x => x.b.won).length, box = $("#book-list"); box.textContent = "";
+    $("#book-sum").textContent = `${beaten} of ${plural(all.length, "monster")} beaten, ${all.filter(x => x.b.tier).length} awake`;
+    for (const r of rows) {
+      const mons = monstersIn([r]).map(x => x.b).sort((a, b) => b.world - a.world), up = mons.filter(b => b.tier || b.won).length; if (!mons.length) continue;
+      box.append(el("details", { open: up > 0 || rows.length < 4 }, [
+        el("summary", {}, [el("h3", { text: r.n.name }), el("span", { class: "muted", text: up ? `${mons.filter(b => b.won).length} of ${mons.length} beaten` : mons.length === 1 ? "asleep" : `${mons.length} asleep` })]),
+        el("div", { class: "book-row" }, mons.map(b => el("button", { class: "mon" + (b.world ? " big" : ""), type: "button", title: b.title, "aria-label": `${b.tier || b.won ? b.name : "Asleep"}, guards ${b.title}${b.won ? `, ${BOSS_TIERS[b.won].name} medal` : b.ready ? ", ready to fight" : ""}`, onclick: () => openBoss(b) },
+          [bossSprite(b), b.won ? medalsEl(b.won) : el("span", { class: "mon-t", text: b.ready ? "Awake" : "" })])))
+      ]));
+    }
+    show("book");
+  }
+  $("#btn-book").addEventListener("click", openBook);
+  $("#btn-book-back").addEventListener("click", () => go("play"));
   // Leaving a drill or its results goes back to the screen it started from.
   let cameFrom = "library";
   function goBack() {
     renderLibrary();
     if (cameFrom === "world" && renderWorld()) return show("world");
-    show(cameFrom === "play" || cameFrom === "world" ? "play" : "library");
+    if (cameFrom === "boss" && renderBoss()) return show("boss");
+    show(cameFrom === "library" ? "library" : "play");
   }
 
 
@@ -5328,7 +5666,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     if (collapsed.has(was)) { collapsed.delete(was); collapsed.add(now); saveCollapsed(); }
     if (openMore.has("opts:" + was)) { openMore.delete("opts:" + was); openMore.add("opts:" + now); }
     // The parent deck's boss medal goes with it.
-    if (!at && P.bosses && P.bosses[worldKey(old)]) { P.bosses[worldKey(nm)] = Math.max(P.bosses[worldKey(nm)] || 0, P.bosses[worldKey(old)]); delete P.bosses[worldKey(old)]; saveProfile(); }
+    if (!at && P.bosses && P.bosses[medalKey(worldKey(old))]) { const [was, now] = [old, nm].map(n => medalKey(worldKey(n))); P.bosses[now] = Math.max(P.bosses[now] || 0, P.bosses[was]); delete P.bosses[was]; saveProfile(); }
     if (!at && libFilter === "tree:" + old) libFilter = "tree:" + nm;
     return nm;
   }
@@ -8368,6 +8706,28 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     box.append(...rows);
     if (cleanBtn) box.append(el("div", {}, [cleanBtn]));
   }
+  // What you'd remember today: every studied card's odds, added up. Below it, each world, starting with the one losing the most.
+  let memAll = false;
+  function renderMemory() {
+    const mine = [...decks.values()].filter(d => !d.example), m = memoryNow(mine), pct = n => Math.round(n / m.seen * 100) + "%";
+    $("#st-memory").classList.toggle("hidden", !m.seen); if (!m.seen) return;
+    $("#st-mem-sum").textContent = `About ${Math.round(m.sum).toLocaleString()} of the ${plural(m.seen, "card")} you've studied, if you were asked right now.`;
+    const parts = [["strong", "Solid, 90% or better"], ["fading", "Fading, 70 to 90%"], ["weak", "Slipping, under 70%"]], bar = $("#st-mem-bar"), key = $("#st-mem-key"), box = $("#st-mem-worlds");
+    bar.textContent = key.textContent = box.textContent = "";
+    bar.setAttribute("aria-label", parts.map(([k, t]) => `${t}: ${plural(m[k], "card")}, ${pct(m[k])}`).join(". "));
+    for (const [k, t] of parts) {
+      if (m[k]) bar.append(el("i", { class: "m-" + k, style: `flex:${m[k]}`, title: `${t}: ${plural(m[k], "card")}, ${pct(m[k])}` }));
+      key.append(el("span", {}, [el("i", { class: "m-" + k, "aria-hidden": "true" }), `${t}: ${m[k].toLocaleString()}`]));
+    }
+    const rows = worldNodes(mine).map(n => ({ n, m: memoryNow(decksUnder(n)) })).filter(r => r.m.seen).sort((a, b) => (b.m.seen - b.m.sum) - (a.m.seen - a.m.sum));
+    for (const { n, m: w } of memAll ? rows : rows.slice(0, 8)) {
+      const kept = Math.round(w.sum), share = Math.round(w.sum / w.seen * 100) + "%";
+      box.append(el("button", { class: "frow mem", type: "button", title: `${n.name}: ${share}`, "aria-label": `${n.name}: about ${kept} of ${w.seen} studied cards, ${share}`, onclick: () => openWorld(n.name) }, [
+        el("span", { text: n.name }), el("div", { class: "fbar" }, [el("i", { style: `width:${share}` })]), el("b", { text: `${kept} of ${w.seen}` })]));
+    }
+    $("#st-mem-all").classList.toggle("hidden", rows.length <= 8); $("#st-mem-all").textContent = memAll ? "Show fewer" : `Show all ${rows.length}`;
+  }
+  $("#st-mem-all").addEventListener("click", () => { memAll = !memAll; renderMemory(); });
   function renderStats() {
     const all = [...decks.values()].flatMap(d => d.cards), days = P.days || {}, now = Date.now();
     let rev30 = 0, ok30 = 0, ms7 = 0;
@@ -8388,6 +8748,8 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     const t = $("#st-tiles"); t.textContent = "";
     for (const [label, v] of tiles) t.append(el("div", { class: "stat" }, [el("small", { text: label }), el("b", { text: v })]));
     $("#st-sum").textContent = `${all.length} cards across ${decks.size} ${decks.size === 1 ? "deck" : "decks"}`;
+
+    renderMemory();
 
     // Heatmap: the last 20 weeks, one column per week.
     const heat = $("#st-heat"); heat.textContent = "";
@@ -9194,7 +9556,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     out.streakDays = pickMax(l.streakDays || 0, r.streakDays || 0, b ? (b.streakDays || 0) : 0);
     out.stats = { ...d0.stats };
     // Every stat is a running count unless it's listed here as a record, so a new stat can't be dropped by a sync.
-    const records = ["blitzBest", "survivalBest", "flawlessMax", "bestKs"], ownRule = ["modes", "speed", "studyDays"];
+    const records = ["blitzBest", "survivalBest", "flawlessMax", "bestKs", "towerBest"], ownRule = ["modes", "speed", "studyDays"];
     for (const k of new Set([...Object.keys(l.stats), ...Object.keys(r.stats)])) {
       if (ownRule.includes(k)) continue;
       out.stats[k] = (records.includes(k) ? pickMax : pickDelta)(l.stats[k] || 0, r.stats[k] || 0, b ? (b.stats[k] || 0) : 0);
@@ -9265,7 +9627,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
         for (const k of new Set([...Object.keys(l.ct.n || {}), ...Object.keys(r.ct.n || {})])) {
           n[k] = bct ? delta3((l.ct.n || {})[k] || 0, (r.ct.n || {})[k] || 0, (bct.n || {})[k] || 0) : Math.max((l.ct.n || {})[k] || 0, (r.ct.n || {})[k] || 0);
         }
-        out.ct = { day: l.ct.day, n, done: [...new Set([...(l.ct.done || []), ...(r.ct.done || [])])], reroll: Math.max(l.ct.reroll || 0, r.ct.reroll || 0) };
+        out.ct = { day: l.ct.day, n, done: [...new Set([...(l.ct.done || []), ...(r.ct.done || [])])], reroll: Math.max(l.ct.reroll || 0, r.ct.reroll || 0), arena: !!(l.ct.arena || r.ct.arena) };
       } else out.ct = cloneJson((r.ct.day || "") > (l.ct.day || "") ? r.ct : l.ct);
     } else if (l.ct || r.ct) out.ct = cloneJson(l.ct || r.ct);
     if (l.cw && r.cw) {
@@ -9303,7 +9665,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     }
 
     // Settings & active cosmetics.
-    for (const k of [...SETTING_KEYS, "skin", "track", "title", "pet", "pet2", "fx", "soundPack", "loadout", "challenges"]) {
+    for (const k of [...SETTING_KEYS, "skin", "track", "title", "pet", "pet2", "buddy", "fx", "soundPack", "loadout", "challenges"]) {
       out[k] = pickNewer(l[k], r[k], b ? b[k] : undefined);
     }
     if ((out.prestige || 0) >= 5 && !out.pets.includes("griffin")) out.pets.push("griffin");
@@ -11086,7 +11448,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     if (!S || !S.card || S.paused || S.editing) return;
     const card = S.card, home = homeDeck(S.deck, card), wasLocked = S.locked && !S.looking;
     S.looking = false; takeUndo();
-    card.buriedUntil = startOfTomorrow();
+    card.buriedUntil = startOfTomorrow(); S.buriedHere.add(card.id);
     card.mod = Date.now();
     for (let j = S.queue.length - 1; j > S.idx; j--) if (S.queue[j] === card.id) S.queue.splice(j, 1);
     persist(home);
@@ -11295,11 +11657,12 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     }
     if (cram) pool = spreadSiblings(pool);
     else { if (!ids) pool = oneEach(pool); if (which === "all") pool = pool.slice(0, SESSION_CAP); } // Only quick Practice stops at 30: due, Drill all and Custom play every card picked
+    const tower = deck.quickMode === "tower" ? { line: deck.tower, floor: 0, cleared: 0, offer: null, coins: 0, tokens: 0 } : null;
     const blitz = deck.quickMode === "blitz", boss = deck.quickMode === "boss" ? { ...deck.boss, fight: deck.boss.tier } : null;
     const at = views.find(v => !$("#view-" + v).classList.contains("hidden"));
-    if (at !== "drill" && at !== "summary") cameFrom = at === "play" || at === "world" ? at : "library";
+    if (at !== "drill" && at !== "summary") cameFrom = ["play", "world", "boss"].includes(at) ? at : "library";
     S = {
-      practice: !!deck.quickMode && deck.quickMode !== "due", survival: deck.quickMode === "survival", boss,
+      practice: !!deck.quickMode && deck.quickMode !== "due", survival: deck.quickMode === "survival", boss, tower,
       blitz, blitzLeft: 60000, blitzLast: 0, blitzPool: blitz || boss ? pool.map(c => c.id) : null, lastBlitzDelta: 0,
       cram, cramIds: cram ? pool.map(c => c.id) : null, round: 1,
       deck, byId, queue: pool.map(c => c.id), idx: 0, uniq: pool.length, done: new Set(),
@@ -11310,7 +11673,10 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
       coinsEarned: 0, coinsLost: 0, xpEarned: 0, crates: 0, shield: false, shieldSaved: false, doubleLeft: 0, assisted: false, fiftyUsed: false, second: false,
       mods: { ...(P.challenges || {}) }, wager: 0, scanLeft: 0, overclockLeft: 0, bountyBonus: 0, prevStreak: 0
     };
-    if (boss) { const t = BOSS_TIERS[boss.fight]; S.bossHp = S.bossMax = boss.world ? t.whp : t.hp; S.bossRun = String(Math.random()); S.mods.wager = false; }
+    // Fights: what's left of you, the cards that come back for payback, and what you picked up on the way.
+    Object.assign(S, { hearts: HEARTS, owed: new Set(), guard: 0, boons: {}, trick: "", choosing: false, buriedHere: new Set() });
+    if (boss) { const t = BOSS_TIERS[boss.fight]; S.bossHp = S.bossMax = boss.world ? t.whp : t.hp; S.bossRun = uid("b"); S.trick = boss.fight > 1 ? trickOf(boss.key, !!deck.seconds) : ""; }
+    if (boss || tower) S.mods.wager = false;
     if (S.mods.wager) {
       if (pool.length < WAGER_MIN && !cram && !blitz) {
         S.mods.wager = false;
@@ -11323,10 +11689,12 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     }
     S.streak = upv("headstart"); S.best = S.streak;
     S.noTimer = blitz ? false : !deck.seconds; setTimerBtn();
+    if (tower) { if (P.buddy) for (let i = Math.max(1, bossMedals()[medalKey(P.buddy.key)] || 1); i > 0; i--) takeBoon(buddyBoon(P.buddy.key).id); enterFloor(1); }
     $("#btn-undo").disabled = true;
     $("#btn-last-guess").classList.add("hidden");
     $("#d-deck").textContent = deck.title;
     useAnkiCss(deck);
+    hideBoons(); renderBuddy();
     show("drill");
     nextCard();
   }
@@ -11371,8 +11739,8 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
   });
 
   function cardById(id) { return S.byId.get(id); }
-  const livesLeft = () => Math.max(0, HEARTS - (S.answered - S.right));
-  const bossOver = () => !!S.boss && (!S.bossHp || !livesLeft());
+  const livesLeft = () => S.boss ? S.hearts : Math.max(0, HEARTS - (S.answered - S.right));
+  const bossOver = () => !!S.boss && (!S.hearts || (!S.bossHp && !S.tower)); // a beaten tower floor leads to the next one
 
   function nextCard() {
     cancelAnimationFrame(raf);
@@ -11388,6 +11756,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
       const [id] = S.queue.splice(S.idx, 1); S.queue.splice(Math.min(S.idx + LOOK_GAP, S.queue.length), 0, id);
     }
     if ((S.survival && !livesLeft()) || bossOver()) return finishDrill();
+    if (S.tower && !S.bossHp) return showBoons();
     if (S.blitz && S.blitzLeft <= 0) return finishDrill();
     // Turning Quiet mode on can skip thousands of consecutive listening cards.
     while (S.idx < S.queue.length && !quietOk(cardById(S.queue[S.idx]))) S.idx++;
@@ -11397,7 +11766,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
       // Cram, Blitz and boss fights never run out: start another shuffled round, not opening with the card just shown.
       const last = S.queue[S.queue.length - 1];
       const loops = S.blitz || S.boss, basePool = loops ? S.blitzPool : S.cramIds;
-      const left = basePool.map(cardById).filter(c => c && !c.suspended && quietOk(c));
+      const left = basePool.map(cardById).filter(c => c && !c.suspended && quietOk(c) && !(S.buriedHere.has(c.id) && c.buriedUntil > Date.now()));
       const next = loops ? shuffle(left).map(c => c.id) : spreadSiblings(S.deck.order === "ordered" ? left : shuffle(left)).map(c => c.id);
       if (!next.length) return finishDrill();
       if ((loops || S.deck.order !== "ordered") && next.length > 1 && next[0] === last) next.push(next.shift());
@@ -11407,7 +11776,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     showStar($("#d-star"), card);
     updateFlagBtn(card);
     if (S.deck.quickMode) {
-      $("#d-deck").textContent = S.boss ? `${S.deck.title}, ${BOSS_TIERS[S.boss.fight].name} fight` : S.deck.title + " · " + shortTitle(home);
+      $("#d-deck").textContent = S.tower ? `Floor ${S.tower.floor}: ${S.boss.title}` : S.boss ? `${S.deck.title}, ${BOSS_TIERS[S.boss.fight].name} fight` : S.deck.title + " · " + shortTitle(home);
       if (!S.blitz && !S.timerOverride) { S.noTimer = !home.seconds; setTimerBtn(); }
     }
     S.frozen = false;
@@ -11423,8 +11792,8 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     S.typing = (S.proving || strictMod) ? ansText.length <= 40 : mode === "type";
     S.flip = strictMod ? !S.typing : (mode === "flip" || (!S.typing && (S.proving || card.choices.length < 2))); S.revealed = false;
     const again = S.once.has(card.id) && home.prove !== false;
-    S.think = !strictMod && !S.typing && !S.flip && (mode === "think" || again);
-    if (P.handsFree && !S.blitz && !S.deck.mixWith) { S.flip = true; S.typing = false; S.think = false; }
+    S.think = !strictMod && !S.typing && !S.flip && (mode === "think" || again || !!S.boss && (S.boss.fight === 3 || !!S.boons.eye));
+    if (P.handsFree && !S.blitz && !S.boss && !S.deck.mixWith) { S.flip = true; S.typing = false; S.think = false; }
     S.answerMode = S.flip ? "flip" : S.typing ? "type" : S.think ? "think" : "pick";
     S.order = shuffle(card.choices.map((_, i) => i));
     S.hidSentence = !card.listen && hasSentence(card.q) && hideOn(home);
@@ -11485,11 +11854,12 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
       if (S.noTimer && !S.blitz) { S.noTimer = false; S.dur = 5000; setTimerBtn(); }
       else S.dur = Math.max(3000, Math.round(S.dur * 0.6));
     }
+    if (S.boons.clock) S.dur = Math.round(S.dur * (1 + 0.2 * S.boons.clock));
     S.start = performance.now();
     if (S.blitz) S.blitzLast = S.start;
     if (S.pendEmp) { S.pendEmp = false; S.frozen = true; S.assisted = true; $("#d-flash").textContent = "EMP: the clock is down for this card"; renderPowers(); }
     tick();
-    if (P.handsFree && !S.blitz) {
+    if (P.handsFree && !S.blitz && !S.boss) {
       if (autoPlayCard() && !qSpeak && !(card.snd && card.snd.length)) speak(speakable(card.q), home.ttsLang || card.lang || "en-US");
       scheduleHandsFree(card);
     }
@@ -11559,7 +11929,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     S.undo = {
       idx: S.idx, round: S.round, powers: S.entryPowers, card: S.card, before: JSON.stringify(S.card), P: JSON.stringify(P),
       home, newToday: home.newToday && { ...home.newToday }, homeTimeMs: home.timeMs, homeTimeN: home.timeN,
-      s: JSON.stringify({ streak: S.streak, prevStreak: S.prevStreak || 0, best: S.best, right: S.right, answered: S.answered, nTimes: S.times.length, missed: [...S.missed], once: [...S.once], retries: S.retries, done: [...S.done], queue: S.queue, coinsEarned: S.coinsEarned, coinsLost: S.coinsLost, xpEarned: S.xpEarned, crates: S.crates, shield: S.shield, shieldSaved: S.shieldSaved, doubleLeft: S.doubleLeft, ksCount: S.ksCount, tripleLeft: S.tripleLeft, scanLeft: S.scanLeft || 0, overclockLeft: S.overclockLeft || 0, bountyBonus: S.bountyBonus || 0, nGuesses: S.guesses.length, idks: S.idks, blitzLeft: S.blitzLeft, bossHp: S.bossHp })
+      s: JSON.stringify({ streak: S.streak, prevStreak: S.prevStreak || 0, best: S.best, right: S.right, answered: S.answered, nTimes: S.times.length, missed: [...S.missed], once: [...S.once], retries: S.retries, done: [...S.done], queue: S.queue, coinsEarned: S.coinsEarned, coinsLost: S.coinsLost, xpEarned: S.xpEarned, crates: S.crates, shield: S.shield, shieldSaved: S.shieldSaved, doubleLeft: S.doubleLeft, ksCount: S.ksCount, tripleLeft: S.tripleLeft, scanLeft: S.scanLeft || 0, overclockLeft: S.overclockLeft || 0, bountyBonus: S.bountyBonus || 0, nGuesses: S.guesses.length, idks: S.idks, blitzLeft: S.blitzLeft, bossHp: S.bossHp, hearts: S.hearts, guard: S.guard, owed: [...S.owed] })
     };
     $("#btn-undo").disabled = !!(S.mods && S.mods.ironman);
   }
@@ -11600,7 +11970,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     const v = JSON.parse(u.s);
     Object.assign(S, { streak: v.streak, prevStreak: v.prevStreak || 0, best: v.best, right: v.right, answered: v.answered, missed: new Set(v.missed), once: new Set(v.once), retries: v.retries, done: new Set(v.done), queue: v.queue, coinsEarned: v.coinsEarned, coinsLost: v.coinsLost, xpEarned: v.xpEarned, crates: v.crates, shield: v.shield, shieldSaved: v.shieldSaved, doubleLeft: v.doubleLeft, ksCount: v.ksCount || 0, tripleLeft: v.tripleLeft || 0, scanLeft: v.scanLeft || 0, overclockLeft: v.overclockLeft || 0, bountyBonus: v.bountyBonus || 0, idks: v.idks || 0 });
     if (v.blitzLeft !== undefined) S.blitzLeft = v.blitzLeft;
-    if (S.boss) S.bossHp = v.bossHp;
+    if (S.boss) { S.bossHp = v.bossHp; S.hearts = v.hearts; S.guard = v.guard; S.owed = new Set(v.owed); }
     S.guesses.length = v.nGuesses || 0;
     S.times.length = v.nTimes; S.idx = u.idx; S.round = u.round;
     if (u.buried && u.buried.length) {
@@ -11646,7 +12016,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
         if (S.cram) S.queue.splice(Math.min(S.idx + 4, S.queue.length), 0, card.id);
         else S.done.add(card.id);
       }
-      if (S.boss) bossHit(correct, fast);
+      if (S.boss) bossHit(card, correct, fast, elapsed);
       logDay(correct, elapsed, S.answerMode || "pick", home);
       let earned = 0;
       try { earned = gameOnAnswer(correct, fast); } catch (e) { console.error(e); }
@@ -11950,8 +12320,9 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     d.lastStudied = Date.now(); d.sessions = (d.sessions || 0) + 1;
     const acc = S.answered ? Math.round(S.right / S.answered * 100) : 0;
     let fight = null;
+    hideBoons();
     try {
-      if (S.boss) fight = bossResult();
+      if (S.tower) { if (!S.bossHp) clearFloor(); } else if (S.boss) fight = bossResult();
       if (S.answered >= 15 && acc >= 90) { P.stats.drills90 = (P.stats.drills90 || 0) + 1; ctBump("drills90"); }
       if (S.answered >= 10 && S.right >= S.answered) { P.stats.flawlessMax = Math.max(P.stats.flawlessMax || 0, S.answered); }
       if (S.answered >= 20 && S.right >= S.answered) { P.stats.perfect = (P.stats.perfect || 0) + 1; ctBump("perfect"); }
@@ -12014,7 +12385,13 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
         $("#s-title").textContent = newBlitzBest ? "New Blitz best!" : S.blitzLeft <= 0 ? "Time's up!" : "Blitz ended";
         detail = `Score ${S.right} · Best ${blitzBest(d.example)} · ${detail}`;
       }
-      if (S.boss) {
+      if (S.tower) {
+        const t = S.tower, best = towerBest();
+        $("#s-title").textContent = !t.cleared ? `${S.boss.name} stopped you on floor 1` : t.newBest ? `New best: floor ${t.cleared}` : `You cleared ${plural(t.cleared, "floor")}`;
+        detail = `${!S.hearts ? `${S.boss.name} got you on floor ${t.floor}` : `You left on floor ${t.floor}`}${best && !t.newBest ? `. Your best is floor ${best}` : ""} · ${detail}`;
+        replay.textContent = "Climb again"; replay.onclick = startTower; replay.classList.remove("hidden");
+        if (t.newBest) { confetti(200); sfx("level"); }
+      } else if (S.boss) {
         const b = S.boss, won = !!(fight && fight.won), again = bossInfo(b.key, b.title, b.ds, b.world);
         $("#s-title").textContent = won ? `${b.name} is down!` : !livesLeft() ? "Out of hearts" : "You left the fight";
         if (!won) detail = `${b.name} had ${S.bossHp} of ${S.bossMax} HP left · ${detail}`;
@@ -12080,12 +12457,13 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     mark.textContent = b ? "" : acc >= 95 ? "S" : acc >= 85 ? "A" : acc >= 70 ? "B" : acc >= 50 ? "C" : "D";
     if (b) mark.append(spriteEl(b.key, b.color, fight && fight.won ? "beaten" : "idle"));
     const first = !!(fight && fight.first); box.classList.toggle("hidden", !first); box.textContent = "";
+    if (S.tower && S.tower.newBest) { box.classList.remove("hidden"); box.append(boonIcon(BOONS[7]), el("div", {}, [el("b", { text: `Floor ${S.tower.cleared} reached for the first time` }), el("div", { class: "muted", text: `+${money(S.tower.coins)}${S.tower.tokens ? ` and +${plural(S.tower.tokens, "token")}` : ""}` })])); }
     if (first) box.append(el("i", { class: "medal m" + b.fight, "aria-hidden": "true" }), el("div", {}, [el("b", { text: `${BOSS_TIERS[b.fight].name} medal won` }),
       el("div", { class: "muted", text: b.example ? "Add your own deck to earn rewards that last." : `+${money(fight.coins)}, +${plural(fight.tokens, "token")} and +${fight.xp} XP` })]));
     const bar = (label, value, pct, cls) => [el("div", { class: "hud-row" }, [el("b", { text: label }), el("span", { class: "muted", text: value })]), el("div", { class: "track", "aria-hidden": "true" }, [el("div", { class: "fill" + cls, style: `transform:scaleX(${pct})` })])];
     const pay = $("#s-pay"); pay.textContent = "";
     pay.append(...bar(`Level ${L.lvl}`, `${L.need - L.into} XP to level ${L.lvl + 1}`, L.into / L.need, " xp"), ...bar(left ? "Today's goal" : "Today's goal is done", `${P.today.count}/${P.goal} cards`, Math.min(1, P.today.count / P.goal), left ? "" : " done"));
-    $("#btn-back").textContent = cameFrom === "play" ? "Back to Play" : cameFrom === "world" ? `Back to ${worldName}` : "Back to decks";
+    $("#btn-back").textContent = cameFrom === "play" ? "Back to Play" : cameFrom === "world" ? `Back to ${worldName}` : cameFrom === "boss" ? `Back to ${bossName(bossKey)}` : "Back to decks";
   }
 
   function endDrill() {
@@ -12126,7 +12504,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     else a.classList.add("hidden");
     renderHook(card);
     fb.classList.remove("hidden");
-    $("#btn-next").textContent = bossOver() || S.practice && !S.boss && (S.idx >= S.queue.length || (S.survival && !livesLeft())) ? "See results (Enter)" : "Next card (Enter)";
+    $("#btn-next").textContent = S.tower && !S.bossHp ? "Floor cleared (Enter)" : bossOver() || S.practice && !S.boss && (S.idx >= S.queue.length || (S.survival && !livesLeft())) ? "See results (Enter)" : "Next card (Enter)";
     $("#btn-next").focus({ preventScroll: true });
   }
   // Memory hooks: your own words that tie a question to its answer. Offered on a first look and after a miss, shown with the answer,
@@ -12234,6 +12612,11 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     const k = e.key.toLowerCase();
     if (e.ctrlKey || e.metaKey) {
       if (k === "z" && !e.shiftKey && !S.paused) { e.preventDefault(); undoLast(); }
+      return;
+    }
+    if (S.choosing) {
+      const pick = document.querySelectorAll("#d-boons .boon")[Number(k) - 1];
+      if (pick) { e.preventDefault(); pick.click(); } else if (k === "escape") { e.preventDefault(); endDrill(); }
       return;
     }
     const map = { "1": 0, "2": 1, "3": 2, "4": 3, a: 0, b: 1, c: 2, d: 3 };

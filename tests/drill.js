@@ -14,6 +14,7 @@
       editDeck = null; editingId = null; previewId = null; edSelected.clear(); resetDedup(); impFiles = []; impCache = null;
       $("#deck-search").value = "";
       P = { ...defaultProfile(), autoNext: false, music: false, sound: false, fx: false, firstLook: false, askTwice: false };
+      show("play"); // every check starts on the app's first screen
       run();
       passed++;
     } catch (e) { failures.push(name + " — " + e.message); }
@@ -30,8 +31,9 @@
     return d;
   };
   const pick = (correct = true) => {
-    const i = S.order.findIndex(n => (n === S.card.answer) === correct);
-    document.querySelectorAll("#d-choices .choice")[i].click();
+    // A UAV may have crossed out one of the wrong ones.
+    const all = document.querySelectorAll("#d-choices .choice"), i = S.order.findIndex((n, j) => (n === S.card.answer) === correct && !all[j].disabled);
+    all[i].click();
   };
   const key = (k, opts = {}) => document.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, ...opts }));
   const parent = () => kidsOf(buildTree([...decks.values()]))[0];
@@ -135,7 +137,7 @@
     assert($("#d-mix").textContent.includes(other.q) && !$("#d-mix").classList.contains("hidden"), "the other card is not named");
     toggleGuess(); assert(!ser.mix, "a guess counted as a mix-up");
     toggleGuess(); assert(ser.mix && ser.mix[0].id === other.id, "unmarking the guess lost it");
-    S = null; renderLibrary();
+    S = null; go("play");
     assert($("#quick-mix").textContent === "2", "wrong count: " + $("#quick-mix").textContent);
     const due = ser.due;
     for (let round = 0; round < 2; round++) {
@@ -148,7 +150,7 @@
       }
     }
     assert(!mixOpen(ser) && ser.due === due, "not cleared, or the schedule moved");
-    renderLibrary(); assert($("#quick-mix").textContent === "0", "cleared pair still counted");
+    go("play"); assert($("#quick-mix").textContent === "0", "cleared pair still counted");
   });
   check("Typed and multiple-choice mix-ups", () => {
     const d = flash("T", [["ser", "to be"], ["ir", "to go"]]); d.answerModes = ["type"];
@@ -1598,9 +1600,13 @@
     P.bosses = { a: 3, b: 3, c: 3, d: 1 }; assert(exclOk("medals:10") && !exclOk("medals:25"), "medal rewards");
   });
   check("Renaming a parent deck keeps its boss medal", () => {
-    studied("A", 6); P.bosses = { "w:Test": 2 };
+    const at = name => P.bosses[medalKey(worldKey(name))];
+    studied("A", 6); P.bosses = { [medalKey("w:Test")]: 2 };
     renameStack(decksUnder(parent()), ["Test"], "Exam");
-    assert(P.bosses["w:Exam"] === 2 && !P.bosses["w:Test"], "medal left behind");
+    assert(at("Exam") === 2 && !at("Test"), "medal left behind");
+    assert(worldBoss(parent()).won === 2 && !JSON.stringify(P.bosses).includes("Exam"), "medals are saved under the deck's name");
+    loadProfileData({ bosses: { "w:Old name": 2, d1: 1 }, ksMig: true, musicV2: true });
+    assert(at("Old name") === 2 && P.bosses.d1 === 1 && Object.keys(P.bosses).length === 2, "medals saved by name were lost: " + JSON.stringify(P.bosses));
   });
   check("Play shows today's goal, the next boss and worlds, and a drill returns where it started", () => {
     const a = studied("A", 12), b = deck("B", 8); flash("Solo", [["1", "one"], ["2", "two"]]);
@@ -1608,7 +1614,7 @@
     go("play");
     assert($("#play-goal").textContent.includes("18 cards to go"), "goal: " + $("#play-goal").textContent);
     assert($("#worlds").children.length === 2, "one world per parent or single deck");
-    assert($("#boss-go").textContent === "Fight for Bronze" && $("#next-boss").textContent.includes("Guards A"), "ready boss not offered: " + $("#next-boss").textContent);
+    assert(/^Face /.test($("#boss-go").textContent) && $("#next-boss").textContent.includes("Guards A"), "ready boss not offered: " + $("#next-boss").textContent);
     $("#play-scope").value = "tree:Solo"; $("#play-scope").dispatchEvent(new Event("change"));
     assert($("#quick-survival").textContent === "2", "Cards from did not narrow Quick Play");
     $("#play-scope").value = "all"; $("#play-scope").dispatchEvent(new Event("change"));
@@ -1743,6 +1749,120 @@
     const d = deck("Iron", 3); d.cards[0].hook = "no peeking"; P.challenges.ironman = true;
     startDrill(d, "every"); assert($("#btn-hook").classList.contains("hidden"), "hint in Ironman");
     key("j"); assert(!S.assisted, "J worked in Ironman");
+  });
+
+  // ---------- Fights: tricks, payback, a monster's page, the tower, the book and a buddy ----------
+  check("Each trick changes the fight, and only from Silver up", () => {
+    const d = studied("Trick", 12); startBoss(stage(d));
+    assert(S.trick === "" && !$("#d-boss .trick").textContent.trim(), "Bronze has a trick");
+    const fight = trick => { startBoss(stage(d)); S.streak = 0; S.trick = trick; };
+    fight("hide"); pick(); assert(S.bossHp === 95 || S.bossHp === 92, "thick hide: " + S.bossHp);
+    nextCard(); pick(); nextCard(); const at = S.bossHp; pick(); assert(at - S.bossHp >= 10, "a 3 combo should get through thick hide");
+    fight("regrow"); S.bossHp = 50; pick(false); assert(S.bossHp === 65, "regrowth: " + S.bossHp); nextCard(); S.bossHp = 95; pick(false); assert(S.bossHp === 100, "healed past full");
+    fight("glass"); pick(false); assert(S.hearts === 1, "glass jaw should cost two hearts"); nextCard(); pick(); assert([85, 77].includes(S.bossHp), "glass jaw damage: " + S.bossHp);
+    fight("nimble"); S.noTimer = false; S.dur = 1000; S.start = performance.now() - 700; pick(); assert(S.bossHp === 95, "quick feet: " + S.bossHp);
+    P.bosses[d.id] = 1; assert(Object.keys(TRICKS).includes(trickOf(d.id)) && trickOf(d.id) === trickOf(d.id), "a monster's trick should stay the same");
+    assert([...Array(40).keys()].every(i => trickOf("x" + i, false) !== "nimble"), "quick feet without a timer");
+    startBoss(stage(d)); assert(S.boss.fight === 2 && S.trick, "Silver has no trick");
+  });
+  check("A missed card comes back in a fight and hits harder when you get it", () => {
+    const d = studied("Payback", 12); startBoss(stage(d));
+    const c = S.card; pick(false);
+    assert(S.owed.has(c.id) && S.queue.indexOf(c.id, 1) === 5, "not back after 4 cards: " + S.queue.indexOf(c.id, 1));
+    nextCard(); $("#btn-undo").click(); assert(!S.owed.size && S.hearts === 3 && S.queue.length === 12, "undo kept the debt");
+    pick(false); for (let i = 0; i < 4; i++) { nextCard(); sayIdk(); S.hearts = 3; S.queue.splice(S.idx + 4, 1); }
+    nextCard(); assert(S.card === c, "wrong card"); const hp = S.bossHp; S.streak = 0; S.start = performance.now() - 5000; S.dur = 8000; pick();
+    assert(hp - S.bossHp === 20 && !S.owed.has(c.id) && /Payback/.test($("#d-boss").textContent), "payback hit for " + (hp - S.bossHp));
+  });
+  check("Gold fights hide the choices, and hands-free doesn't grade a fight", () => {
+    const d = studied("Gold", 12); P.bosses[d.id] = 2; P.handsFree = true;
+    startBoss(stage(d)); assert(S.boss.fight === 3 && S.think && !S.flip && $("#d-choices").classList.contains("hidden"), "choices are showing");
+    key(" "); assert(!$("#d-choices").classList.contains("hidden"), "Space did not show them");
+  });
+  check("A buried card stays out for the rest of a fight", () => {
+    const d = studied("Bury", 8); startBoss(stage(d)); S.bossHp = S.bossMax = 1e6;
+    const c = S.card; buryCurrentCard();
+    for (let i = 0; i < 20; i++) { assert(S.card !== c, "the buried card came back"); pick(); nextCard(); }
+  });
+  check("A monster's page shows what each medal needs, and a review from there comes back to it", () => {
+    const d = studied("Page", 30, 12); d.cards.slice(0, 4).forEach(c => c.due = Date.now() - DAY); d.newPerDay = -1;
+    go("play"); openBoss(stage(d));
+    assert(!$("#view-boss").classList.contains("hidden") && $("#fight-go").textContent === "Fight for Bronze", "page did not open");
+    assert([...document.querySelectorAll("#boss-tiers .state")].map(x => x.textContent).join() === "Ready,Study 3 more,Study 18 more", $("#boss-tiers").textContent);
+    assert($("#boss-study").textContent === "Review 4 due first" && !$("#boss-buddy"), $("#boss-head").textContent);
+    $("#boss-study").click(); assert(S && !S.practice, "review did not start"); pick(); endDrill();
+    assert($("#btn-back").textContent === "Back to " + bossName(d.id), $("#btn-back").textContent); $("#btn-back").click();
+    assert(!$("#view-boss").classList.contains("hidden"), "did not come back to the monster");
+    $("#btn-boss-back").click(); assert(!$("#view-play").classList.contains("hidden"), "Back did not lead to Play");
+    openWorld("Test"); $("#world-stages .acts .btn:last-child").click(); $("#btn-boss-back").click(); assert(!$("#view-world").classList.contains("hidden"), "Back did not lead to the world");
+  });
+  check("Silver and Gold stay reachable in a huge deck", () => {
+    const d = studied("Huge", 2000, 0); assert(stage(d).needs.join() === "0,10,100,300", stage(d).needs.join());
+    assert(worldBoss(parent()).needs.join() === "0,25,250,1000", worldBoss(parent()).needs.join());
+  });
+  const killFloor = () => { let n = 0; while (S.bossHp > 0 && n++ < 60) { if (S.locked) nextCard(); answerCard(); } if (!S.choosing) nextCard(); };
+  check("The tower: floors, power-ups that add up, hearts that carry over, and pay for new floors only", () => {
+    ["A", "B", "C", "D"].forEach(n => studied(n, 8)); go("play");
+    const before = JSON.stringify([...decks.values()].flatMap(d => d.cards.map(c => [c.due, c.stab, c.right])));
+    assert($("#tower-go") && $("#tower .stairs").children.length === 5, "tower is not open"); $("#tower-go").click();
+    assert(S.tower.floor === 1 && S.practice && S.bossHp === floorHp(1) && S.hearts === 3, "floor 1 did not start");
+    answerCard(false); assert(S.hearts === 2, "a miss is free");
+    killFloor(); assert(S.choosing && !$("#d-boons").classList.contains("hidden") && document.querySelectorAll(".boon").length === 3, "no power-ups after floor 1");
+    assert($("#btn-undo").disabled && P.stats.towerBest === 1 && S.tower.coins === 100, "floor 1 did not pay");
+    const offer = S.tower.offer; nextCard(); assert(S.tower.offer === offer && S.choosing, "the offer changed");
+    S.tower.offer = [BOONS.find(b => b.id === "claws"), BOONS.find(b => b.id === "heart"), BOONS.find(b => b.id === "guard")]; showBoons();
+    key("2"); assert(S.tower.floor === 2 && S.hearts === 3 && !S.choosing && $("#d-boons").classList.contains("hidden"), "2 did not take the heart");
+    takeBoon("claws"); takeBoon("guard"); S.streak = 0; S.trick = ""; S.start = performance.now() - 7000; S.dur = 8000;
+    answerCard(false); assert(S.hearts === 3 && !S.guard, "iron skin did not save the heart"); nextCard();
+    S.streak = 0; S.start = performance.now() - 7000; const hp = S.bossHp; answerCard(); assert(hp - S.bossHp === 14, "sharper claws: " + (hp - S.bossHp));
+    for (let f = 2; f < 5; f++) { killFloor(); S.hearts = 3; S.tower.offer = [BOONS[0]]; pickBoon("claws"); }
+    assert(S.tower.floor === 5 && S.boss.world, "floor 5 should be guarded by a world: " + S.boss.name);
+    killFloor(); assert(S.hearts === 4, "a guardian should give a heart back");
+    pickBoon("claws"); S.hearts = 1; S.guard = 0; S.trick = ""; answerCard(false); nextCard();
+    assert(!$("#view-summary").classList.contains("hidden") && /New best: floor 5/.test($("#s-title").textContent), $("#s-title").textContent);
+    assert(P.stats.towerBest === 5 && P.stats.floors === 5 && P.tokens >= 2, "record or tokens missing");
+    assert(before === JSON.stringify([...decks.values()].flatMap(d => d.cards.map(c => [c.due, c.stab, c.right]))), "climbing moved review dates");
+    $("#btn-replay").click(); killFloor(); assert(S.tower.coins === 0 && P.stats.towerBest === 5 && P.stats.floors === 6, "an old floor paid again");
+    endDrill(); assert(!$("#view-summary").classList.contains("hidden") && !$("#view-drill").classList.contains("choosing"), "leaving between floors got stuck");
+  });
+  check("The tower opens at 25 studied cards, keeps its line-up all day and tops up small decks", () => {
+    studied("A", 6); studied("B", 6); deck("C", 9); go("play"); assert(!$("#tower-go") && /12 of 25/.test($("#tower").textContent), $("#tower").textContent);
+    startTower(); assert(!S, "a closed tower let you in");
+    ["D", "E", "F"].forEach(n => studied(n, 6));
+    const line = () => { const l = towerLine(bossRows()); return [1, 2, 3, 4, 5, 6].map(n => floorBoss(l, n).key).join(); };
+    assert(line() === line(), "the line-up changes between looks");
+    startTower(); assert(S.blitzPool.length >= Math.ceil(floorHp(1) / 10) && S.blitzPool.every(id => cardById(id).seen), "floor cards");
+    S.boons.bite = 1; const c = S.card; S.owed.add(c.id); enterFloor(9);
+    assert(S.blitzPool.length === Math.min(30, Math.ceil(floorHp(9) / 10)) && S.bossHp === Math.round(floorHp(9) * 0.9), "pool " + S.blitzPool.length);
+    assert(S.queue.indexOf(c.id) === 2 && S.queue.filter(id => id === c.id).length === 1, "a card you owe did not follow you up");
+  });
+  check("A beaten monster can be your buddy: it joins drills, helps in the tower and syncs", () => {
+    const d = studied("Pal", 30); P.bosses[d.id] = 2; studied("Pal 2", 10); openBoss(stage(d)); $("#boss-buddy").click();
+    assert(P.buddy.key === d.id && $("#boss-buddy").getAttribute("aria-pressed") === "true", "not set");
+    startDrill(d, "every"); assert(!$("#d-buddy").classList.contains("hidden") && $("#d-buddy svg"), "not on the card"); pick(); assert($("#d-buddy").classList.contains("cheer"), "did not cheer");
+    const b = buddyBoon(d.id); startTower(); assert((b.id === "guard" ? S.guard : S.boons[b.id]) === 2, "a Silver buddy should bring its boon twice");
+    assert($("#d-buddy").classList.contains("hidden") && $("#d-boss .pal"), "not in the ring");
+    const base = { ...defaultProfile() }, l = { ...defaultProfile(), buddy: { key: "a", color: "#fff" }, mod: 5 };
+    assert(mergeProfile(l, { ...defaultProfile(), mod: 9 }, base).buddy.key === "a", "sync lost the buddy");
+    openBoss(stage(d)); $("#boss-buddy").click(); assert(P.buddy === null, "can't send it home"); go("play"); assert(!$("#play-goal").textContent.includes("null"), "null on screen");
+  });
+  check("The monster book lists every monster and keeps sleeping ones as shapes", () => {
+    const a = studied("A", 12); studied("B", 6, 0); P.bosses[a.id] = 1; go("play"); $("#btn-book").click();
+    const mons = [...document.querySelectorAll("#book-list .mon")];
+    assert(mons.length === 3 && /1 of 3 monsters beaten/.test($("#book-sum").textContent), $("#book-sum").textContent);
+    assert(mons.filter(m => m.querySelector(".asleep")).length === 2 && mons.some(m => m.getAttribute("aria-label") === `${bossName(a.id)}, guards A, Bronze medal`), mons.map(m => m.getAttribute("aria-label")).join(" | "));
+    mons.find(m => /guards A,/.test(m.getAttribute("aria-label"))).click(); $("#btn-boss-back").click(); assert(!$("#view-book").classList.contains("hidden"), "Back did not lead to the book");
+  });
+  check("Fight contracts are only for people who fight, and the day's list never changes midway", () => {
+    const list = () => contractsToday().map(c => c.key).join(), all = [...CT_KINDS, ...CT_ARENA].map(k => k.id);
+    delete P.ct; const plain = list(); P.stats.bossWins = 3; assert(list() === plain && !P.ct.arena, "today's contracts changed after a win");
+    delete P.ct; list(); assert(P.ct.arena && contractsToday().every(c => all.includes(c.kind)), "fight contracts never join");
+    const m = mergeProfile({ ...defaultProfile(), ct: { ...P.ct } }, { ...defaultProfile(), ct: { ...P.ct } }, defaultProfile()); assert(m.ct.arena, "sync changed today's contracts");
+    P.ct.reroll = 0; const c = contractsToday()[0]; ctBump(c.kind, c.goal, c.kind === "combo"); assert(P.ct.done.includes(c.key), "contract did not finish");
+  });
+  check("Typing in the deck search doesn't redraw the Play screen until you go back to it", () => {
+    studied("A", 12); go("play"); const first = $("#worlds").firstChild; go("library"); renderLibrary(); assert($("#worlds").firstChild === first, "Play was redrawn out of sight");
+    studied("B", 12); renderLibrary(); go("play"); assert($("#worlds").firstChild !== first && /12|24/.test($("#worlds").innerHTML), "Play is out of date");
   });
 
   const report = document.createElement("pre");
