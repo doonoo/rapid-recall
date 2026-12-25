@@ -613,6 +613,8 @@ body.drilling .wrap { max-width: 820px; padding-top: 14px; }
   .dock[data-state="look"] #btn-next { flex: 1 1 50%; }
   .drill.stage { gap: 9px; }
   .d-top { gap: 6px; }
+  .d-where .lives { font-size: 15px; overflow: hidden; text-overflow: ellipsis; }
+  .lives span, .deckname:has(+ .lives:not(.hidden)) { display: none; }
   .d-tools { gap: 0; }
   .icon-btn { width: 40px; }
   #view-drill .qcard { --pad: 14px; --rim: 14px; gap: 12px; border-radius: 16px; }
@@ -847,7 +849,7 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
 .quick-modes .star, .btn.starred[aria-pressed="true"] { color: var(--coin); }
 .btn.starred[aria-pressed="true"] { border-color: currentColor; }
 .btn.starred { justify-self: start; }
-.lives { font: 700 17px var(--font-body); }
+.lives { font: 700 17px var(--font-body); white-space: nowrap; }
 #quick-best { font: 600 14px var(--font-num); color: var(--ink); }
 @media (max-width: 770px) {
   .quick-modes { grid-template-columns: repeat(2,minmax(0,1fr)); }
@@ -12226,15 +12228,16 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
   });
 
   function updateGauges() {
-    const lives = $("#d-lives");
+    // A phone has no room for the parts in a span. Blitz's clock is on the bar below, and the best score is on the Play screen and in the results.
+    const lives = $("#d-lives"), roomy = text => el("span", {}, [text]);
     lives.classList.toggle("hidden", !(S.survival || S.blitz));
     if (S.survival) {
       const left = livesLeft(), best = survivalBest(S.deck.example);
-      lives.textContent = "♥".repeat(left) + "♡".repeat(3 - left) + " · Best " + best;
+      lives.replaceChildren("♥".repeat(left) + "♡".repeat(3 - left), roomy(" · Best " + best));
       lives.setAttribute("aria-label", `${left} ${left === 1 ? "life" : "lives"} left. Best score ${best}.`);
     } else if (S.blitz) {
       const best = blitzBest(S.deck.example);
-      lives.textContent = `⚡ ${(S.blitzLeft / 1000).toFixed(1)}s · Best ${best}`;
+      lives.replaceChildren("⚡ ", roomy(`${(S.blitzLeft / 1000).toFixed(1)}s · `), "Best " + best);
       lives.setAttribute("aria-label", `${(S.blitzLeft / 1000).toFixed(1)} seconds left. Best score ${best}.`);
     }
     $("#d-pos").textContent = S.cram || S.blitz ? `${S.answered + 1} · R${S.round}` : `${Math.min(S.done.size + 1, S.uniq)}/${S.uniq}`;

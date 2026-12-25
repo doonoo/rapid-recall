@@ -569,6 +569,33 @@
     } finally { frame.remove(); }
   });
 
+  if (window.getComputedStyle) check("The drill's top bar stays on one line on a phone in every mode", () => {
+    deck("Top bar", 12);
+    P.stats = { ...P.stats, survivalBest: 118, blitzBest: 164 };
+    const frame = document.createElement("iframe");
+    frame.style.cssText = "height:600px;border:0;position:fixed;top:0;left:0";
+    document.body.append(frame);
+    try {
+      const doc = frame.contentDocument;
+      for (const style of document.querySelectorAll("style")) if (style.textContent.includes(".d-top")) doc.head.append(style.cloneNode(true));
+      const wrap = doc.createElement("div");
+      wrap.className = "wrap"; doc.body.append(wrap);
+      for (const mode of ["due", "survival", "blitz"]) {
+        play(mode);
+        const lives = $("#d-lives");
+        assert(mode === "due" ? lives.classList.contains("hidden") : lives.textContent.includes("Best 1"), "wrong lives or best score in " + mode);
+        wrap.replaceChildren($(".d-top").cloneNode(true));
+        doc.querySelector("#d-pos").textContent = mode === "blitz" ? "34 \u00b7 R2" : "112/131";
+        const row = doc.querySelector(".d-where > div");
+        for (const width of [320, 360, 390, 412]) {
+          frame.style.width = width + "px";
+          assert(row.offsetHeight > 0 && row.offsetHeight < 30, mode + " wraps at " + width + ": " + row.offsetHeight + "px tall");
+          assert(row.scrollWidth <= row.clientWidth && doc.documentElement.scrollWidth <= width, mode + " is too wide at " + width);
+        }
+      }
+    } finally { frame.remove(); }
+  });
+
   check("Drill status banner (#d-flash) is visible after answering", () => {
     const d = deck("Flash", 2);
     startDrill(d, "due");
