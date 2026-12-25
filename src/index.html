@@ -450,6 +450,10 @@ textarea.short { min-height: 64px; font-family: var(--font-body); font-size: 16p
 .crow .label { font-weight: 600; font-size: 14px; }
 
 .reveal { width: 100%; min-height: 52px; font-size: 17px; }
+.hook { display: flex; gap: 8px 12px; align-items: center; flex-wrap: wrap; }
+.hook p { flex: 1 1 220px; overflow-wrap: anywhere; }
+.hook form { flex: 1 1 100%; }
+.hook input { font-size: 16px; padding: 8px 12px; }
 .idkbar { display: flex; gap: 8px; flex-wrap: wrap; }
 .idkbar .btn { flex: 1 1 140px; }
 #btn-guess[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
@@ -1212,6 +1216,14 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
           <button type="button" data-v="0" aria-pressed="false">Off</button>
         </div>
       </div>
+      <div class="panel" style="gap:10px">
+        <h3>Ask new cards twice</h3>
+        <p class="muted" style="font-size:14px">When you get a new card right, it comes back a few cards later and you answer it from memory before you see the choices. Its review date doesn't change.</p>
+        <div class="seg" role="group" aria-label="Ask new cards twice" id="seg-twice">
+          <button type="button" data-v="1" aria-pressed="true">On</button>
+          <button type="button" data-v="0" aria-pressed="false">Off</button>
+        </div>
+      </div>
       <div class="panel" style="gap:10px" id="rm-panel">
         <h3>Daily reminder</h3>
         <p class="muted" style="font-size:14px">One notification a day, only when cards are due or your streak is about to end. Nothing on days you've already hit your goal.</p>
@@ -1667,6 +1679,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
         <div id="d-idkbar" class="idkbar hidden">
           <button id="btn-idk" class="btn small" type="button" title="Show the answer and count this card as one to relearn (0 or X). Costs no coins.">I don't know (0)</button>
           <button id="btn-guess" class="btn small" type="button" aria-pressed="false" title="Mark your next pick as a guess (G) to practice it in Weak Spots.">I'm guessing (G)</button>
+          <button id="btn-hook" class="btn small hidden" type="button" title="Show the memory hook you wrote for this card (J). A right answer then counts as Hard.">Show my hook (J)</button>
         </div>
         <div id="d-flash" class="flash" aria-live="polite"></div>
         <div id="d-feedback" class="feedback bad hidden" aria-live="assertive">
@@ -1676,6 +1689,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
           <div id="d-io" class="hidden" style="display:grid"></div>
           <div id="d-avid" class="vids"></div>
           <p id="d-mix" class="hidden"></p>
+          <div id="d-hook" class="hook hidden"></div>
           <p id="d-explain"></p>
           <div id="d-ahtml" class="ahtml hidden"></div>
           <div id="d-grades" class="grades hidden" aria-label="How well did you remember it?"></div>
@@ -1690,7 +1704,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
         </div>
       </div>
       <div class="d-score"><span><b id="d-score">0</b> correct</span><span><b id="d-coins">$0</b></span><button id="btn-last-guess" class="btn small hidden" type="button" title="Mark the previous card as a guess to practice it in Weak Spots">Last was a guess</button></div>
-      <p class="keys-help">Keys: 1–4 or A–D to answer · 0 or X I don't know · G I'm guessing · S star card · F flag · B bury · Shift+S suspend · Shift+E edit · Y I was right (after a miss) · Space shows the answer in Flip mode · P pause · T timer on/off · M music · Q quiet mode · H hands-free · U undo · Enter for next · Esc to end.</p>
+      <p class="keys-help">Keys: 1–4 or A–D to answer · 0 or X I don't know · G I'm guessing · J show your memory hook · S star card · F flag · B bury · Shift+S suspend · Shift+E edit · Y I was right (after a miss) · Space shows the answer in Flip mode · P pause · T timer on/off · M music · Q quiet mode · H hands-free · U undo · Enter for next · Esc to end.</p>
     </div>
   </section>
 
@@ -1795,6 +1809,21 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     const spread = Math.max(1, Math.round(days * 0.05));
     const offset = Math.floor(Math.random() * (spread * 2 + 1)) - spread;
     return Math.min(3650, Math.max(2, days + offset));
+  }
+  // The chance you'd still remember a card right now, from its last review and how strong that memory is.
+  function recallNow(c, now = Date.now()) {
+    const m = memoryOf(c); if (!m) return 0;
+    return retrievability(Math.max(0, (now - (c.last || now)) / DAY), m.s);
+  }
+  // How much of these decks you'd remember today: "sum" is the number of cards you'd expect to get right.
+  function memoryNow(ds, now = Date.now()) {
+    const out = { total: 0, seen: 0, sum: 0, strong: 0, fading: 0, weak: 0 };
+    for (const d of ds) for (const c of d.cards) {
+      if (c.suspended) continue;
+      out.total++; if (!c.seen) continue;
+      const r = recallNow(c, now); out.seen++; out.sum += r; out[r >= 0.9 ? "strong" : r >= 0.7 ? "fading" : "weak"]++;
+    }
+    return out;
   }
   const boxFromStab = st => st >= 21 ? 5 : st >= 7 ? 4 : st >= 3 ? 3 : st >= 1 ? 2 : 1;
   // Cards studied under the old box system get a starting memory from their box.
@@ -4328,10 +4357,12 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     }
     return { ids: [...ids], with: beside };
   }
-  // A mix-up drill always offers the answer you confuse this one with.
+  // The answers you've confused with this one are always offered, until you've told them apart twice.
   function drillChoices(home, card) {
     const list = flashChoices(home, card), beside = S.deck.mixWith && S.deck.mixWith.get(card.id);
-    return beside ? [...new Set([card.a, ...beside, ...list])].slice(0, 4) : list;
+    const mixed = beside ? [...beside] : (card.mix || []).filter(e => e.left > 0 && e.id).sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 2)
+      .map(e => home.cards.find(c => c.id === e.id)).filter(c => c && c.a && !c.flipOnly && lookOf(c).same !== lookOf(card).same).map(c => c.a);
+    return mixed.length ? [...new Set([card.a, ...mixed, ...list])].slice(0, 4) : list;
   }
   // Which other card a wrong answer belongs to. Typed answers count when they're exactly another card's answer.
   function wrongCard(home, card, text, typed) {
@@ -4403,7 +4434,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     const total = quickCounts[quickMode] || 0;
     const n = arcade || !quickSize ? total : Math.min(total, quickSize);
     const descriptions = {
-      due: n ? "Reviews first, then new cards within each deck’s daily limit. Updates review dates." : "All caught up here. Try another mode or change your filters.",
+      due: n ? "The reviews you’re about to forget come first, with some new cards mixed in. Updates review dates." : "All caught up here. Try another mode or change your filters.",
       weak: "Misses and guesses stay here until you get them right twice in a row without guessing. Review dates stay put.",
       starred: "Tap ☆ during a drill or in the deck editor to save a card here. Review dates stay put.",
       mix: "Answers you've confused, drilled next to each other. Get one right twice to clear it. Review dates stay put.",
@@ -4414,6 +4445,19 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     $("#quick-description").textContent = descriptions[quickMode] + (est ? ` (${est})` : "") + (P.quiet ? " Listening cards are paused." : "");
     $("#quick-start").disabled = !n;
     $("#quick-start").textContent = !n ? "No cards available" : survival ? "Play Survival" : blitz ? "Play Blitz 60s" : `Start ${n} ${n === 1 ? "card" : "cards"}`;
+  }
+  // Due Now: the reviews you're closest to losing come first. You probably still know them, so one answer now saves them, while a card
+  // that's long gone costs the same tomorrow. About one card in five is new, so a backlog never shuts new cards out.
+  function dueMix(deck, n) {
+    const due = dueCards(deck), now = Date.now(), fresh = shuffle(due.filter(c => !c.seen));
+    const old = shuffle(due.filter(c => c.seen)).map(c => [recallNow(c, now), c]).sort((a, b) => b[0] - a[0]).map(x => x[1]);
+    n = Math.min(n, due.length);
+    const add = Math.min(fresh.length, Math.max(n - old.length, Math.round(n / 5))), rev = [], out = [];
+    // Cards studied together have the same odds, so shuffle in small groups to keep decks mixed.
+    for (let i = 0; i < n - add; i += 20) rev.push(...shuffle(old.slice(i, Math.min(i + 20, n - add))));
+    const every = add ? Math.max(1, Math.floor(rev.length / add)) : 0; let used = 0;
+    rev.forEach((c, i) => { out.push(c); if (add && (i + 1) % every === 0 && used < add) out.push(fresh[used++]); });
+    return [...out, ...fresh.slice(used, add)].map(c => c.id);
   }
   function startQuickPlay(ds, mode, size, tag = tagFilter) {
     // Recheck availability at launch. Keep the originals so grading and Undo use their home decks.
@@ -4428,7 +4472,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     const include = c => mode === "weak" ? weakLeft(c, now) : mode === "starred" ? c.starred : true;
     const plan = mode === "mix" ? mixPlan(ds, now, tag) : null;
     if (plan) deck.mixWith = plan.with;
-    const ids = plan ? plan.ids.slice(0, limit) : mode === "due" ? customIds(deck, limit, "due")
+    const ids = plan ? plan.ids.slice(0, limit) : mode === "due" ? dueMix(deck, limit)
       : oneEach(shuffle(deck.cards.filter(c => quickAvailable(c, now) && include(c)))).slice(0, limit).map(c => c.id);
     if (!ids.length) { renderLibrary(); toast("No cards available in this mode."); return; }
     startDrill(deck, "custom", ids);
@@ -6573,19 +6617,48 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
       }
     }
   }
-  // Wrong choices for a flashcard: other cards' answers from the same deck, closest in length first.
+  // Wrong choices for a flashcard are other cards' answers from the same deck. A good one can't be ruled out at a glance: it answers
+  // a similar question and looks like the right answer (same kind of word, same opening, ending and length), but never means the same.
+  const lookMemo = new WeakMap(), lower = t => String(t || "").normalize("NFC").toLowerCase();
+  const wordSet = t => new Set(lower(t).slice(0, 240).match(/\p{Script=Han}|[\p{L}\p{N}]+/gu) || []);
+  // A word or short list gives one entry per meaning: "to see / to watch" has two. Sentences and questions give none.
+  function meanings(text) {
+    const t = lower(text).replace(/\([^)]*\)/g, " ").replace(POS_TAIL, "");
+    if (t.length > 60 || /[?¿:]/.test(t)) return [];
+    const parts = t.split(/[,;/|]| or /).map(x => x.replace(/^\s*(to|the|an?|el|la|los|las|una?)\s+(?=\S)/, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim()).filter(Boolean);
+    return parts.every(x => x.split(" ").length <= 4) ? parts : [];
+  }
+  function lookOf(c) {
+    const was = lookMemo.get(c); if (was && was.q === c.q && was.a === c.a) return was;
+    const a = lower(c.a).trim(), first = a.match(/^(to|the|an?|el|la|los|las|una?|yes|no|sí)(?=[\s,.:;])/), pos = String(c.q).split(" / ")[0].match(POS_TAIL);
+    const v = {
+      q: c.q, a: c.a, end: a, len: a.length, qWords: wordSet(c.q), aWords: wordSet(c.a), qMeans: meanings(c.q), aMeans: meanings(c.a),
+      pos: pos ? pos[1].toLowerCase() : "", oneWord: a.length > 3 && !/\s/.test(a),
+      opening: first ? (/^(to|yes|no|sí)$/.test(first[1]) ? first[1] : "the") : /^[\d$]/.test(a) ? "0" : "",
+      // "TCP (and UDP)" and "UDP/TCP" are the same answer: compare lists without their order, joining words or punctuation.
+      same: a.replace(/[.!?'"()\s]+/g, " ").split(/[,;:/&]| (?:and|or) /).map(x => x.replace(/^ *(the|an?) /, "").trim()).filter(Boolean).sort().join("|") || a
+    };
+    lookMemo.set(c, v); return v;
+  }
+  const overlap = (A, B) => { if (!A.size || !B.size) return 0; let n = 0; for (const w of A) if (B.has(w)) n++; return n / Math.sqrt(A.size * B.size); };
+  function alike(x, y) {
+    let tail = 0;
+    if (x.oneWord && y.oneWord) while (tail < 3 && x.end[x.len - 1 - tail] === y.end[y.len - 1 - tail]) tail++;
+    return 3 * overlap(x.qWords, y.qWords) + 2 * overlap(x.aWords, y.aWords) + (x.pos === y.pos ? 2 : 0) + (x.opening === y.opening ? 1 : 0)
+      + (x.oneWord === y.oneWord ? 0.5 : 0) + tail * 0.4 - 2.5 * Math.min(2, Math.abs(x.len - y.len) / Math.max(5, x.len));
+  }
   function flashChoices(deck, card) {
-    // Look-alike wrong answers: same part of speech (from the question's tag) and same shape ("to ..." verbs), then closest length.
-    const L = card.a.length, picks = [];
-    const tag = c => { const m = String(c.q).split(" / ")[0].match(POS_TAIL); return m ? m[1].toLowerCase() : ""; };
-    const t = tag(card), verb = /^to /i.test(card.a);
-    const score = c => (t && tag(c) !== t ? 1000 : 0) + (/^to /i.test(c.a) !== verb ? 500 : 0) + Math.abs(c.a.length - L);
-    // Wrong answers come from cards of the same kind (same Anki note type and card template) when there are enough,
-    // so a "synonym contrast" card gets other contrasts, not example sentences.
-    const all = deck.cards.filter(c => c.a && c.a !== card.a && !c.flipOnly);
-    const sameKind = all.filter(c => (c.nt || "") === (card.nt || "") && (c.ord || 0) === (card.ord || 0));
-    const pool = shuffle(new Set(sameKind.map(c => c.a)).size >= 3 ? sameKind : all).slice(0, 200).sort((x, y) => score(x) - score(y));
-    for (const c of pool) { if (!picks.includes(c.a)) picks.push(c.a); if (picks.length === 3) break; }
+    const x = lookOf(card), any = deck.cards.filter(c => c.a && !c.flipOnly && lookOf(c).same !== x.same);
+    // Cards of the same kind first (same Anki note type and template), so a "synonym contrast" card gets other contrasts, not example sentences.
+    const kind = any.filter(c => (c.nt || "") === (card.nt || "") && (c.ord || 0) === (card.ord || 0));
+    // For words, leave out cards that share a meaning, on either side: "to show" would also be right for "to teach / to show".
+    const shares = (k, c) => { const y = lookOf(c); return x.qMeans.length && y.qMeans.length && x[k].some(m => y[k].includes(m)); };
+    const clearA = list => list.filter(c => !shares("aMeans", c)), clearQ = list => list.filter(c => !shares("qMeans", c));
+    const enough = list => new Set(list.map(c => lookOf(c).same)).size >= 3;
+    const pool = [() => clearQ(clearA(kind)), () => clearA(kind), () => clearQ(clearA(any)), () => clearA(any), () => kind].map(f => f()).find(enough) || any;
+    // A little luck in the order keeps the same three from coming up every time.
+    const ranked = pool.map(c => [alike(x, lookOf(c)) + Math.random() * 0.7, c]).sort((p, q) => q[0] - p[0]), picks = [], used = new Set();
+    for (const [, c] of ranked) { const k = lookOf(c).same; if (used.has(k)) continue; used.add(k); picks.push(c.a); if (picks.length === 3) break; }
     return [card.a, ...picks];
   }
 
@@ -7738,7 +7811,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
   function cardMatcher(text) {
     const t = foldText(text).trim();
     if (t.startsWith("tag:")) { const tag = t.slice(4).trim(); return c => (c.tags || []).some(x => { const y = foldText(x); return y === tag || y.startsWith(tag + "::"); }); }
-    return c => foldText(c.q).includes(t) || foldText(cardAnswer(c)).includes(t) || foldText(c.explain).includes(t) || (c.tags || []).some(x => foldText(x).includes(t));
+    return c => foldText(c.q).includes(t) || foldText(cardAnswer(c)).includes(t) || foldText(c.explain).includes(t) || foldText(c.hook).includes(t) || (c.tags || []).some(x => foldText(x).includes(t));
   }
   const HITS_SHOWN = 30;
   function searchCards(text) {
@@ -7900,6 +7973,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     const isFlash = !!c.a;
     const q = el("textarea", { class: "short", rows: "2" }); q.value = c.q;
     const ex = el("input", { type: "text", placeholder: "Shown after you answer" }); ex.value = c.explain || "";
+    const hk = el("input", { type: "text", maxlength: HOOK_MAX, placeholder: "Your own trick for remembering it" }); hk.value = c.hook || "";
     const tg = el("input", { type: "text", placeholder: "e.g. verbs chapter1" }); tg.value = (c.tags || []).join(" ");
     const fl = el("select", { class: "sel" });
     fl.append(el("option", { value: "0", text: "None", selected: !c.flag }));
@@ -7943,7 +8017,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
       const fv = Number(fl.value) || 0;
       if (fv) c.flag = fv; else delete c.flag;
       if (c.leech) { c.leech = false; c.lapses = 0; } // a rewritten leech gets a fresh start
-      c.mod = Date.now();
+      setHook(c, hk.value);
       editingId = null; persist(d); renderCards();
     };
     return el("li", { class: "crow editing" }, [
@@ -7961,6 +8035,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
           el("label", { class: "field" }, [el("span", { class: "label", text: "Flag" }), fl])
         ]),
         el("label", { class: "field" }, [el("span", { class: "label", text: "Explanation (optional)" }), ex]),
+        el("label", { class: "field" }, [el("span", { class: "label", text: "Memory hook (optional)" }), hk]),
         el("div", { class: "form-actions" }, [
           el("button", { class: "btn primary small", type: "button", onclick: save }, "Save card"),
           el("button", { class: "btn small", type: "button", onclick: () => { editingId = null; renderCards(); } }, "Cancel"),
@@ -8438,9 +8513,11 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     $("#seg-goal").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(Number(b.dataset.v) === P.goal)));
     $("#seg-ret").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(Number(b.dataset.v) === (P.retention || 0.9))));
     $("#seg-look").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String((b.dataset.v === "1") === (P.firstLook !== false))));
+    $("#seg-twice").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String((b.dataset.v === "1") === (P.askTwice !== false))));
     renderTiming(); renderReminder();
   }
   $("#seg-look").addEventListener("click", e => { const b = e.target.closest("button[data-v]"); if (!b) return; P.firstLook = b.dataset.v === "1"; saveProfile(); renderSettings(); });
+  $("#seg-twice").addEventListener("click", e => { const b = e.target.closest("button[data-v]"); if (!b) return; P.askTwice = b.dataset.v === "1"; saveProfile(); renderSettings(); });
   $("#seg-tune").addEventListener("click", e => { const b = e.target.closest("button[data-v]"); if (!b) return; P.tune = b.dataset.v === "1"; saveProfile(); renderTiming(); });
   $("#rt-go").addEventListener("click", async () => {
     const res = await tuneTiming(true);
@@ -8520,7 +8597,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
 
 
   // ---------- Reset: start any part over, or everything ----------
-  const SETTING_KEYS = ["sound", "sfx", "music", "autoNext", "handsFree", "handsFreeSec", "musicVol", "sfxVol", "quiet", "goal", "retention", "firstLook", "tune", "fsrs"];
+  const SETTING_KEYS = ["sound", "sfx", "music", "autoNext", "handsFree", "handsFreeSec", "musicVol", "sfxVol", "quiet", "goal", "retention", "firstLook", "askTwice", "tune", "fsrs"];
   const HISTORY_KEYS = ["days", "streakDays", "lastGoalDay", "today"];
   const MIGRATED = ["ksMig", "musicV2", "petAscV1", "titlesV2", "econV2"];
   const PROGRESS_FIELDS = ["stab", "diff", "last", "reps", "lapses", "lastFail", "buriedUntil", "leech", "focusLeft", "log", "log0", "mix"];
@@ -8792,7 +8869,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     }
     return Number.isNaN(a) && Number.isNaN(b);
   }
-  const CARD_CONTENT_FIELDS = ["q", "a", "choices", "answer", "explain", "t", "tags", "img", "aimg", "snd", "asnd", "vid", "avid", "html", "ahtml", "raw", "io", "nt", "guid", "ord", "nid", "revOf", "listen", "say"];
+  const CARD_CONTENT_FIELDS = ["q", "a", "choices", "answer", "explain", "t", "tags", "img", "aimg", "snd", "asnd", "vid", "avid", "html", "ahtml", "raw", "io", "nt", "guid", "ord", "nid", "revOf", "listen", "say", "hook"];
   const CARD_SRS_STATE = ["seen", "box", "due", "stab", "diff", "last", "lastFail", "leech", "focusLeft", "log", "log0"];
   const CARD_SRS_COUNTS = ["reps", "lapses", "right", "wrong"];
   const CARD_PROG_SIG = ["seen", "box", "due", "stab", "diff", "last", "reps", "lapses", "right", "wrong"];
@@ -11049,6 +11126,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     const box = $("#d-editor"); box.textContent = "";
     const q = el("textarea", { class: "short", rows: "2", "aria-label": "Question" }); q.value = c.q;
     const ex = el("input", { type: "text", placeholder: "Explanation (optional)", "aria-label": "Explanation" }); ex.value = c.explain || "";
+    const hk = el("input", { type: "text", maxlength: HOOK_MAX, "aria-label": "Memory hook" }); hk.value = c.hook || "";
     const tg = el("input", { type: "text", placeholder: "Tags (space-separated)", "aria-label": "Tags" }); tg.value = (c.tags || []).join(" ");
     const st = el("span", { class: "status err", role: "status", "aria-live": "polite" });
     let a = null, fields; const choiceInputs = [], radios = [];
@@ -11085,7 +11163,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
       const nextTags = parseTags(tg.value);
       if (nextTags.length) c.tags = nextTags; else delete c.tags;
       if (c.leech) { c.leech = false; c.lapses = 0; }
-      c.mod = Date.now();
+      setHook(c, hk.value);
       persist(home);
       renderQuestion(c, S.hidSentence);
       if (!S.locked) {
@@ -11100,6 +11178,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
       } else {
         $("#d-answer").textContent = cardAnswer(c);
         $("#d-explain").textContent = c.explain || "";
+        if (!$("#d-feedback").classList.contains("hidden")) renderHook(c);
       }
       toast("Card updated");
       closeDrillEditor();
@@ -11108,6 +11187,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
       el("label", { class: "field" }, [el("span", { class: "label", text: "Question" }), q]),
       fields,
       el("label", { class: "field" }, [el("span", { class: "label", text: "Explanation" }), ex]),
+      el("label", { class: "field" }, [el("span", { class: "label", text: "Memory hook" }), hk]),
       el("label", { class: "field" }, [el("span", { class: "label", text: "Tags" }), tg]),
       el("div", { class: "form-actions" }, [
         el("button", { class: "btn primary small", type: "button", onclick: save }, "Save card"),
@@ -11224,7 +11304,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
       cram, cramIds: cram ? pool.map(c => c.id) : null, round: 1,
       deck, byId, queue: pool.map(c => c.id), idx: 0, uniq: pool.length, done: new Set(),
       streak: 0, best: 0, right: 0, answered: 0, times: [], missed: new Set(), retries: {}, guesses: [], idks: 0,
-      looked: new Set(), looking: false,
+      looked: new Set(), looking: false, once: new Set(),
       card: null, order: null, start: 0, dur: (deck.seconds || 8) * 1000, locked: false, pausedAt: 0,
       editing: false, hfTimer: 0, answerMode: "pick",
       coinsEarned: 0, coinsLost: 0, xpEarned: 0, crates: 0, shield: false, shieldSaved: false, doubleLeft: 0, assisted: false, fiftyUsed: false, second: false,
@@ -11256,6 +11336,15 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
   function wantsLook(card, home) {
     return P.firstLook !== false && !P.handsFree && !S.cram && !S.practice && !card.seen && !S.looked.has(card.id)
       && !home.example && !card.flipOnly && modesOf(home).some(m => m !== "flip"); // Flip already shows the answer before you grade
+  }
+  // A new card you get right is asked once more a few cards later, from memory. One right answer straight after seeing it proves little.
+  // Its review date is set by the first answer, so getting it right again changes nothing.
+  const ONCE_GAP = 6;
+  function askAgain(card, g) {
+    const left = S.queue.length - S.idx - 1;
+    if (P.askTwice === false || P.handsFree || g > 3 || left < 2 || homeDeck(S.deck, card).example) return false;
+    S.once.add(card.id); S.queue.splice(S.idx + 1 + Math.min(ONCE_GAP, left), 0, card.id);
+    return true;
   }
   function showLook(card, home) {
     S.looking = true; S.looked.add(card.id); S.locked = true; // locked: nothing can be answered yet
@@ -11333,7 +11422,8 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     const strictMod = !!(S.mods && S.mods.strict) && !S.deck.mixWith;
     S.typing = (S.proving || strictMod) ? ansText.length <= 40 : mode === "type";
     S.flip = strictMod ? !S.typing : (mode === "flip" || (!S.typing && (S.proving || card.choices.length < 2))); S.revealed = false;
-    S.think = !strictMod && !S.typing && !S.flip && mode === "think";
+    const again = S.once.has(card.id) && home.prove !== false;
+    S.think = !strictMod && !S.typing && !S.flip && (mode === "think" || again);
     if (P.handsFree && !S.blitz && !S.deck.mixWith) { S.flip = true; S.typing = false; S.think = false; }
     S.answerMode = S.flip ? "flip" : S.typing ? "type" : S.think ? "think" : "pick";
     S.order = shuffle(card.choices.map((_, i) => i));
@@ -11353,7 +11443,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     $("#d-play").classList.toggle("hidden", !(card.snd && card.snd.length));
     $("#d-play").innerHTML = "&#9654; Play audio";
     if (autoPlayCard()) playSnd(card.snd);
-    $("#d-flash").textContent = S.proving ? (S.typing ? "Recall check: type it from memory" : "Recall check: say it in your head, then show the answer") : "";
+    $("#d-flash").textContent = S.proving ? (S.typing ? "Recall check: type it from memory" : "Recall check: say it in your head, then show the answer") : again ? "Once more, from memory this time" : "";
     $("#d-feedback").classList.add("hidden");
     $("#btn-stay").classList.add("hidden");
     const box = $("#d-choices"); box.textContent = "";
@@ -11370,6 +11460,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     $("#d-idkbar").classList.remove("hidden");
     $("#btn-idk").classList.remove("hidden");
     $("#btn-guess").classList.toggle("hidden", S.typing || S.flip || !!(S.mods && S.mods.ironman));
+    $("#btn-hook").classList.toggle("hidden", !card.hook || !!(S.mods && (S.mods.ironman || S.mods.sudden)));
     updateLastGuessBtn();
     $("#d-grades").classList.add("hidden"); $("#btn-next").classList.remove("hidden");
     $("#d-typeform").classList.toggle("hidden", !S.typing);
@@ -11468,7 +11559,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     S.undo = {
       idx: S.idx, round: S.round, powers: S.entryPowers, card: S.card, before: JSON.stringify(S.card), P: JSON.stringify(P),
       home, newToday: home.newToday && { ...home.newToday }, homeTimeMs: home.timeMs, homeTimeN: home.timeN,
-      s: JSON.stringify({ streak: S.streak, prevStreak: S.prevStreak || 0, best: S.best, right: S.right, answered: S.answered, nTimes: S.times.length, missed: [...S.missed], retries: S.retries, done: [...S.done], queue: S.queue, coinsEarned: S.coinsEarned, coinsLost: S.coinsLost, xpEarned: S.xpEarned, crates: S.crates, shield: S.shield, shieldSaved: S.shieldSaved, doubleLeft: S.doubleLeft, ksCount: S.ksCount, tripleLeft: S.tripleLeft, scanLeft: S.scanLeft || 0, overclockLeft: S.overclockLeft || 0, bountyBonus: S.bountyBonus || 0, nGuesses: S.guesses.length, idks: S.idks, blitzLeft: S.blitzLeft, bossHp: S.bossHp })
+      s: JSON.stringify({ streak: S.streak, prevStreak: S.prevStreak || 0, best: S.best, right: S.right, answered: S.answered, nTimes: S.times.length, missed: [...S.missed], once: [...S.once], retries: S.retries, done: [...S.done], queue: S.queue, coinsEarned: S.coinsEarned, coinsLost: S.coinsLost, xpEarned: S.xpEarned, crates: S.crates, shield: S.shield, shieldSaved: S.shieldSaved, doubleLeft: S.doubleLeft, ksCount: S.ksCount, tripleLeft: S.tripleLeft, scanLeft: S.scanLeft || 0, overclockLeft: S.overclockLeft || 0, bountyBonus: S.bountyBonus || 0, nGuesses: S.guesses.length, idks: S.idks, blitzLeft: S.blitzLeft, bossHp: S.bossHp })
     };
     $("#btn-undo").disabled = !!(S.mods && S.mods.ironman);
   }
@@ -11507,7 +11598,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     if (u.homeTimeMs !== undefined) u.home.timeMs = u.homeTimeMs; else delete u.home.timeMs;
     if (u.homeTimeN !== undefined) u.home.timeN = u.homeTimeN; else delete u.home.timeN;
     const v = JSON.parse(u.s);
-    Object.assign(S, { streak: v.streak, prevStreak: v.prevStreak || 0, best: v.best, right: v.right, answered: v.answered, missed: new Set(v.missed), retries: v.retries, done: new Set(v.done), queue: v.queue, coinsEarned: v.coinsEarned, coinsLost: v.coinsLost, xpEarned: v.xpEarned, crates: v.crates, shield: v.shield, shieldSaved: v.shieldSaved, doubleLeft: v.doubleLeft, ksCount: v.ksCount || 0, tripleLeft: v.tripleLeft || 0, scanLeft: v.scanLeft || 0, overclockLeft: v.overclockLeft || 0, bountyBonus: v.bountyBonus || 0, idks: v.idks || 0 });
+    Object.assign(S, { streak: v.streak, prevStreak: v.prevStreak || 0, best: v.best, right: v.right, answered: v.answered, missed: new Set(v.missed), once: new Set(v.once), retries: v.retries, done: new Set(v.done), queue: v.queue, coinsEarned: v.coinsEarned, coinsLost: v.coinsLost, xpEarned: v.xpEarned, crates: v.crates, shield: v.shield, shieldSaved: v.shieldSaved, doubleLeft: v.doubleLeft, ksCount: v.ksCount || 0, tripleLeft: v.tripleLeft || 0, scanLeft: v.scanLeft || 0, overclockLeft: v.overclockLeft || 0, bountyBonus: v.bountyBonus || 0, idks: v.idks || 0 });
     if (v.blitzLeft !== undefined) S.blitzLeft = v.blitzLeft;
     if (S.boss) S.bossHp = v.bossHp;
     S.guesses.length = v.nGuesses || 0;
@@ -11569,24 +11660,25 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     }
     S.answered++; S.prevStreak = S.streak;
     if (correct) {
+      const isNew = !card.seen;
       card.right = (card.right || 0) + 1;
       S.right++; S.streak++; S.best = Math.max(S.best, S.streak);
       // Got it after missing it earlier this session: back onto its schedule without counting twice.
       if (wasMissed) { const st = card.stab || 1; card.due = now + fuzzDays(intervalDays(st, P.retention || 0.9)) * DAY; card.box = boxFromStab(st); }
-      else applyGrade(card, g, now);
-      S.done.add(card.id);
+      else if (!S.once.has(card.id)) applyGrade(card, g, now);
+      if (!isNew || !askAgain(card, g)) { S.once.delete(card.id); S.done.add(card.id); }
     } else {
       card.wrong = (card.wrong || 0) + 1;
       if (S.shield) { S.shield = false; S.shieldSaved = true; } else S.streak = 0;
       if (wasMissed) card.due = now + 10 * MIN; else applyGrade(card, 1, now);
       card.lastFail = now;
-      S.missed.add(card.id);
+      S.missed.add(card.id); S.once.delete(card.id);
       S.retries[card.id] = (S.retries[card.id] || 0) + 1;
       if (S.retries[card.id] <= 3) S.queue.splice(Math.min(S.idx + 5, S.queue.length), 0, card.id);
       else S.done.add(card.id);
       if (!wasMissed && (card.lapses || 0) >= LEECH && !card.leech) {
         card.leech = true;
-        toast(`Leech: you've missed this card ${card.lapses} times. Rewrite it or add a picture in the deck editor.`);
+        toast(`Leech: you've missed this card ${card.lapses} times. Give it a memory hook, or rewrite it.`);
       }
     }
     card.seen = true;
@@ -11634,7 +11726,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
         const st = card.stab || 1;
         card.due = u.answeredAt + fuzzDays(intervalDays(st, P.retention || 0.9)) * DAY;
         card.box = boxFromStab(st);
-      } else {
+      } else if (!u.wasOnce) {
         applyGrade(card, nextGuess ? 2 : u.origGrade, u.answeredAt);
       }
       card.seen = true;
@@ -11694,7 +11786,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
 
   const reviewHint = card => S.cram ? "Cram · schedule unchanged" : S.practice
     ? (S.deck.quickMode === "weak" ? ["Cleared from Weak Spots", "One more to clear", "In Weak Spots"][weakLeft(card)] : "Schedule unchanged")
-    : `next in ${fmtGap(card.due)}`;
+    : S.once.has(card.id) ? "coming back in a few cards" : `next in ${fmtGap(card.due)}`;
   function answerTime() {
     const elapsed = performance.now() - S.start;
     return S.noTimer || S.frozen ? elapsed : Math.min(S.dur, elapsed);
@@ -11718,7 +11810,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     const card = S.card;
     const picked = i === null ? null : S.order[i];
     const correct = S.typedResult != null ? S.typedResult : picked === card.answer;
-    const wasAssisted = !!S.assisted, wasMissed = S.missed.has(card.id);
+    const wasAssisted = !!S.assisted, wasMissed = S.missed.has(card.id), wasOnce = S.once.has(card.id);
     const wasFast = correct && elapsed < S.dur * 0.4 && !wasAssisted && !S.override;
     // Right after a first look only shows it stuck for a few minutes, so the card comes back tomorrow (Hard), not in days.
     const afterLook = !card.seen && S.looked.has(card.id) ? 2 : 4;
@@ -11743,7 +11835,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     } else if (correct && S.deck.mixWith && !S.assisted && clearMix(card)) persist(homeDeck(S.deck, card));
     const earned = recordAnswer(card, g, fast, elapsed);
     if (S.undo && S.undo.card === card) {
-      Object.assign(S.undo, { canGuessAfter, wasGuess: !!guessWhy, correct, wasMissed, wasAssisted, origGrade, answeredAt, nGuesses: nGuessesBefore });
+      Object.assign(S.undo, { canGuessAfter, wasGuess: !!guessWhy, correct, wasMissed, wasOnce, wasAssisted, origGrade, answeredAt, nGuesses: nGuessesBefore });
     }
     if (S.blitz && S.blitzLeft <= 0) { updateGauges(); return finishDrill(); }
     revealSentence();
@@ -11761,7 +11853,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     S.idx++;
 
     const blitzTag = S.blitz ? (correct ? ` · +${(S.lastBlitzDelta / 1000).toFixed(1)}s` : " · -3.0s") : "";
-    $("#btn-idk").classList.add("hidden");
+    $("#btn-idk").classList.add("hidden"); $("#btn-hook").classList.add("hidden");
     $("#d-idkbar").classList.toggle("hidden", !canGuessAfter);
     $("#btn-guess").classList.toggle("hidden", !canGuessAfter);
     setGuessBtn(); updateLastGuessBtn();
@@ -11817,7 +11909,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     for (const [g, label] of [[1, "Again"], [2, "Hard"], [3, "Good"], [4, "Easy"]]) {
       const when = S.practice ? (g === 1 ? (S.boss ? "Lose a heart" : S.survival ? "Lose a life" : S.blitz ? "-3.0s" : "Weak Spots") : "No date change")
         : S.cram ? (g === 1 ? "Retry this round" : "Next round")
-        : relearn ? (g === 1 ? "10m" : fmtGap(Date.now() + intervalDays(card.stab || 1, P.retention || 0.9) * DAY)) : fmtGap(schedule(card, g).due);
+        : relearn ? (g === 1 ? "10m" : fmtGap(Date.now() + intervalDays(card.stab || 1, P.retention || 0.9) * DAY)) : g > 1 && S.once.has(card.id) ? fmtGap(card.due) : fmtGap(schedule(card, g).due);
       box.append(el("button", { class: "btn grade g" + g, type: "button", onclick: () => gradeFlip(g) }, [el("b", { text: `${g} · ${label}` }), el("small", { text: when })]));
     }
     box.classList.remove("hidden");
@@ -11903,7 +11995,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     $("#s-acc").textContent = acc + "%";
     $("#s-avg").textContent = avg.toFixed(1) + "s";
     $("#s-best").textContent = S.best;
-    $("#s-cards").textContent = new Set([...S.done, ...S.missed]).size;
+    $("#s-cards").textContent = new Set([...S.done, ...S.missed, ...S.once]).size;
     const net = S.coinsEarned - S.coinsLost;
     $("#s-coins").textContent = (net < 0 ? "-" : "+") + money(Math.abs(net));
     $("#s-xp").textContent = "+" + S.xpEarned;
@@ -12032,10 +12124,33 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     const link = timeLink(homeDeck(S.deck, card), card.t), a = $("#d-rewatch");
     if (link) { a.href = link; a.textContent = `Rewatch this part (${fmtStamp(card.t)})`; a.classList.remove("hidden"); }
     else a.classList.add("hidden");
+    renderHook(card);
     fb.classList.remove("hidden");
     $("#btn-next").textContent = bossOver() || S.practice && !S.boss && (S.idx >= S.queue.length || (S.survival && !livesLeft())) ? "See results (Enter)" : "Next card (Enter)";
     $("#btn-next").focus({ preventScroll: true });
   }
+  // Memory hooks: your own words that tie a question to its answer. Offered on a first look and after a miss, shown with the answer,
+  // and there as a hint next time. A right answer after the hint counts as Hard, like any other help.
+  const HOOK_MAX = 200, cleanHook = t => String(t || "").replace(/\s+/g, " ").trim().slice(0, HOOK_MAX);
+  function setHook(card, text) { const t = cleanHook(text); if (t) card.hook = t; else delete card.hook; card.mod = Date.now(); }
+  function renderHook(card, writing = false) {
+    const box = $("#d-hook"), offer = S.looking || S.missed.has(card.id) || !!card.leech;
+    box.textContent = ""; box.classList.toggle("hidden", !!S.blitz || !(card.hook || offer));
+    if (writing) {
+      const input = el("input", { type: "text", maxlength: HOOK_MAX, "aria-label": "Memory hook", placeholder: "A picture, a rhyme, a word it sounds like" }); input.value = card.hook || "";
+      const save = () => { setHook(card, input.value); persist(homeDeck(S.deck, card)); renderHook(card); $("#btn-next").focus({ preventScroll: true }); };
+      box.append(el("form", { class: "typeform", onsubmit: e => { e.preventDefault(); save(); } }, [input, el("button", { class: "btn small", type: "submit" }, "Save hook")]));
+      input.focus({ preventScroll: true }); return;
+    }
+    const write = () => { clearTimeout(S.autoTimer); $("#btn-stay").classList.add("hidden"); renderHook(card, true); };
+    if (card.hook) box.append(el("p", {}, [el("b", { text: "Your hook: " }), card.hook]));
+    box.append(el("button", { class: "btn small", type: "button", onclick: write }, card.hook ? "Change it" : "Add a memory hook"));
+  }
+  function hintHook() {
+    if (!S || S.locked || S.paused || S.editing || $("#btn-hook").classList.contains("hidden")) return;
+    S.assisted = true; $("#btn-hook").classList.add("hidden"); $("#d-flash").textContent = `Your hook: ${S.card.hook}`;
+  }
+  $("#btn-hook").addEventListener("click", hintHook);
   $("#btn-stay").addEventListener("click", () => { if (S) clearTimeout(S.autoTimer); $("#btn-stay").classList.add("hidden"); $("#btn-next").focus({ preventScroll: true }); });
   $("#btn-auto").addEventListener("click", () => {
     P.autoNext = P.autoNext === false; saveProfile();
@@ -12139,6 +12254,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     if (k === "u") { e.preventDefault(); undoLast(); return; }
     if ((k === "0" || k === "x" || k === "?") && !S.locked) { e.preventDefault(); sayIdk(); return; }
     if (k === "g") { e.preventDefault(); toggleGuess(); return; }
+    if (k === "j") { e.preventDefault(); hintHook(); return; }
     if (k === "y" && S.locked && !$("#btn-right").classList.contains("hidden")) { e.preventDefault(); iWasRight(); return; }
     if (S.flip) {
       if (!S.revealed && !S.locked && (k === " " || k === "enter")) { e.preventDefault(); revealAnswer(); return; }

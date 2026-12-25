@@ -13,7 +13,7 @@
       quickMode = "due"; quickSize = 10; libFilter = "all"; tagFilter = ""; backupNudgeDismissed = false;
       editDeck = null; editingId = null; previewId = null; edSelected.clear(); resetDedup(); impFiles = []; impCache = null;
       $("#deck-search").value = "";
-      P = { ...defaultProfile(), autoNext: false, music: false, sound: false, fx: false, firstLook: false };
+      P = { ...defaultProfile(), autoNext: false, music: false, sound: false, fx: false, firstLook: false, askTwice: false };
       run();
       passed++;
     } catch (e) { failures.push(name + " — " + e.message); }
@@ -1292,7 +1292,7 @@
   check("Challenge Modifiers (Speed, Strict, Ironman, Wager) and Skill Trials work", () => {
     const d = deck("Chal", 12);
     d.seconds = 0;
-    P = { ...defaultProfile(), coins: 1000, firstLook: false, challenges: { sudden: true, speed: true, strict: true, ironman: true, wager: true } };
+    P = { ...defaultProfile(), coins: 1000, firstLook: false, askTwice: false, challenges: { sudden: true, speed: true, strict: true, ironman: true, wager: true } };
     const cm = challengeMults();
     assert(cm.active === 5 && cm.syn === 40 && cm.coins === 195, "challenge synergy calculation wrong: " + JSON.stringify(cm));
     startDrill(d, "every");
@@ -1641,6 +1641,108 @@
       const [b, i] = [$("#d-q b"), $("#d-q i")].map(e => getComputedStyle(e).color);
       assert(b === "rgb(22, 32, 42)" && i === "rgb(204, 0, 0)", "colors: " + b + ", " + i);
     } finally { if (theme) document.documentElement.dataset.theme = theme; else delete document.documentElement.dataset.theme; }
+  });
+
+  // ---------- Studying: new cards asked twice, better wrong answers, the order of Due Now, memory hooks ----------
+  const answerCard = (right = true) => { // answers whatever kind of question is up
+    if (S.think && !S.revealed) $("#btn-think").click();
+    if (S.flip) { revealAnswer(); gradeFlip(right ? 3 : 1); return; }
+    if (S.typing) { S.typedResult = right; answer(null); return; }
+    pick(right);
+  };
+  check("A new card you get right comes back once, from memory, and keeps its review date", () => {
+    P.askTwice = true;
+    const d = deck("Twice", 9); startDrill(d, "every");
+    const first = S.card; pick();
+    const due = first.due, reps = first.reps;
+    assert(S.once.has(first.id) && !S.done.has(first.id) && S.queue.indexOf(first.id, 1) === 7, "not queued again after 6 cards");
+    assert(/coming back in a few cards/.test($("#d-flash").textContent), $("#d-flash").textContent);
+    for (let i = 0; i < 6; i++) { nextCard(); assert(S.card !== first, "came back too soon"); pick(); }
+    nextCard();
+    assert(S.card === first && S.think && $("#d-choices").classList.contains("hidden"), "not asked from memory");
+    assert(/from memory/.test($("#d-flash").textContent), $("#d-flash").textContent);
+    answerCard();
+    assert(first.due === due && first.reps === reps && S.done.has(first.id) && !S.once.has(first.id), "the second answer moved the review date");
+    assert(S.queue.filter(id => id === first.id).length === 2, "asked a third time");
+  });
+  check("Missing a new card the second time sends it back to learning, and undo restores the first answer", () => {
+    P.askTwice = true;
+    const d = deck("Slip", 4); startDrill(d, "every");
+    const first = S.card; pick();
+    const after = JSON.stringify(first);
+    while (true) { nextCard(); if (S.card === first) break; pick(); }
+    answerCard(false);
+    assert(S.missed.has(first.id) && !S.once.has(first.id) && first.lapses === 1, "the miss did not count");
+    undoLast();
+    assert(JSON.stringify(first) === after && S.once.has(first.id) && !S.missed.has(first.id) && S.card === first, "undo lost the first answer");
+  });
+  check("Asking twice stops for the last cards, seen cards, hands-free and when it's off", () => {
+    P.askTwice = true;
+    let d = deck("Two", 2); startDrill(d, "every"); pick();
+    assert(!S.once.size, "asked again with one card left");
+    d = deck("Seen", 5); d.cards.forEach(c => { c.seen = true; c.stab = 5; c.last = Date.now() - 6 * DAY; c.due = Date.now() - DAY; });
+    startDrill(d, "every"); pick(); assert(!S.once.size, "asked a review twice");
+    P.askTwice = false; startDrill(deck("Off", 5), "every"); pick(); assert(!S.once.size, "asked again while off");
+  });
+  check("Wrong choices look like the answer, answer similar questions and never mean the same", () => {
+    const d = flash("Ports", [["What port does SSH use?", "22"], ["What port does HTTPS use?", "443"], ["What port does DNS use?", "53"], ["What port does Telnet use?", "23"],
+      ["Which cable is used in a star topology?", "Twisted pair cable"], ["What does a router do?", "It forwards packets between networks"], ["Who owns an IP range?", "The registry that assigned it"]]);
+    for (let i = 0; i < 6; i++) assert(flashChoices(d, d.cards[0]).slice().sort().join() === "22,23,443,53", "choices: " + flashChoices(d, d.cards[0]));
+    const s = flash("Verbs", [["ver", "to see, to watch"], ["mirar", "to watch, to look at"], ["comer", "to eat"], ["beber", "to drink"], ["correr", "to run"], ["la mesa", "the table"]]);
+    for (let i = 0; i < 6; i++) { const c = flashChoices(s, s.cards[0]); assert(!c.includes("to watch, to look at") && !c.includes("the table") && c.length === 4, "verbs: " + c.join(" | ")); }
+    const same = flash("Same", [["Does DNS use TCP or UDP?", "TCP and UDP"], ["Does SIP use TCP or UDP?", "UDP/TCP"], ["Does SSH use TCP or UDP?", "TCP"], ["Does DHCP use TCP or UDP?", "UDP"], ["What layer is TCP?", "Transport"]]);
+    assert(flashChoices(same, same.cards[0]).slice().sort().join() === "TCP,TCP and UDP,Transport,UDP", "same answer offered twice: " + flashChoices(same, same.cards[0]));
+  });
+  check("An answer you've confused before is always one of the choices", () => {
+    const d = flash("Mixed up", [["red", "rojo"], ["blue", "azul"], ["green", "verde"], ["black", "negro"], ["white", "blanco"], ["table", "una mesa muy grande"]]);
+    d.cards[0].mix = [{ id: d.cards[5].id, left: 2, at: 1 }];
+    startDrill(d, "every");
+    assert(S.card.choices.includes("una mesa muy grande") && S.card.choices.length === 4, S.card.choices.join());
+    d.cards[0].mix[0].left = 0;
+    assert(!drillChoices(d, d.cards[0]).includes("una mesa muy grande"), "kept offering a mix-up that was cleared");
+  });
+  check("Due Now starts with the reviews you're about to forget and mixes new cards in", () => {
+    const now = Date.now(), d = deck("Order", 60); d.newPerDay = 30;
+    d.cards.forEach((c, i) => { if (i < 40) Object.assign(c, { seen: true, stab: 10, diff: 5, reps: 2, last: now - (11 + i * 5) * DAY, due: now - DAY }); });
+    const ids = dueMix(d, 25), at = ids.map(id => d.cards.findIndex(c => c.id === id));
+    assert(ids.length === 25 && new Set(ids).size === 25, "wrong size " + ids.length);
+    assert(at.filter(i => i >= 40).length === 5 && at[0] < 40, "new cards: " + at);
+    assert(at.filter(i => i < 40).every(i => i < 20), "a long-forgotten review came before a fresh one: " + at);
+    assert(dueMix(d, 500).length === 60, "a full session left cards out: " + dueMix(d, 500).length);
+    assert(dueMix(d, 1).length === 1 && dueMix(deck("New", 3), 5).length === 1, "small sessions");
+  });
+  check("Memory strength counts what you'd still remember today", () => {
+    const now = Date.now(), d = deck("Strength", 5);
+    [[10, 0], [10, 10], [10, 30], [10, 4000]].forEach(([stab, ago], i) => Object.assign(d.cards[i], { seen: true, stab, diff: 5, last: now - ago * DAY, due: now }));
+    const m = memoryNow([d], now);
+    assert(m.total === 5 && m.seen === 4 && m.strong === 2 && m.fading === 1 && m.weak === 1, JSON.stringify(m));
+    assert(Math.abs(recallNow(d.cards[1], now) - 0.9) < 0.001 && recallNow(d.cards[4], now) === 0, "recall at the due date should be 90%");
+    d.cards[0].suspended = true; assert(memoryNow([d], now).total === 4, "suspended cards count");
+  });
+  check("Memory hooks: write one after a miss, use it as a hint, and it counts as Hard", () => {
+    const d = flash("Hooks", [["gato", "cat"], ["perro", "dog"], ["pez", "fish"], ["pato", "duck"], ["vaca", "cow"], ["oso", "bear"]]); startDrill(d, "every");
+    const c = S.card; pick(false);
+    assert(!$("#d-hook").classList.contains("hidden") && $("#d-hook").textContent === "Add a memory hook", "no offer after a miss: " + $("#d-hook").textContent);
+    $("#d-hook button").click(); $("#d-hook input").value = "  A gate   for the cat "; $("#d-hook form").requestSubmit();
+    assert(c.hook === "A gate for the cat" && /Your hook: A gate for the cat/.test($("#d-hook").textContent), "hook not saved: " + c.hook);
+    nextCard(); assert($("#btn-hook").classList.contains("hidden"), "hint offered on a card without a hook"); pick();
+    assert($("#d-hook").classList.contains("hidden") || !$("#d-hook").textContent, "offered a hook after a right answer");
+    S = null; startDrill(d, "every");
+    assert(S.card === c && !$("#btn-hook").classList.contains("hidden"), "no hint button");
+    key("j"); assert(S.assisted && /A gate for the cat/.test($("#d-flash").textContent) && $("#btn-hook").classList.contains("hidden"), "J did not show the hook");
+    pick(); assert(S.undo.origGrade === 2, "a hinted answer should count as Hard, not " + S.undo.origGrade);
+    S = null; startDrill(d, "every"); openDrillEditor(); const box = $("#d-editor").querySelector('[aria-label="Memory hook"]'); assert(box.value === "A gate for the cat", "editor misses the hook");
+    box.value = ""; [...$("#d-editor").querySelectorAll("button")].find(b => b.textContent === "Save card").click();
+    assert(!("hook" in c), "an emptied hook stayed");
+  });
+  check("Memory hooks sync between devices and stay off in Ironman", () => {
+    const base = deck("Sync", 2), a = JSON.parse(JSON.stringify(base)), b = JSON.parse(JSON.stringify(base));
+    a.cards[0].hook = "from the phone"; a.cards[0].mod = Date.now(); b.cards[1].hook = "from the PC"; b.cards[1].mod = Date.now();
+    const m = mergeDeck(a, b, makeSyncBase({ decks: [base] }).decks[base.id]).deck;
+    assert(m.cards[0].hook === "from the phone" && m.cards[1].hook === "from the PC", JSON.stringify(m.cards.map(c => c.hook)));
+    const d = deck("Iron", 3); d.cards[0].hook = "no peeking"; P.challenges.ironman = true;
+    startDrill(d, "every"); assert($("#btn-hook").classList.contains("hidden"), "hint in Ironman");
+    key("j"); assert(!S.assisted, "J worked in Ironman");
   });
 
   const report = document.createElement("pre");
