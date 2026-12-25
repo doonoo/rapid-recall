@@ -1928,6 +1928,11 @@
     const [a, ...more] = box.querySelectorAll("a"); assert(a && !more.length && a.href === "https://example.com/a" && a.target === "_blank" && /noopener/.test(a.rel) && !a.hasAttribute("onclick") && box.textContent === "DictionaryBadPlain", box.innerHTML);
     const d = deck("At", 4); startDrill(d, "every"); const c = S.card; key("@"); assert(c.suspended || c.susp, "@ did not suspend the card");
   });
+  check("A monster flashes when it's hit, then gets its own color back", () => {
+    const d = studied("Flash", 12); startBoss(bossInfo(d.id, d.title, [d])); const fill = () => getComputedStyle($("#d-boss .sp-body")).fill, own = fill();
+    pick(); assert($("#d-boss").classList.contains("hit"), "no hit"); document.getAnimations().forEach(a => { if (a.effect.getComputedTiming().endTime < Infinity) a.finish(); });
+    assert(fill() === own && own !== "rgb(255, 255, 255)", `it stays ${fill()}, not ${own}`);
+  });
   check("After a miss on a listening card you can hear the one you picked, instead of reading its label", () => {
     const d = flash("Ear", [["A1", "hora"], ["A1", "cama"], ["A1", "mesa"], ["A1", "casa"]]); d.cards.forEach(c => { c.snd = ["asset:" + c.a]; }); d.answerModes = ["pick"]; P.firstLook = false;
     const miss = () => { startDrill(d, "every"); if (S.think) showChoices(); pick(false); return $("#d-mix"); };

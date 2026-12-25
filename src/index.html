@@ -450,6 +450,7 @@ kbd { font: 600 12px/1 var(--font-num); display: inline-block; padding: 4px 6px;
 .ks i { font: 500 13px/1.2 var(--font-num); font-style: normal; color: #a9b3ea; }
 .ks.nuke b { font-size: min(52px, 12vw); color: #fff; text-shadow: 0 0 30px #ff4d12, 0 0 60px #ffb020, 0 3px 0 #141b47; }
 .ks.nuke small { color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; justify-self: center; } .ks.nuke i { color: var(--muted); }
+.ks:not(.nuke) { min-width: var(--rail, 0); }
 @media (max-width: 700px) { .ks:not(.nuke) { width: calc(100vw - 20px); padding: 6px 10px; } .ks b { font-size: 19px; } .ks small { font-size: 13px; } .ks:not(.nuke) i { display: none; } }
 @keyframes ksDrop { 0% { opacity: 0; transform: translateX(-50%) scale(1.6); } 12% { opacity: 1; transform: translateX(-50%) scale(.95); } 20% { transform: translateX(-50%) scale(1); } 85% { opacity: 1; } 100% { opacity: 0; transform: translateX(-50%); } }
 @keyframes ksSlam { 0% { opacity: 0; transform: translate(-50%, -50%) scale(2.4); } 12% { opacity: 1; transform: translate(-50%, -50%) scale(.92); } 20% { transform: translate(-50%, -50%) scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -60%) scale(1); } }
@@ -939,7 +940,7 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
 }
 .pane { display: grid; gap: 16px; }
 .seg.wide { display: flex; }
-.seg.wide button { flex: 1; min-height: 44px; font: 600 15px var(--font-body); }
+.seg.wide button { flex: 1 1 auto; min-height: 44px; font: 600 15px var(--font-body); white-space: nowrap; }
 .custom-study summary .muted { font-weight: 400; margin-left: 4px; }
 .custom-study > .muted { padding-top: 10px; border-top: 1px solid var(--line); }
 .cs-list { margin-top: 6px; }
@@ -1048,11 +1049,12 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
 .hp i { display: block; height: 100%; background: #ff6d3f; transform-origin: left; transition: transform .35s cubic-bezier(.2, .8, .3, 1); }
 .hp.low i { background: #ff4d74; }
 .fight .hearts { font-size: 21px; letter-spacing: 3px; color: #ff7d93; line-height: 1; }
-.fight.hit .sprite { animation: hit .32s; } .fight.hit .sprite .sp-body, .fight.hit .sprite .sp-low { fill: #fff; }
+.fight.hit .sprite { animation: hit .32s; } .fight.hit .sprite :is(.sp-body, .sp-low, .sp-lit) { animation: blanch .32s; }
 .fight.bite { animation: shake .35s; } .fight.bite .sprite { animation: lunge .35s; }
 .fight.dead .sprite { animation: faint .6s forwards; }
 .dmg { position: absolute; left: 50%; top: 40px; z-index: 2; font: 400 24px/1 var(--font-score); color: #ffcf4a; animation: rise .9s ease-out forwards; pointer-events: none; }
 @keyframes hit { 25% { transform: translateX(10px) rotate(6deg); } 60% { transform: translateX(-4px); } }
+@keyframes blanch { 0%, 60% { fill: #fff; } }
 @keyframes lunge { 45% { transform: translate(16px, 6px) scale(1.18); } }
 @keyframes faint { 40% { transform: translateY(-14px) rotate(-10deg); opacity: 1; } 100% { transform: translateY(46px) scaleY(.25); opacity: 0; } }
 @media (max-width: 700px) { .fight { padding: 8px 12px; grid-template-columns: 54px minmax(0, 1fr); gap: 12px; border-radius: 14px; } .fight .sprite { width: 54px; } .fight .boss-name { font-size: 14px; } .fight .hearts { font-size: 17px; } .hp { height: 13px; margin-top: 5px; } .dmg { top: 4px; font-size: 19px; } }
@@ -1066,7 +1068,7 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
 .dmg small { font: 600 13px var(--font-body); margin-left: 7px; }
 .fight.duo { grid-template-columns: 92px minmax(0, 1fr) 60px; } .fight .pal { width: 58px; align-self: end; }
 .fight.enter .sprite:first-child { animation: drop .5s cubic-bezier(.2, 1.3, .4, 1); }
-.fight.hit .pal, .fight.dead .pal { animation: strike .35s; } .fight.hit .pal .sp-body { fill: var(--c); } .fight.hit .pal .sp-low { fill: color-mix(in srgb, var(--c) 60%, #0a0f33); }
+.fight.hit .pal, .fight.dead .pal { animation: strike .35s; } .fight.hit .pal :is(.sp-body, .sp-low, .sp-lit) { animation: none; }
 .fight.bite .pal { animation: hit .32s; }
 @keyframes drop { 0% { transform: translateY(-70px); opacity: 0; } 100% { transform: none; opacity: 1; } }
 @keyframes strike { 45% { transform: translate(-22px, -8px) scale(1.12); } }
@@ -3812,7 +3814,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     const box = $("#ks"); if (box) {
       box.className = "ks" + (big ? " nuke" : ""); box.textContent = "";
       const rail = $("#g-streak").parentElement.getBoundingClientRect(); // it takes the combo's place for a moment
-      box.style.setProperty("--top", (rail.height ? Math.max(8, rail.top - 4) : 100) + "px");
+      box.style.setProperty("--top", (rail.height ? Math.max(8, rail.top - 4) : 100) + "px"); box.style.setProperty("--rail", rail.width + "px");
       box.append(el("b", { text: fired.map(f => f[0].name).join(" + ") }), ...fired.map(f => el("small", { text: f[1] })), el("i", { text: `${n} in a row \u00b7 ${next}` }));
       void box.offsetWidth; box.classList.add("show"); clearTimeout(ksTimer); ksTimer = setTimeout(hideCallout, 2100);
     }
@@ -5386,7 +5388,10 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
         el("span", { class: "state", text: won ? "Won" : left > 0 ? `Study ${left.toLocaleString()} more` : b.next === i ? "Ready" : `Win ${BOSS_TIERS[i - 1].name} first` })
       ]));
     });
-    if (b.won && !b.example) { const bo = buddyBoon(b.key); list.append(el("p", { class: "muted", text: `As your buddy, ${b.name} joins your drills and starts each tower climb with ${bo.name}${b.won > 1 ? `, ${b.won} times over` : ""}: ${bo.text.charAt(0).toLowerCase()}${bo.text.slice(1)}` })); }
+    if (b.won && !b.example) {
+      const bo = buddyBoon(b.key), does = bo.id === "guard" && b.won > 1 ? `your first ${b.won} misses cost no heart.` : bo.text.charAt(0).toLowerCase() + bo.text.slice(1).replace(/\d+/, n => n * b.won);
+      list.append(el("p", { class: "muted", text: `As your buddy, ${b.name} joins your drills, and every tower climb starts with ${bo.name}: ${does}` }));
+    }
     return true;
   }
   $("#btn-boss-back").addEventListener("click", () => { if (bossFrom === "world") openWorld(worldName); else if (bossFrom === "book") openBook(); else go("play"); });
@@ -9074,10 +9079,11 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     renderFacts("#st-tiles", [["Cards today", todayRow[0].toLocaleString()], ["Time today", fmtStudyDur(todayRow[2] || 0)], ["Time this week", fmtStudyDur(ms7)], ["Day streak", displayStreak()]]);
     $("#st-avg").textContent = avgMs ? `You take ${(avgMs / 1000).toFixed(1)} seconds on average.` : "Answer a few cards to see how you do by style and speed.";
 
-    // Heatmap: the last 20 weeks, one column per week.
+    // Heatmap: one column per week, as many as fit, up to a year.
     const heat = $("#st-heat"); heat.textContent = "";
+    const weeks = Math.max(16, Math.min(53, Math.floor((heat.clientWidth + 3) / 16))); heat.setAttribute("aria-label", `Cards studied per day for the last ${weeks} weeks`);
     const end = new Date(); end.setHours(0, 0, 0, 0);
-    const day = new Date(end); day.setDate(day.getDate() - 139); day.setDate(day.getDate() - day.getDay());
+    const day = new Date(end); day.setDate(day.getDate() - (weeks - 1) * 7 - day.getDay());
     const shade = n => n === 0 ? "var(--line)" : `color-mix(in srgb, var(--accent) ${n < 10 ? 30 : n < 30 ? 55 : n < 60 ? 80 : 100}%, var(--surface))`;
     while (day <= end) { const k = dayKey(day), row = days[k] || [0, 0, 0]; heat.append(el("i", { title: `${k}: ${row[0]} cards` + (row[2] ? ` · ${fmtStudyDur(row[2])}` : ""), style: `background:${shade(row[0])}` })); day.setDate(day.getDate() + 1); }
     heat.scrollLeft = heat.scrollWidth;
