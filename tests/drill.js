@@ -1879,6 +1879,18 @@
     assert($("#d-dock").dataset.state === "grade" && [...$("#d-grades").children].length === 4 && inView("#d-grades"), "the grades are off the screen");
     startDrill(studied("P", 4), "every"); pick(true); assert($("#d-feedback").classList.contains("bare"), "a card with nothing on its back still opened a panel");
   });
+  check("After an answer the page slides up to show what's new, and keeps the question in sight", () => {
+    const dock = () => $("#d-dock").getBoundingClientRect().top, top = q => $(q).getBoundingClientRect().top, end = q => $(q).getBoundingClientRect().bottom;
+    P.autoNext = false; P.firstLook = false; const d = studied("S", 6); d.answerModes = ["flip"]; startDrill(d, "every"); slideUp("auto"); assert(scrollY === 0, "it moved before you answered");
+    // a back that fits once the bar and the rail are out of the way
+    S.card.ahtml = "<div class='grow'>back</div>"; revealAnswer(); $("#d-ahtml .grow").style.height = `${Math.max(20, dock() - top("#d-ahtml") + 40)}px`;
+    assert(end("#d-ahtml") > dock(), "the back wasn't covered, so there's nothing to test"); slideUp("auto");
+    assert(end("#d-ahtml") <= dock() + 1, `still ${Math.round(end("#d-ahtml") - dock())}px under the buttons`); assert(top("#d-q") >= 0, "the question went off the screen");
+    const y = scrollY; slideUp("auto"); assert(y > 0 && scrollY === y, "it kept moving"); gradeFlip(3); assert(scrollY === 0, "the next card started scrolled down");
+    // a question taller than the screen: the answer still shows
+    S.card.html = `<div style="height:${innerHeight * 1.5}px">tall</div>`; S.card.ahtml = "<p>back</p>"; S.card.q = "tall"; S.idx = S.queue.indexOf(S.card.id); nextCard(); revealAnswer(); slideUp("auto");
+    assert(top("#d-ahtml") < dock() - 10, `the back starts ${Math.round(top("#d-ahtml") - dock())}px under the buttons`);
+  });
   check("Stats sums up memory by world: eight at a time, decks listed when you open one", () => {
     for (let i = 0; i < 10; i++) for (const part of ["One", "Two"]) { const d = studied("x", 2, part === "One" ? 2 : 0); d.title = `World ${i} \u203a ${part}`; }
     go("stats"); const rows = () => document.querySelectorAll("#st-decks .stw").length;
@@ -1900,6 +1912,12 @@
     for (let i = 0; i < 3; i++) { if (S.locked) nextCard(); pick(true); }
     const ks = $("#ks"); assert(ks.classList.contains("show") && ks.textContent.includes("UAV"), "no callout: " + ks.textContent);
     assert(ks.offsetTop + ks.offsetHeight <= $("#d-q").getBoundingClientRect().top + 2, `it covers the question: ${ks.offsetTop + ks.offsetHeight} > ${$("#d-q").getBoundingClientRect().top}`);
+  });
+  check("A power-up turning on doesn't move the question, and a buddy leaves the combo rail readable", () => {
+    const d = studied("P", 8), top = q => $(q).getBoundingClientRect().top; P.buddy = { key: "x", color: "#7b4bd6" }; startDrill(d, "every");
+    const was = top("#d-choices"); S.shield = S.second = S.pendUav = true; S.doubleLeft = 5; renderPowers();
+    assert($("#d-powers").children.length === 4 && $("#d-powers").offsetHeight > 0, "no chips"); assert(top("#d-choices") === was, `the answers moved by ${top("#d-choices") - was}px`);
+    const text = $("#d-railnext").getBoundingClientRect(); assert(top("#d-buddy") >= text.bottom, `the buddy covers ${text.bottom - top("#d-buddy")}px of "${$("#d-railnext").textContent}"`);
   });
   check("A card that draws its own box fills the question card, and plain cards keep their margins", () => {
     const d = flash("Boxes", [["Boxed", "1"], ["Plain", "2"], ["c", "3"], ["e", "4"]]), wide = () => { const q = $("#d-q .card > *").getBoundingClientRect(), c = $("#view-drill .qcard").getBoundingClientRect(); return [q.width / c.width, q.top - c.top]; };
