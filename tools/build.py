@@ -23,9 +23,9 @@ def one(old, new):
 
 
 # Fonts: Google Fonts link -> embedded @font-face (Latin)
-FONTS = [("Barlow Condensed", "barlow-condensed", [600, 700]),
+FONTS = [("Bungee", "bungee", [400]),
          ("IBM Plex Mono", "ibm-plex-mono", [500, 600]),
-         ("IBM Plex Sans", "ibm-plex-sans", [400, 500, 600])]
+         ("Lexend", "lexend", [400, 500, 600, 700])]
 faces = []
 for family, pkg, weights in FONTS:
     for w in weights:
@@ -52,7 +52,7 @@ for name, rel in LIBS.items():
 s = re.sub(r'<meta name="claude:search"[^>]*>\n', "", s)
 one("<title>Rapid Recall</title>",
     '<title>Rapid Recall</title>\n'
-    '<meta name="theme-color" content="#16202a">\n'
+    '<meta name="theme-color" content="#10163c">\n'
     '<link rel="manifest" href="manifest.webmanifest">\n'
     '<link rel="icon" href="icon-192.png">\n'
     '<link rel="apple-touch-icon" href="apple-touch-icon.png">')

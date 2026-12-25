@@ -13,7 +13,8 @@
       quickMode = "due"; quickSize = 10; libFilter = "all"; tagFilter = ""; backupNudgeDismissed = false;
       editDeck = null; editingId = null; previewId = null; edSelected.clear(); resetDedup(); impFiles = []; impCache = null;
       $("#deck-search").value = "";
-      P = { ...defaultProfile(), autoNext: false, music: false, sound: false, fx: false, firstLook: false };
+      P = { ...defaultProfile(), autoNext: false, music: false, sound: false, fx: false, firstLook: false, askTwice: false };
+      show("play"); // every check starts on the app's first screen
       run();
       passed++;
     } catch (e) { failures.push(name + " — " + e.message); }
@@ -30,8 +31,9 @@
     return d;
   };
   const pick = (correct = true) => {
-    const i = S.order.findIndex(n => (n === S.card.answer) === correct);
-    document.querySelectorAll("#d-choices .choice")[i].click();
+    // A UAV may have crossed out one of the wrong ones.
+    const all = document.querySelectorAll("#d-choices .choice"), i = S.order.findIndex((n, j) => (n === S.card.answer) === correct && !all[j].disabled);
+    all[i].click();
   };
   const key = (k, opts = {}) => document.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, ...opts }));
   const parent = () => kidsOf(buildTree([...decks.values()]))[0];
@@ -79,7 +81,7 @@
     openStack(mid);
     $("#ed-title").value = "Middle"; $("#ed-title").dispatchEvent(new Event("change"));
     assert(d.title === "Top › Middle › Leaf" && e.title === "Top › Middle › Twig" && o.title === "Top › Other", d.title + " / " + o.title);
-    assert($("#c-count").textContent.startsWith("Top › Middle"), "heading kept the old name");
+    assert($("#ed-heading").textContent === "Middle" && $("#c-count").textContent === "1 card in 2 subdecks, part of Top", "heading kept the old name: " + $("#c-count").textContent);
   });
   check("A sync while a parent deck is open", () => {
     const a = deck("A"), b = deck("B");
@@ -135,7 +137,7 @@
     assert($("#d-mix").textContent.includes(other.q) && !$("#d-mix").classList.contains("hidden"), "the other card is not named");
     toggleGuess(); assert(!ser.mix, "a guess counted as a mix-up");
     toggleGuess(); assert(ser.mix && ser.mix[0].id === other.id, "unmarking the guess lost it");
-    S = null; renderLibrary();
+    S = null; go("play");
     assert($("#quick-mix").textContent === "2", "wrong count: " + $("#quick-mix").textContent);
     const due = ser.due;
     for (let round = 0; round < 2; round++) {
@@ -148,7 +150,7 @@
       }
     }
     assert(!mixOpen(ser) && ser.due === due, "not cleared, or the schedule moved");
-    renderLibrary(); assert($("#quick-mix").textContent === "0", "cleared pair still counted");
+    go("play"); assert($("#quick-mix").textContent === "0", "cleared pair still counted");
   });
   check("Typed and multiple-choice mix-ups", () => {
     const d = flash("T", [["ser", "to be"], ["ir", "to go"]]); d.answerModes = ["type"];
@@ -391,7 +393,7 @@
     assert($("#quick-starred").textContent === "0" && $("#quick-due").textContent === "1", "wrong folder");
     $("#deck-search").value = "English";
     $("#deck-search").dispatchEvent(new Event("input"));
-    assert($("#quick-play").classList.contains("hidden"), "stale Quick Play controls");
+    assert($("#quick-start").disabled && $("#play-scope").value === "search", "an empty search can still be played, or cannot be cleared from Play");
     libFilter = "all"; play("starred");
     assert(S.uniq === 1 && S.card === a.cards[0], "search ignored");
   });
@@ -561,7 +563,7 @@
           const panel = doc.querySelector("#quick-play");
           assert(panel.offsetWidth > 0 && doc.documentElement.scrollWidth <= width, "panel overflow at " + width);
           assert(buttons.every(b => b.scrollWidth <= b.clientWidth), "mode overflow at " + width);
-          assert((buttons[0].offsetTop === buttons[3].offsetTop) === (width > 770), "wrong mode grid at " + width);
+          assert((buttons[0].offsetTop === buttons[2].offsetTop) === (width > 770), "wrong mode grid at " + width);
         }
       }
     } finally { frame.remove(); }
@@ -699,12 +701,12 @@
     assert(d.cards.every((c, i) => c.stab === 5 + i && c.diff === 5), "spreadOverdue mutated stab/diff");
   });
   check("fmtEstTime formats estimates and stack play button text stays intact", () => {
-    assert(fmtEstTime(5) === "~<1 min", "expected ~<1 min, got " + fmtEstTime(5));
+    assert(fmtEstTime(5) === "under 1 min", "expected under 1 min, got " + fmtEstTime(5));
     assert(fmtEstTime(50) === "~5 min", "expected ~5 min, got " + fmtEstTime(50));
     assert(fmtEstTime(900) === "~1h 30m", "expected ~1h 30m, got " + fmtEstTime(900));
     const d = deck("Est", 3); d.newPerDay = 0;
     renderLibrary();
-    assert($("#lib-summary").textContent.includes("~<1 min"), "library summary missing estimate");
+    assert($("#lib-summary").textContent.includes("under 1 min"), "library summary missing estimate");
     const playText = stackEl(parent()).querySelector(".play").textContent;
     assert(playText === "Play all 3 due", "stack play button text changed: " + playText);
   });
@@ -790,11 +792,11 @@
     const d = deck("Prev", 1);
     d.cards[0].explain = "Details here";
     openCards(d);
-    const btn = [...document.querySelectorAll("#c-list button")].find(b => b.textContent === "Preview");
-    btn.click();
+    const press = t => [...document.querySelectorAll("#c-list button")].find(b => b.textContent === t).click();
+    press("⋯"); press("Preview");
     const pv = document.querySelector("#c-list .card-prev");
     assert(pv && pv.textContent.includes("Prev0") && pv.textContent.includes("correct") && pv.textContent.includes("Details here"), "preview missing content");
-    [...document.querySelectorAll("#c-list button")].find(b => b.textContent === "Hide preview").click();
+    press("Hide preview");
     assert(!document.querySelector("#c-list .card-prev"), "preview did not collapse");
   });
   check("Blitz 60s adds/subtracts time, supports Undo, and separates personal bests", () => {
@@ -861,7 +863,7 @@
     renderStats();
     assert($("#st-modes").textContent.includes("Pick"), "#st-modes missing Pick row");
     assert($("#st-speed").textContent.includes("Fast"), "#st-speed missing Fast row");
-    assert($("#st-decks").textContent.includes("St"), "#st-decks missing deck row");
+    assert($("#st-decks summary").textContent.includes("Test"), "#st-decks missing the world's row");
     assert(!$("#st-catchup").classList.contains("hidden"), "#st-catchup should appear with 2 overdue cards");
   });
   check("Backup freshness nudge and deckExportJson behave properly", () => {
@@ -1292,7 +1294,7 @@
   check("Challenge Modifiers (Speed, Strict, Ironman, Wager) and Skill Trials work", () => {
     const d = deck("Chal", 12);
     d.seconds = 0;
-    P = { ...defaultProfile(), coins: 1000, firstLook: false, challenges: { sudden: true, speed: true, strict: true, ironman: true, wager: true } };
+    P = { ...defaultProfile(), coins: 1000, firstLook: false, askTwice: false, challenges: { sudden: true, speed: true, strict: true, ironman: true, wager: true } };
     const cm = challengeMults();
     assert(cm.active === 5 && cm.syn === 40 && cm.coins === 195, "challenge synergy calculation wrong: " + JSON.stringify(cm));
     startDrill(d, "every");
@@ -1531,6 +1533,477 @@
       shopTab = "upgrades"; renderShop();
       assert($("#shop-body").children.length === UPGRADES.length, "Upgrades should list only upgrades");
     } finally { shopTab = prev; }
+  });
+
+  // Bosses
+  const studied = (name, count, seen = count) => { const d = deck(name, count); d.cards.forEach((c, i) => { if (i < seen) { c.seen = true; c.due = Date.now() + 5 * DAY; c.stab = 5; } }); return d; };
+  const stage = d => worldNodes(deckList()).flatMap(stageBosses).find(b => b.key === d.id);
+  check("A boss sleeps until enough of its deck is studied", () => {
+    const d = studied("Boss", 40, 9);
+    let b = stage(d);
+    assert(!b.ready && !b.tier && b.need === 10, "awake too early");
+    startBoss(b); assert(!S, "a sleeping boss could be fought");
+    d.cards[9].seen = true; b = stage(d);
+    assert(b.ready && b.tier === 1, "10 studied cards did not wake it");
+    P.bosses[d.id] = 1; b = stage(d);
+    assert(!b.ready && b.need === 20 && b.tier === 1, "Silver should need half the deck, with a Bronze rematch open");
+    P.bosses[d.id] = 2; d.cards.forEach((c, i) => c.seen = i < 39); assert(!stage(d).ready, "Gold needs every card");
+    d.cards[39].seen = true; assert(stage(d).ready && stage(d).tier === 3, "Gold never opens");
+    assert(!stage(studied("Tiny", 4)).exists, "a 4-card deck has a boss");
+  });
+  check("Winning a boss fight pays the medal once and leaves review dates alone", () => {
+    const d = studied("Boss", 12), before = JSON.stringify(d.cards.map(c => [c.due, c.stab, c.box, c.right]));
+    P.challenges = { wager: true }; P.coins = 1000;
+    startBoss(stage(d));
+    assert(S.boss && S.practice && !S.wager && !$("#d-boss").classList.contains("hidden"), "fight did not start cleanly");
+    assert(S.queue.length === 12 && S.bossHp === 100, "wrong cards or health");
+    let n = 0; while (S.bossHp > 0 && n++ < 30) { pick(); nextCard(); }
+    assert(!$("#view-summary").classList.contains("hidden") && n <= 10, "the fight did not end at 0 HP");
+    assert(P.bosses[d.id] === 1 && P.tokens === 1 && P.stats.bossWins === 1, "medal or token missing");
+    assert(!$("#s-reward").classList.contains("hidden") && $("#s-reward").textContent.includes("Bronze"), "reward not shown");
+    assert(before === JSON.stringify(d.cards.map(c => [c.due, c.stab, c.box, c.right])), "a fight moved review dates");
+    P.bosses[d.id] = 3;
+    startBoss(stage(d)); n = 0; while (S.bossHp > 0 && n++ < 40) { pick(); nextCard(); }
+    assert($("#s-reward").classList.contains("hidden"), "a rematch paid again");
+  });
+  check("Three misses lose a boss fight, and Undo gives back the heart and the damage", () => {
+    const d = studied("Boss", 12);
+    startBoss(stage(d));
+    pick(); const hp = S.bossHp; assert(hp < 100, "no damage"); nextCard();
+    $("#btn-undo").click(); assert(S.bossHp === 100 && S.answered === 0, "undo kept the damage");
+    pick(false); assert(livesLeft() === 2 && S.bossHp === 100, "a miss should cost one heart and do no damage");
+    nextCard(); $("#btn-undo").click(); assert(livesLeft() === 3, "undo kept the lost heart");
+    pick(); nextCard(); sayIdk(); nextCard(); pick(false); nextCard(); pick(false);
+    assert($("#btn-next").textContent.includes("results"), "Next does not lead to the results");
+    nextCard();
+    assert(!$("#view-summary").classList.contains("hidden") && $("#s-title").textContent === "Out of hearts", "fight went on without hearts");
+    assert(!P.bosses[d.id] && !P.stats.bossWins, "a lost fight gave a medal");
+    $("#btn-replay").click(); assert(S.boss && S.bossHp === 100 && livesLeft() === 3, "rematch did not start fresh");
+  });
+  check("A fight loops its cards, and quiet mode and suspended cards stay out", () => {
+    const d = studied("Boss", 10); d.cards[0].suspended = true; d.cards.push({ ...d.cards[1], id: uid("c"), listen: true, say: "x", snd: ["x"] });
+    P.bosses[d.id] = 2; P.quiet = true;
+    startBoss(stage(d));
+    assert(!S.queue.includes(d.cards[0].id) && !S.queue.some(id => !quietOk(cardById(id))), "a card that should be hidden is in the fight");
+    S.bossHp = S.bossMax = 1e6;
+    for (let i = 0; i < 25; i++) { pick(); nextCard(); }
+    assert(S && S.round > 1 && !$("#view-drill").classList.contains("hidden"), "the fight ran out of cards");
+  });
+  check("Boss medals merge across devices, even with an app that has no bosses yet", () => {
+    const p = (bosses, extra = {}) => { const x = { ...defaultProfile(), ...extra }; if (bosses) x.bosses = bosses; else delete x.bosses; return x; };
+    const m = (l, r, b) => JSON.stringify(mergeProfile(l, r, b).bosses);
+    assert(m(p({ a: 1 }), p({ a: 2, b: 1 }), p({})) === '{"a":2,"b":1}', "two devices did not combine");
+    assert(m(p({ a: 2 }), p(null), p({ a: 2 })) === '{"a":2}', "an older app wiped the medals");
+    assert(m(p(null), p({ a: 2 }), p(null)) === '{"a":2}', "medals did not reach a freshly updated device");
+    assert(m(p({}), p({ a: 2 }), p({ a: 2 })) === "{}", "a reset came undone");
+    loadProfileData({ coins: 5, ksMig: true }); assert(P.coins === 5 && totalMedals() === 0, "an old profile did not load");
+    P.bosses = { a: 3, b: 3, c: 3, d: 1 }; assert(exclOk("medals:10") && !exclOk("medals:25"), "medal rewards");
+  });
+  check("Renaming a parent deck keeps its boss medal", () => {
+    const at = name => P.bosses[medalKey(worldKey(name))];
+    studied("A", 6); P.bosses = { [medalKey("w:Test")]: 2 };
+    renameStack(decksUnder(parent()), ["Test"], "Exam");
+    assert(at("Exam") === 2 && !at("Test"), "medal left behind");
+    assert(worldBoss(parent()).won === 2 && !JSON.stringify(P.bosses).includes("Exam"), "medals are saved under the deck's name");
+    loadProfileData({ bosses: { "w:Old name": 2, d1: 1 }, ksMig: true, musicV2: true });
+    assert(at("Old name") === 2 && P.bosses.d1 === 1 && Object.keys(P.bosses).length === 2, "medals saved by name were lost: " + JSON.stringify(P.bosses));
+  });
+  check("Play shows today's goal, the next boss and worlds, and a drill returns where it started", () => {
+    const a = studied("A", 12), b = deck("B", 8); flash("Solo", [["1", "one"], ["2", "two"]]);
+    P.goal = 30; P.today = { day: dayKey(), count: 12 };
+    go("play");
+    assert($("#play-goal").textContent.includes("18 cards to go"), "goal: " + $("#play-goal").textContent);
+    assert($("#worlds").children.length === 2, "one world per parent or single deck");
+    assert(/^Face /.test($("#boss-go").textContent) && $("#next-boss").textContent.includes("Guards A"), "ready boss not offered: " + $("#next-boss").textContent);
+    $("#play-scope").value = "tree:Solo"; $("#play-scope").dispatchEvent(new Event("change"));
+    assert($("#quick-survival").textContent === "2", "Cards from did not narrow Quick Play");
+    $("#play-scope").value = "all"; $("#play-scope").dispatchEvent(new Event("change"));
+    [...$("#worlds").children].find(w => w.textContent.includes("Test")).click();
+    assert(!$("#view-world").classList.contains("hidden") && $("#world-stages").children.length === 2, "world did not open");
+    startBoss(stage(a)); pick(); endDrill();
+    assert($("#btn-back").textContent === "Back to Test", "results forgot the world"); $("#btn-back").click();
+    assert(!$("#view-world").classList.contains("hidden"), "did not go back to the world");
+    go("play"); $("#quick-start").click(); endDrill();
+    assert(!$("#view-play").classList.contains("hidden"), "leaving a drill did not return to Play");
+    go("library"); startDrill(b, "every"); endDrill();
+    assert(!$("#view-library").classList.contains("hidden"), "leaving a drill did not return to Decks");
+  });
+  check("The drill menu holds the card tools and closes with Escape without ending the drill", () => {
+    startDrill(deck("Menu", 3), "every");
+    $("#btn-dmenu").click(); assert($("#d-suspend").offsetParent && $("#btn-timer").offsetParent, "menu is empty");
+    key("Escape"); assert(S && $("#d-menu").classList.contains("hidden"), "Escape ended the drill or left the menu open");
+    $("#btn-dmenu").click(); $("#d-flag").click();
+    assert($("#d-menu").classList.contains("hidden") && !$("#d-flag-bar").classList.contains("hidden"), "flag colors did not open");
+    $("#btn-pause").click(); assert($("#btn-pause").getAttribute("aria-label") === "Resume" && $("#btn-pause svg"), "pause button lost its icon");
+  });
+
+  check("Card text stays readable on a deck's own white label in a dark theme", () => {
+    const theme = document.documentElement.dataset.theme;
+    try {
+      document.documentElement.dataset.theme = "dark";
+      const d = deck("Paint", 2);
+      Object.assign(d.cards[0], { html: '<p><span style="background:#fff"><b>word</b> <i style="color:#c00">red</i></span></p>' });
+      startDrill(d, "every");
+      const [b, i] = [$("#d-q b"), $("#d-q i")].map(e => getComputedStyle(e).color);
+      assert(b === "rgb(22, 32, 42)" && i === "rgb(204, 0, 0)", "colors: " + b + ", " + i);
+    } finally { if (theme) document.documentElement.dataset.theme = theme; else delete document.documentElement.dataset.theme; }
+  });
+
+  // ---------- Studying: new cards asked twice, better wrong answers, the order of Due Now, memory hooks ----------
+  const answerCard = (right = true) => { // answers whatever kind of question is up
+    if (S.think && !S.revealed) $("#btn-think").click();
+    if (S.flip) { revealAnswer(); gradeFlip(right ? 3 : 1); return; }
+    if (S.typing) { S.typedResult = right; answer(null); return; }
+    pick(right);
+  };
+  check("A new card you get right comes back once, from memory, and keeps its review date", () => {
+    P.askTwice = true;
+    const d = deck("Twice", 9); startDrill(d, "every");
+    const first = S.card; pick();
+    const due = first.due, reps = first.reps;
+    assert(S.once.has(first.id) && !S.done.has(first.id) && S.queue.indexOf(first.id, 1) === 7, "not queued again after 6 cards");
+    assert(/coming back in a few cards/.test($("#d-flash").textContent), $("#d-flash").textContent);
+    for (let i = 0; i < 6; i++) { nextCard(); assert(S.card !== first, "came back too soon"); pick(); }
+    nextCard();
+    assert(S.card === first && S.think && $("#d-choices").classList.contains("hidden"), "not asked from memory");
+    assert(/from memory/.test($("#d-flash").textContent), $("#d-flash").textContent);
+    answerCard();
+    assert(first.due === due && first.reps === reps && S.done.has(first.id) && !S.once.has(first.id), "the second answer moved the review date");
+    assert(S.queue.filter(id => id === first.id).length === 2, "asked a third time");
+  });
+  check("Missing a new card the second time sends it back to learning, and undo restores the first answer", () => {
+    P.askTwice = true;
+    const d = deck("Slip", 4); startDrill(d, "every");
+    const first = S.card; pick();
+    const after = JSON.stringify(first);
+    while (true) { nextCard(); if (S.card === first) break; pick(); }
+    answerCard(false);
+    assert(S.missed.has(first.id) && !S.once.has(first.id) && first.lapses === 1, "the miss did not count");
+    undoLast();
+    assert(JSON.stringify(first) === after && S.once.has(first.id) && !S.missed.has(first.id) && S.card === first, "undo lost the first answer");
+  });
+  check("Asking twice stops for the last cards, seen cards, hands-free and when it's off", () => {
+    P.askTwice = true;
+    let d = deck("Two", 2); startDrill(d, "every"); pick();
+    assert(!S.once.size, "asked again with one card left");
+    d = deck("Seen", 5); d.cards.forEach(c => { c.seen = true; c.stab = 5; c.last = Date.now() - 6 * DAY; c.due = Date.now() - DAY; });
+    startDrill(d, "every"); pick(); assert(!S.once.size, "asked a review twice");
+    P.askTwice = false; startDrill(deck("Off", 5), "every"); pick(); assert(!S.once.size, "asked again while off");
+  });
+  check("Wrong choices look like the answer, answer similar questions and never mean the same", () => {
+    const d = flash("Ports", [["What port does SSH use?", "22"], ["What port does HTTPS use?", "443"], ["What port does DNS use?", "53"], ["What port does Telnet use?", "23"],
+      ["Which cable is used in a star topology?", "Twisted pair cable"], ["What does a router do?", "It forwards packets between networks"], ["Who owns an IP range?", "The registry that assigned it"]]);
+    for (let i = 0; i < 6; i++) assert(flashChoices(d, d.cards[0]).slice().sort().join() === "22,23,443,53", "choices: " + flashChoices(d, d.cards[0]));
+    const s = flash("Verbs", [["ver", "to see, to watch"], ["mirar", "to watch, to look at"], ["comer", "to eat"], ["beber", "to drink"], ["correr", "to run"], ["la mesa", "the table"]]);
+    for (let i = 0; i < 6; i++) { const c = flashChoices(s, s.cards[0]); assert(!c.includes("to watch, to look at") && !c.includes("the table") && c.length === 4, "verbs: " + c.join(" | ")); }
+    const same = flash("Same", [["Does DNS use TCP or UDP?", "TCP and UDP"], ["Does SIP use TCP or UDP?", "UDP/TCP"], ["Does SSH use TCP or UDP?", "TCP"], ["Does DHCP use TCP or UDP?", "UDP"], ["What layer is TCP?", "Transport"]]);
+    assert(flashChoices(same, same.cards[0]).slice().sort().join() === "TCP,TCP and UDP,Transport,UDP", "same answer offered twice: " + flashChoices(same, same.cards[0]));
+  });
+  check("An answer you've confused before is always one of the choices", () => {
+    const d = flash("Mixed up", [["red", "rojo"], ["blue", "azul"], ["green", "verde"], ["black", "negro"], ["white", "blanco"], ["table", "una mesa muy grande"]]);
+    d.cards[0].mix = [{ id: d.cards[5].id, left: 2, at: 1 }];
+    startDrill(d, "every");
+    assert(S.card.choices.includes("una mesa muy grande") && S.card.choices.length === 4, S.card.choices.join());
+    d.cards[0].mix[0].left = 0;
+    assert(!drillChoices(d, d.cards[0]).includes("una mesa muy grande"), "kept offering a mix-up that was cleared");
+  });
+  check("Due Now starts with the reviews you're about to forget and mixes new cards in", () => {
+    const now = Date.now(), d = deck("Order", 60); d.newPerDay = 30;
+    d.cards.forEach((c, i) => { if (i < 40) Object.assign(c, { seen: true, stab: 10, diff: 5, reps: 2, last: now - (11 + i * 5) * DAY, due: now - DAY }); });
+    const ids = dueMix(d, 25), at = ids.map(id => d.cards.findIndex(c => c.id === id));
+    assert(ids.length === 25 && new Set(ids).size === 25, "wrong size " + ids.length);
+    assert(at.filter(i => i >= 40).length === 5 && at[0] < 40, "new cards: " + at);
+    assert(at.filter(i => i < 40).every(i => i < 20), "a long-forgotten review came before a fresh one: " + at);
+    assert(dueMix(d, 500).length === 60, "a full session left cards out: " + dueMix(d, 500).length);
+    assert(dueMix(d, 1).length === 1 && dueMix(deck("New", 3), 5).length === 1, "small sessions");
+  });
+  check("Memory strength counts what you'd still remember today", () => {
+    const now = Date.now(), d = deck("Strength", 5);
+    [[10, 0], [10, 10], [10, 30], [10, 4000]].forEach(([stab, ago], i) => Object.assign(d.cards[i], { seen: true, stab, diff: 5, last: now - ago * DAY, due: now }));
+    const m = memoryNow([d], now);
+    assert(m.total === 5 && m.seen === 4 && m.strong === 2 && m.fading === 1 && m.weak === 1, JSON.stringify(m));
+    assert(Math.abs(recallNow(d.cards[1], now) - 0.9) < 0.001 && recallNow(d.cards[4], now) === 0, "recall at the due date should be 90%");
+    d.cards[0].suspended = true; assert(memoryNow([d], now).total === 4, "suspended cards count");
+  });
+  check("Memory hooks: write one after a miss, use it as a hint, and it counts as Hard", () => {
+    const d = flash("Hooks", [["gato", "cat"], ["perro", "dog"], ["pez", "fish"], ["pato", "duck"], ["vaca", "cow"], ["oso", "bear"]]); startDrill(d, "every");
+    const c = S.card; pick(false);
+    assert(!$("#d-hook").classList.contains("hidden") && $("#d-hook").textContent === "Add a memory hook", "no offer after a miss: " + $("#d-hook").textContent);
+    $("#d-hook button").click(); $("#d-hook input").value = "  A gate   for the cat "; $("#d-hook form").requestSubmit();
+    assert(c.hook === "A gate for the cat" && /Your hook: A gate for the cat/.test($("#d-hook").textContent), "hook not saved: " + c.hook);
+    nextCard(); assert($("#btn-hook").classList.contains("hidden"), "hint offered on a card without a hook"); pick();
+    assert($("#d-hook").classList.contains("hidden") || !$("#d-hook").textContent, "offered a hook after a right answer");
+    S = null; startDrill(d, "every");
+    assert(S.card === c && !$("#btn-hook").classList.contains("hidden"), "no hint button");
+    key("j"); assert(S.assisted && /A gate for the cat/.test($("#d-flash").textContent) && $("#btn-hook").classList.contains("hidden"), "J did not show the hook");
+    pick(); assert(S.undo.origGrade === 2, "a hinted answer should count as Hard, not " + S.undo.origGrade);
+    S = null; startDrill(d, "every"); openDrillEditor(); const box = $("#d-editor").querySelector('[aria-label="Memory hook"]'); assert(box.value === "A gate for the cat", "editor misses the hook");
+    updateCard(c, { q: c.q, a: c.a, explain: "New note" }); assert(c.hook === "A gate for the cat" && c.explain === "New note", "importing the deck again lost the hook");
+    assert(!JSON.stringify(deckExportJson(d)).includes("A gate"), "a shared deck carries your own hooks");
+    box.value = ""; [...$("#d-editor").querySelectorAll("button")].find(b => b.textContent === "Save card").click();
+    assert(!("hook" in c), "an emptied hook stayed");
+  });
+  check("Memory hooks sync between devices and stay off in Ironman", () => {
+    const base = deck("Sync", 2), a = JSON.parse(JSON.stringify(base)), b = JSON.parse(JSON.stringify(base));
+    a.cards[0].hook = "from the phone"; a.cards[0].mod = Date.now(); b.cards[1].hook = "from the PC"; b.cards[1].mod = Date.now();
+    const m = mergeDeck(a, b, makeSyncBase({ decks: [base] }).decks[base.id]).deck;
+    assert(m.cards[0].hook === "from the phone" && m.cards[1].hook === "from the PC", JSON.stringify(m.cards.map(c => c.hook)));
+    const d = deck("Iron", 3); d.cards[0].hook = "no peeking"; P.challenges.ironman = true;
+    startDrill(d, "every"); assert($("#btn-hook").classList.contains("hidden"), "hint in Ironman");
+    key("j"); assert(!S.assisted, "J worked in Ironman");
+  });
+
+  // ---------- Fights: tricks, payback, a monster's page, the tower, the book and a buddy ----------
+  check("Each trick changes the fight, and only from Silver up", () => {
+    const d = studied("Trick", 12); startBoss(stage(d));
+    assert(S.trick === "" && !$("#d-boss .trick").textContent.trim(), "Bronze has a trick");
+    const fight = trick => { startBoss(stage(d)); S.streak = 0; S.trick = trick; };
+    fight("hide"); pick(); assert(S.bossHp === 95 || S.bossHp === 92, "thick hide: " + S.bossHp);
+    nextCard(); pick(); nextCard(); const at = S.bossHp; pick(); assert(at - S.bossHp >= 10, "a 3 combo should get through thick hide");
+    fight("regrow"); S.bossHp = 50; pick(false); assert(S.bossHp === 65, "regrowth: " + S.bossHp); nextCard(); S.bossHp = 95; pick(false); assert(S.bossHp === 100, "healed past full");
+    fight("glass"); pick(false); assert(S.hearts === 1, "glass jaw should cost two hearts"); nextCard(); pick(); assert([85, 77].includes(S.bossHp), "glass jaw damage: " + S.bossHp);
+    fight("nimble"); S.noTimer = false; S.dur = 1000; S.start = performance.now() - 700; pick(); assert(S.bossHp === 95, "quick feet: " + S.bossHp);
+    P.bosses[d.id] = 1; assert(Object.keys(TRICKS).includes(trickOf(d.id)) && trickOf(d.id) === trickOf(d.id), "a monster's trick should stay the same");
+    assert([...Array(40).keys()].every(i => trickOf("x" + i, false) !== "nimble"), "quick feet without a timer");
+    startBoss(stage(d)); assert(S.boss.fight === 2 && S.trick, "Silver has no trick");
+  });
+  check("A missed card comes back in a fight and hits harder when you get it", () => {
+    const d = studied("Payback", 12); startBoss(stage(d));
+    const c = S.card; pick(false);
+    assert(S.owed.has(c.id) && S.queue.indexOf(c.id, 1) === 5, "not back after 4 cards: " + S.queue.indexOf(c.id, 1));
+    nextCard(); $("#btn-undo").click(); assert(!S.owed.size && S.hearts === 3 && S.queue.length === 12, "undo kept the debt");
+    pick(false); for (let i = 0; i < 4; i++) { nextCard(); sayIdk(); S.hearts = 3; S.queue.splice(S.idx + 4, 1); }
+    nextCard(); assert(S.card === c, "wrong card"); const hp = S.bossHp; S.streak = 0; S.start = performance.now() - 5000; S.dur = 8000; pick();
+    assert(hp - S.bossHp === 20 && !S.owed.has(c.id) && /Payback/.test($("#d-boss").textContent), "payback hit for " + (hp - S.bossHp));
+  });
+  check("Gold fights hide the choices, and hands-free doesn't grade a fight", () => {
+    const d = studied("Gold", 12); P.bosses[d.id] = 2; P.handsFree = true;
+    startBoss(stage(d)); assert(S.boss.fight === 3 && S.think && !S.flip && $("#d-choices").classList.contains("hidden"), "choices are showing");
+    key(" "); assert(!$("#d-choices").classList.contains("hidden"), "Space did not show them");
+  });
+  check("A buried card stays out for the rest of a fight", () => {
+    const d = studied("Bury", 8); startBoss(stage(d)); S.bossHp = S.bossMax = 1e6;
+    const c = S.card; buryCurrentCard();
+    for (let i = 0; i < 20; i++) { assert(S.card !== c, "the buried card came back"); pick(); nextCard(); }
+  });
+  check("A monster's page shows what each medal needs, and a review from there comes back to it", () => {
+    const d = studied("Page", 30, 12); d.cards.slice(0, 4).forEach(c => c.due = Date.now() - DAY); d.newPerDay = -1;
+    go("play"); openBoss(stage(d));
+    assert(!$("#view-boss").classList.contains("hidden") && $("#fight-go").textContent === "Fight for Bronze", "page did not open");
+    assert([...document.querySelectorAll("#boss-tiers .state")].map(x => x.textContent).join() === "Ready,Study 3 more,Study 18 more", $("#boss-tiers").textContent);
+    assert($("#boss-study").textContent === "Review 4 due first" && !$("#boss-buddy"), $("#boss-head").textContent);
+    $("#boss-study").click(); assert(S && !S.practice, "review did not start"); pick(); endDrill();
+    assert($("#btn-back").textContent === "Back to " + bossName(d.id), $("#btn-back").textContent); $("#btn-back").click();
+    assert(!$("#view-boss").classList.contains("hidden"), "did not come back to the monster");
+    $("#btn-boss-back").click(); assert(!$("#view-play").classList.contains("hidden"), "Back did not lead to Play");
+    openWorld("Test"); $("#world-stages .acts .btn:last-child").click(); $("#btn-boss-back").click(); assert(!$("#view-world").classList.contains("hidden"), "Back did not lead to the world");
+  });
+  check("Silver and Gold stay reachable in a huge deck", () => {
+    const d = studied("Huge", 2000, 0); assert(stage(d).needs.join() === "0,10,100,300", stage(d).needs.join());
+    assert(worldBoss(parent()).needs.join() === "0,25,250,1000", worldBoss(parent()).needs.join());
+  });
+  const killFloor = () => { let n = 0; while (S.bossHp > 0 && n++ < 60) { if (S.locked) nextCard(); answerCard(); } if (!S.choosing) nextCard(); };
+  check("The tower: floors, power-ups that add up, hearts that carry over, and pay for new floors only", () => {
+    ["A", "B", "C", "D"].forEach(n => studied(n, 8)); go("play");
+    const before = JSON.stringify([...decks.values()].flatMap(d => d.cards.map(c => [c.due, c.stab, c.right])));
+    assert($("#tower-go") && $("#tower .stairs").children.length === 5, "tower is not open"); $("#tower-go").click();
+    assert(S.tower.floor === 1 && S.practice && S.bossHp === floorHp(1) && S.hearts === 3, "floor 1 did not start");
+    answerCard(false); assert(S.hearts === 2, "a miss is free");
+    killFloor(); assert(S.choosing && !$("#d-boons").classList.contains("hidden") && document.querySelectorAll(".boon").length === 3, "no power-ups after floor 1");
+    assert($("#btn-undo").disabled && P.stats.towerBest === 1 && S.tower.coins === 100, "floor 1 did not pay");
+    const offer = S.tower.offer; nextCard(); assert(S.tower.offer === offer && S.choosing, "the offer changed");
+    S.tower.offer = [BOONS.find(b => b.id === "claws"), BOONS.find(b => b.id === "heart"), BOONS.find(b => b.id === "guard")]; showBoons();
+    key("2"); assert(S.tower.floor === 2 && S.hearts === 3 && !S.choosing && $("#d-boons").classList.contains("hidden"), "2 did not take the heart");
+    takeBoon("claws"); takeBoon("guard"); S.streak = 0; S.trick = ""; S.start = performance.now() - 7000; S.dur = 8000;
+    answerCard(false); assert(S.hearts === 3 && !S.guard, "iron skin did not save the heart"); nextCard();
+    S.streak = 0; S.start = performance.now() - 7000; const hp = S.bossHp; answerCard(); assert(hp - S.bossHp === 14, "sharper claws: " + (hp - S.bossHp));
+    for (let f = 2; f < 5; f++) { killFloor(); S.hearts = 3; S.tower.offer = [BOONS[0]]; pickBoon("claws"); }
+    assert(S.tower.floor === 5 && S.boss.world, "floor 5 should be guarded by a world: " + S.boss.name);
+    killFloor(); assert(S.hearts === 4, "a guardian should give a heart back");
+    pickBoon("claws"); S.hearts = 1; S.guard = 0; S.trick = ""; answerCard(false); nextCard();
+    assert(!$("#view-summary").classList.contains("hidden") && /New best: floor 5/.test($("#s-title").textContent), $("#s-title").textContent);
+    assert(P.stats.towerBest === 5 && P.stats.floors === 5 && P.tokens >= 2, "record or tokens missing");
+    assert(before === JSON.stringify([...decks.values()].flatMap(d => d.cards.map(c => [c.due, c.stab, c.right]))), "climbing moved review dates");
+    $("#btn-replay").click(); killFloor(); assert(S.tower.coins === 0 && P.stats.towerBest === 5 && P.stats.floors === 6, "an old floor paid again");
+    endDrill(); assert(!$("#view-summary").classList.contains("hidden") && !$("#view-drill").classList.contains("choosing"), "leaving between floors got stuck");
+  });
+  check("The tower opens at 25 studied cards, keeps its line-up all day and tops up small decks", () => {
+    studied("A", 6); studied("B", 6); deck("C", 9); go("play"); assert(!$("#tower-go") && /12 of 25/.test($("#tower").textContent), $("#tower").textContent);
+    startTower(); assert(!S, "a closed tower let you in");
+    ["D", "E", "F"].forEach(n => studied(n, 6));
+    const line = () => { const l = towerLine(bossRows()); return [1, 2, 3, 4, 5, 6].map(n => floorBoss(l, n).key).join(); };
+    assert(line() === line(), "the line-up changes between looks");
+    startTower(); assert(S.blitzPool.length >= Math.ceil(floorHp(1) / 10) && S.blitzPool.every(id => cardById(id).seen), "floor cards");
+    S.boons.bite = 1; const c = S.card; S.owed.add(c.id); enterFloor(9);
+    assert(S.blitzPool.length === Math.min(30, Math.ceil(floorHp(9) / 10)) && S.bossHp === Math.round(floorHp(9) * 0.9), "pool " + S.blitzPool.length);
+    assert(S.queue.indexOf(c.id) === 2 && S.queue.filter(id => id === c.id).length === 1, "a card you owe did not follow you up");
+  });
+  check("A beaten monster can be your buddy: it joins drills, helps in the tower and syncs", () => {
+    const d = studied("Pal", 30); P.bosses[d.id] = 2; studied("Pal 2", 10); openBoss(stage(d)); $("#boss-buddy").click();
+    assert(P.buddy.key === d.id && $("#boss-buddy").getAttribute("aria-pressed") === "true", "not set");
+    startDrill(d, "every"); assert(!$("#d-buddy").classList.contains("hidden") && $("#d-buddy svg"), "not on the card"); pick(); assert($("#d-buddy").classList.contains("cheer"), "did not cheer");
+    const b = buddyBoon(d.id); startTower(); assert((b.id === "guard" ? S.guard : S.boons[b.id]) === 2, "a Silver buddy should bring its boon twice");
+    assert($("#d-buddy").classList.contains("hidden") && $("#d-boss .pal"), "not in the ring");
+    const base = { ...defaultProfile() }, l = { ...defaultProfile(), buddy: { key: "a", color: "#fff" }, mod: 5 };
+    assert(mergeProfile(l, { ...defaultProfile(), mod: 9 }, base).buddy.key === "a", "sync lost the buddy");
+    openBoss(stage(d)); $("#boss-buddy").click(); assert(P.buddy === null, "can't send it home"); go("play"); assert(!$("#play-goal").textContent.includes("null"), "null on screen");
+  });
+  check("The monster book lists every monster and keeps sleeping ones as shapes", () => {
+    const a = studied("A", 12); studied("B", 6, 0); P.bosses[a.id] = 1; go("play"); $("#btn-book").click();
+    const mons = [...document.querySelectorAll("#book-list .mon")];
+    assert(mons.length === 3 && /1 of 3 monsters beaten/.test($("#book-sum").textContent), $("#book-sum").textContent);
+    assert(mons.filter(m => m.querySelector(".asleep")).length === 2 && mons.some(m => m.getAttribute("aria-label") === `${bossName(a.id)}, guards A, Bronze medal`), mons.map(m => m.getAttribute("aria-label")).join(" | "));
+    mons.find(m => /guards A,/.test(m.getAttribute("aria-label"))).click(); $("#btn-boss-back").click(); assert(!$("#view-book").classList.contains("hidden"), "Back did not lead to the book");
+  });
+  check("Fight contracts are only for people who fight, and the day's list never changes midway", () => {
+    const list = () => contractsToday().map(c => c.key).join(), all = [...CT_KINDS, ...CT_ARENA].map(k => k.id);
+    delete P.ct; const plain = list(); P.stats.bossWins = 3; assert(list() === plain && !P.ct.arena, "today's contracts changed after a win");
+    delete P.ct; list(); assert(P.ct.arena && contractsToday().every(c => all.includes(c.kind)), "fight contracts never join");
+    const m = mergeProfile({ ...defaultProfile(), ct: { ...P.ct } }, { ...defaultProfile(), ct: { ...P.ct } }, defaultProfile()); assert(m.ct.arena, "sync changed today's contracts");
+    P.ct.reroll = 0; const c = contractsToday()[0]; ctBump(c.kind, c.goal, c.kind === "combo"); assert(P.ct.done.includes(c.key), "contract did not finish");
+  });
+  check("Typing in the deck search doesn't redraw the Play screen until you go back to it", () => {
+    studied("A", 12); go("play"); const first = $("#worlds").firstChild; go("library"); renderLibrary(); assert($("#worlds").firstChild === first, "Play was redrawn out of sight");
+    studied("B", 12); renderLibrary(); go("play"); assert($("#worlds").firstChild !== first && /12|24/.test($("#worlds").innerHTML), "Play is out of date");
+  });
+  check("Next and the grades stay on screen, however long the back of a card is", () => {
+    const inView = q => { const r = $(q).getBoundingClientRect(); return r.height > 0 && r.top >= 0 && r.bottom <= innerHeight + 1; };
+    const long = "<p>A line of the back.</p>".repeat(150), d = studied("L", 4); d.cards.forEach(c => { c.due = 0; c.ahtml = long; });
+    P.autoNext = false; startDrill(d, "every");
+    assert($("#d-dock").dataset.state === "ask" && !inView("#btn-next"), "Next shows before you answer");
+    pick(false); assert($("#d-dock").dataset.state === "bad" && document.documentElement.scrollHeight > innerHeight * 2, "the card isn't long enough to test: " + document.documentElement.scrollHeight);
+    assert(inView("#btn-next") && inView("#d-answer"), "Next or the right answer is off the screen after a miss");
+    scrollTo(0, 900); $("#btn-next").click(); assert(scrollY === 0, "the next card started scrolled down");
+    const f = flash("F", [["a", "1"], ["b", "2"], ["c", "3"], ["e", "4"]]); f.answerModes = ["flip"]; f.cards.forEach(c => { c.ahtml = long; });
+    startDrill(f, "every"); revealAnswer(); scrollTo(0, 0);
+    assert($("#d-dock").dataset.state === "grade" && [...$("#d-grades").children].length === 4 && inView("#d-grades"), "the grades are off the screen");
+    startDrill(studied("P", 4), "every"); pick(true); assert($("#d-feedback").classList.contains("bare"), "a card with nothing on its back still opened a panel");
+  });
+  check("After an answer the page slides up to show what's new, and keeps the question in sight", () => {
+    const dock = () => $("#d-dock").getBoundingClientRect().top, top = q => $(q).getBoundingClientRect().top, end = q => $(q).getBoundingClientRect().bottom;
+    P.autoNext = false; P.firstLook = false; const d = studied("S", 6); d.answerModes = ["flip"]; startDrill(d, "every"); slideUp("auto"); assert(scrollY === 0, "it moved before you answered");
+    // a back that fits once the bar and the rail are out of the way
+    S.card.ahtml = "<div class='grow'>back</div>"; revealAnswer();
+    for (let h = 20; end("#d-ahtml") < dock() + 30 && h < 4000; h += 10) $("#d-ahtml .grow").style.height = h + "px"; // in any window, until the buttons cover it
+    assert(end("#d-ahtml") > dock(), "the back wasn't covered, so there's nothing to test"); slideUp("auto");
+    assert(end("#d-ahtml") <= dock() + 1, `still ${Math.round(end("#d-ahtml") - dock())}px under the buttons`); assert(top("#d-q") >= 0, "the question went off the screen");
+    const y = scrollY; slideUp("auto"); assert(y > 0 && scrollY === y, "it kept moving"); gradeFlip(3); assert(scrollY === 0, "the next card started scrolled down");
+    // a question taller than the screen: the answer still shows
+    S.card.html = `<div style="height:${innerHeight * 1.5}px">tall</div>`; S.card.ahtml = "<p>back</p>"; S.card.q = "tall"; S.idx = S.queue.indexOf(S.card.id); nextCard(); revealAnswer(); slideUp("auto");
+    assert(top("#d-ahtml") < dock() - 10, `the back starts ${Math.round(top("#d-ahtml") - dock())}px under the buttons`);
+  });
+  check("Stats sums up memory by world: eight at a time, decks listed when you open one", () => {
+    for (let i = 0; i < 10; i++) for (const part of ["One", "Two"]) { const d = studied("x", 2, part === "One" ? 2 : 0); d.title = `World ${i} \u203a ${part}`; }
+    go("stats"); const rows = () => document.querySelectorAll("#st-decks .stw").length;
+    assert(rows() === 8 && $("#st-more").textContent === "Show all 10 worlds", rows() + " rows, " + $("#st-more").textContent);
+    $("#st-more").click(); assert(rows() === 10 && $("#st-more").textContent === "Show fewer", "the rest did not show"); $("#st-more").click();
+    const first = $("#st-decks .stw"); assert(first.childElementCount === 1, "decks were drawn before the world was opened");
+    first.querySelector("summary").click();
+    assert(first.querySelectorAll(".stw-deck").length === 1 && first.textContent.includes("1 deck here not started yet"), first.textContent);
+    decks.clear(); go("stats"); assert(!$("#st-empty").classList.contains("hidden") && $("#st-worlds").classList.contains("hidden"), "an empty library shows an empty chart");
+  });
+  check("Everything in the shop has its own picture", () => {
+    for (const x of PETS) assert(PET_ART[x.id] && PET_ART[x.id].length % 7 === 0, "no picture for the pet " + x.id);
+    for (const x of BOXES) assert(CHEST_INK[x.id], "no chest for the box " + x.id);
+    for (const x of [...UPGRADES, ...OVERCLOCKS, ...CHALLENGES, ...STREAKS, ...ITEMS.filter(x => x.passive)]) assert(/^[0-9a-f]{16}$/.test(PIX[x.id]), "no icon for " + x.id);
+    for (const [tab] of SHOP_TABS) { shopTab = tab; go("shop"); assert($("#shop-body").textContent && !/undefined|NaN|\[object/.test($("#view-shop").textContent), "the " + tab + " tab is broken"); }
+  });
+  check("A killstreak shows up on the combo rail, not over the question", () => {
+    const d = studied("K", 8); d.cards.forEach(c => { c.due = 0; }); P.ks = ["uav", "care", "trophy"]; startDrill(d, "every");
+    for (let i = 0; i < 3; i++) { if (S.locked) nextCard(); pick(true); }
+    const ks = $("#ks"); assert(ks.classList.contains("show") && ks.textContent.includes("UAV"), "no callout: " + ks.textContent);
+    assert(ks.offsetTop + ks.offsetHeight <= $("#d-q").getBoundingClientRect().top + 2, `it covers the question: ${ks.offsetTop + ks.offsetHeight} > ${$("#d-q").getBoundingClientRect().top}`);
+  });
+  check("A power-up turning on doesn't move the question, and a buddy leaves the combo rail readable", () => {
+    const d = studied("P", 8), top = q => $(q).getBoundingClientRect().top; P.buddy = { key: "x", color: "#7b4bd6" }; startDrill(d, "every");
+    const was = top("#d-choices"); S.shield = S.second = S.pendUav = true; S.doubleLeft = 5; renderPowers();
+    assert($("#d-powers").children.length === 4 && $("#d-powers").offsetHeight > 0, "no chips"); assert(top("#d-choices") === was, `the answers moved by ${top("#d-choices") - was}px`);
+    const text = $("#d-railnext").getBoundingClientRect(); assert(top("#d-buddy") >= text.bottom, `the buddy covers ${text.bottom - top("#d-buddy")}px of "${$("#d-railnext").textContent}"`);
+  });
+  check("A card that draws its own box fills the question card, and plain cards keep their margins", () => {
+    const d = flash("Boxes", [["Boxed", "1"], ["Plain", "2"], ["c", "3"], ["e", "4"]]), wide = () => { const q = $("#d-q .card > *").getBoundingClientRect(), c = $("#view-drill .qcard").getBoundingClientRect(); return [q.width / c.width, q.top - c.top]; };
+    d.cards.forEach(c => { c.html = `<div class="${c.q === "Boxed" ? "wrap" : "bare"}">${c.q}</div>`; c.nt = "77"; });
+    d.ankiCss = { 77: ".anki.nt-77 .wrap { background: #fff; border-top: 6px solid red; box-shadow: 0 6px 24px rgba(0,0,0,.1); padding: 14px 14px 90px; max-width: 700px; margin: 0 auto; }" };
+    P.firstLook = false; startDrill(d, "ids", [d.cards[0].id, d.cards[1].id]); const [w, top] = wide();
+    assert(w > .98 && top <= 3, `the box is ${Math.round(w * 100)}% wide, ${top}px from the top`); assert($("#d-q .wrap").offsetHeight < 90, "the empty space under it stayed");
+    pick(); nextCard(); const [w2, top2] = wide(); assert(w2 < .97 && top2 > 10, "a plain card lost its margins");
+  });
+  check("In a dark theme a white card turns dark with readable words, and a deck's own night colors stay", () => {
+    const root = document.documentElement, was = root.dataset.theme, d = flash("Night", [["Day", "1"], ["Own", "2"], ["c", "3"], ["e", "4"]]);
+    const lum = c => c.match(/[\d.]+/g).slice(0, 3).map(v => v / 255).map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4).reduce((t, v, i) => t + v * [.2126, .7152, .0722][i], 0);
+    const css = (s, k) => getComputedStyle($("#d-q " + s))[k], ratio = (a, b) => (Math.max(lum(a), lum(b)) + .05) / (Math.min(lum(a), lum(b)) + .05);
+    d.cards.forEach(c => { c.nt = c.q === "Own" ? "79" : "78"; c.html = `<div class="w"><b>${c.q}</b> <i>chip</i></div>`; });
+    d.ankiCss = { 78: ".anki.nt-78 .w { background: #fff; color: #222; padding: 20px; } .anki.nt-78 i { background: #eef; }", 79: ".anki.nt-79 .w { background: #fff; } .anki.nt-79 .card.nightMode .w { background: rgb(32, 32, 32); color: rgb(120, 120, 120); }" };
+    P.firstLook = false; const go2 = theme => { root.dataset.theme = theme; startDrill(d, "ids", [d.cards[0].id, d.cards[1].id]); };
+    try {
+      go2("light"); assert(css(".w", "backgroundColor") === "rgb(255, 255, 255)" && css("b", "color") === "rgb(34, 34, 34)", "a light theme changed the card");
+      go2("dark"); assert(lum(css(".w", "backgroundColor")) < .18, "still a white card: " + css(".w", "backgroundColor")); assert(ratio(css("b", "color"), css(".w", "backgroundColor")) >= 4.5, "its words are too dark: " + css("b", "color"));
+      assert(ratio(css("i", "color"), css("i", "backgroundColor")) >= 4.5, "the words on its light label can't be read");
+      pick(); nextCard(); assert(css(".w", "backgroundColor") === "rgb(32, 32, 32)" && css("b", "color") === "rgb(120, 120, 120)", "the deck's own night colors changed");
+    } finally { if (was === undefined) delete root.dataset.theme; else root.dataset.theme = was; }
+  });
+  check("Cards keep their web links and nothing else a link can do, and @ suspends like in Anki", () => {
+    const box = el("div"); box.innerHTML = safeHtml('<a href="https://example.com/a" onclick="x()">Dictionary</a><a href="javascript:x()">Bad</a><a name="n">Plain</a>');
+    const [a, ...more] = box.querySelectorAll("a"); assert(a && !more.length && a.href === "https://example.com/a" && a.target === "_blank" && /noopener/.test(a.rel) && !a.hasAttribute("onclick") && box.textContent === "DictionaryBadPlain", box.innerHTML);
+    const d = deck("At", 4); startDrill(d, "every"); const c = S.card; key("@"); assert(c.suspended || c.susp, "@ did not suspend the card");
+  });
+  check("A monster flashes when it's hit, then gets its own color back", () => {
+    const d = studied("Flash", 12); startBoss(bossInfo(d.id, d.title, [d])); const fill = () => getComputedStyle($("#d-boss .sp-body")).fill, own = fill();
+    pick(); assert($("#d-boss").classList.contains("hit"), "no hit"); document.getAnimations().forEach(a => { if (a.effect.getComputedTiming().endTime < Infinity) a.finish(); });
+    assert(fill() === own && own !== "rgb(255, 255, 255)", `it stays ${fill()}, not ${own}`);
+  });
+  check("After a miss on a listening card you can hear the one you picked, instead of reading its label", () => {
+    const d = flash("Ear", [["A1", "hora"], ["A1", "cama"], ["A1", "mesa"], ["A1", "casa"]]); d.cards.forEach(c => { c.snd = ["asset:" + c.a]; }); d.answerModes = ["pick"]; P.firstLook = false;
+    const miss = () => { startDrill(d, "every"); if (S.think) showChoices(); pick(false); return $("#d-mix"); };
+    let mix = miss(); assert(!mix.classList.contains("hidden") && !/A1/.test(mix.textContent) && mix.querySelector("button"), mix.outerHTML);
+    d.cards.forEach(c => { delete c.snd; }); mix = miss(); assert(mix.classList.contains("hidden"), "it names a label: " + mix.textContent);
+  });
+  check("A sealed card starts as tall as the last one, so the answers don't jump", () => {
+    frameTall.q9 = 240; const f = scriptFrame("<p>x</p>", "9", null, "q"); assert(f.style.height === "240px" && f.getAttribute("sandbox") === "allow-scripts", f.outerHTML); delete frameTall.q9;
+    assert(!scriptFrame("<p>x</p>", "9", null, "q").style.height, "it guessed a height");
+  });
+  check("Hands-free and auto-next count down on the button they're about to press", () => {
+    const d = studied("H", 6), on = s => $(s).classList.contains("counting"); d.cards.forEach(c => { c.due = 0; });
+    P.handsFree = true; startDrill(d, "every"); assert(on("#btn-reveal") && !on("#btn-next"), "Show answer has no countdown");
+    revealAnswer(); assert(on("#d-grades .g3") && !on("#btn-reveal"), "Good has no countdown"); clearHf(); assert(!on("#d-grades .g3"), "the countdown outlives its timer");
+    P.handsFree = false; P.autoNext = true; startDrill(d, "every"); pick(false); assert(on("#btn-next"), "Next has no countdown after a miss");
+    $("#btn-stay").click(); assert(!on("#btn-next"), "Stay did not stop the countdown"); P.autoNext = false;
+  });
+  check("A first look shows the whole answer, and a covered part of a picture is uncovered in place", () => {
+    const f = flash("Look", [["What is osmosis?", "Water moving through a membrane toward the side with more dissolved in it"], ["b", "2"], ["c", "3"], ["e", "4"]]);
+    P.firstLook = true; startDrill(f, "every"); assert(S.looking, "no first look");
+    const box = $("#d-feedback").getBoundingClientRect(), text = $("#d-full").getBoundingClientRect(); assert(text.height > 20 && text.bottom <= box.bottom + 1 && text.width > box.width * .8, `the answer is squeezed: ${Math.round(text.width)} of ${Math.round(box.width)} wide`);
+    P.firstLook = false; const io = makeDeck({ title: "IO", cards: [] }); io.cards = buildIoCards({ q: "Name it", img: "data:image/gif;base64,R0lGODlhAQABAAAAACw=", masks: [{ l: .1, t: .1, w: .2, h: .2, label: "One" }, { l: .5, t: .5, w: .2, h: .2, label: "Two" }] }); decks.set(io.id, io);
+    startDrill(io, "every"); assert(document.querySelectorAll("#view-drill .io").length === 1 && $("#d-q .io .on") && !$("#d-q .io .shown"), "the picture isn't masked");
+    revealAnswer(); assert(document.querySelectorAll("#view-drill .io").length === 1 && $("#d-q .io .shown") && !$("#d-q .io .on"), "the picture shows twice, or stays covered");
+  });
+  check("Claim all takes every finished trophy once, and unclaimed ones come first", () => {
+    P.lifetime = 5000; P.stats.bestCombo = 60; P.level = 12; shopTab = "trophies"; go("shop");
+    const ready = trophyList().filter(trophyReady), coins = P.coins, owed = ready.reduce((n, t) => n + t.reward, 0);
+    assert(ready.length > 1 && $("#claim-all"), "nothing to claim: " + ready.length);
+    assert($("#shop-body .trophy .btn"), "the first trophies can't be claimed");
+    $("#claim-all").click();
+    assert(P.coins >= coins + owed && new Set(P.claimed).size === P.claimed.length && !trophyList().some(trophyReady) && !$("#claim-all"), "claim all missed or repeated one");
+  });
+  check("The deck editor opens on its cards, or on the add form when there are none", () => {
+    const d = deck("E", 3); openCards(d);
+    assert(!$("#ed-add-box").open && !$("#ed-set-box").open && $("#ed-heading").textContent === "E", "the forms are in the way");
+    const more = () => document.querySelector('#c-list [aria-label="More for this card"]');
+    assert(!$("#c-list .crow-tools"), "every card shows all its buttons"); more().click();
+    assert(document.querySelectorAll("#c-list .crow-tools").length === 1 && more().getAttribute("aria-expanded") === "true", "More did not open"); more().click(); assert(!$("#c-list .crow-tools"), "More did not close");
+    $("#c-search").value = "E1"; $("#c-search").dispatchEvent(new Event("input")); assert($("#c-shown").textContent === "1 card shown", $("#c-shown").textContent);
+    $("#btn-blank-main").click(); assert($("#ed-add-box").open && $("#ed-set-box").open && editDeck.title === "New deck", "a new deck hides its form");
+    newBlankDeck("Named", "mine"); assert($("#ed-add-box").open && !$("#ed-set-box").open, "a named deck asks for its name again"); decks.delete(editDeck.id);
+  });
+  check("Settings switches save, and dropping a file on the import page picks it", () => {
+    P.firstLook = true; P.askTwice = false; go("settings"); settingsTab("study");
+    assert($("#set-look").checked && !$("#set-twice").checked, "switches don't match the settings");
+    $("#set-look").click(); $("#set-twice").click(); assert(P.firstLook === false && P.askTwice === true, "a switch did not save");
+    show("new"); const dt = new DataTransfer(); dt.items.add(new File(["a :: b"], "words.txt", { type: "text/plain" }));
+    const zone = $('#view-new [data-pane="import"] .drop'); zone.dispatchEvent(new DragEvent("dragover", { bubbles: true, cancelable: true, dataTransfer: dt })); assert(zone.classList.contains("over"), "no sign that it can be dropped");
+    zone.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: dt }));
+    assert(!zone.classList.contains("over") && impFiles.length === 1 && $("#imp-files").textContent.includes("words.txt"), "the dropped file was not picked");
+    $("#imp-files .btn").click(); assert(!impFiles.length && $("#imp-files").classList.contains("hidden"), "Clear did not clear it");
   });
 
   const report = document.createElement("pre");
