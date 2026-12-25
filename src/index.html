@@ -12192,6 +12192,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
   }
 
   function tick() {
+    if (!S) return;
     const f = $("#d-fill");
     if (S.blitz) {
       const now = performance.now();
@@ -12829,8 +12830,9 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     fb.classList.toggle("bare", [...fb.children].every(c => c.classList.contains("hidden") || (c.tagName === "DIV" && ![...c.childNodes].some(n => n.nodeType !== 1 || !n.classList.contains("hidden")))));
     keyed($("#btn-next"), S.tower && !S.bossHp ? "Floor cleared" : bossOver() || S.practice && !S.boss && (S.idx >= S.queue.length || (S.survival && !livesLeft())) ? "See results" : "Next card", "Enter");
     $("#btn-next").focus({ preventScroll: true });
-    // Wait for the rest of the panel, and after typing for the keyboard to close. A picture may make it taller a moment later.
-    const at = Date.now(); setTimeout(slideUp, S.typing ? 350 : 20);
+    // Wait for the rest of the panel, for the keyboard to close after typing, and for a monster to finish its bite.
+    // A picture may make the panel taller a moment later.
+    const at = Date.now(); setTimeout(slideUp, S.boss ? 550 : S.typing ? 350 : 20);
     for (const im of fb.querySelectorAll("img")) if (!im.complete) im.addEventListener("load", () => { if (Date.now() - at < 1500) slideUp(); }, { once: true });
   }
   // After an answer, what's new (the mix-up, your hook, the back) can sit below the buttons, so the page slides up just far enough
@@ -12952,7 +12954,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
       if (pick) { e.preventDefault(); pick.click(); } else if (k === "escape") { e.preventDefault(); endDrill(); }
       return;
     }
-    const map = { "1": 0, "2": 1, "3": 2, "4": 3, a: 0, b: 1, c: 2, d: 3 };
+    const map = { "1": 0, "2": 1, "3": 2, "4": 3 };
     if (k === "p") { e.preventDefault(); if (S.paused) resumeDrill(); else pauseDrill(); return; }
     if (S.paused) return;
     if ((k === "s" && e.shiftKey) || k === "@") { e.preventDefault(); suspendCurrentCard(); return; } // @ is Anki's own key for it, and some decks say so on the card
