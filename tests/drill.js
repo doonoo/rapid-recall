@@ -4,6 +4,7 @@
   const failures = [];
   let passed = 0;
   function check(name, run) {
+    if (name.startsWith("Android") !== NATIVE) return; // Android's checks have a page of their own, inside a stand-in for the app (see run-browser.mjs).
     const random = Math.random;
     try {
       if (S) { clearTimeout(S.autoTimer); if (S.hfTimer) clearTimeout(S.hfTimer); }
@@ -564,6 +565,33 @@
           assert(panel.offsetWidth > 0 && doc.documentElement.scrollWidth <= width, "panel overflow at " + width);
           assert(buttons.every(b => b.scrollWidth <= b.clientWidth), "mode overflow at " + width);
           assert((buttons[0].offsetTop === buttons[2].offsetTop) === (width > 770), "wrong mode grid at " + width);
+        }
+      }
+    } finally { frame.remove(); }
+  });
+
+  if (window.getComputedStyle) check("The drill's top bar stays on one line on a phone in every mode", () => {
+    deck("Top bar", 12);
+    P.stats = { ...P.stats, survivalBest: 118, blitzBest: 164 };
+    const frame = document.createElement("iframe");
+    frame.style.cssText = "height:600px;border:0;position:fixed;top:0;left:0";
+    document.body.append(frame);
+    try {
+      const doc = frame.contentDocument;
+      for (const style of document.querySelectorAll("style")) if (style.textContent.includes(".d-top")) doc.head.append(style.cloneNode(true));
+      const wrap = doc.createElement("div");
+      wrap.className = "wrap"; doc.body.append(wrap);
+      for (const mode of ["due", "survival", "blitz"]) {
+        play(mode);
+        const lives = $("#d-lives");
+        assert(mode === "due" ? lives.classList.contains("hidden") : lives.textContent.includes("Best 1"), "wrong lives or best score in " + mode);
+        wrap.replaceChildren($(".d-top").cloneNode(true));
+        doc.querySelector("#d-pos").textContent = mode === "blitz" ? "34 \u00b7 R2" : "112/131";
+        const row = doc.querySelector(".d-where > div");
+        for (const width of [320, 360, 390, 412]) {
+          frame.style.width = width + "px";
+          assert(row.offsetHeight > 0 && row.offsetHeight < 30, mode + " wraps at " + width + ": " + row.offsetHeight + "px tall");
+          assert(row.scrollWidth <= row.clientWidth && doc.documentElement.scrollWidth <= width, mode + " is too wide at " + width);
         }
       }
     } finally { frame.remove(); }
@@ -2004,6 +2032,39 @@
     zone.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: dt }));
     assert(!zone.classList.contains("over") && impFiles.length === 1 && $("#imp-files").textContent.includes("words.txt"), "the dropped file was not picked");
     $("#imp-files .btn").click(); assert(!impFiles.length && $("#imp-files").classList.contains("hidden"), "Clear did not clear it");
+  });
+  check("Going back closes what's open, pauses a drill before ending it, and stops on Play", () => {
+    const d = deck("Back", 12), at = v => !$("#view-" + v).classList.contains("hidden");
+    assert(goUp() === false && at("play"), "Play isn't the last stop");
+    for (const v of ["library", "stats", "shop", "settings"]) { go(v); assert(goUp() && at("play"), v + " doesn't go back to Play"); }
+    go("library"); $("#btn-folders").click(); goUp();
+    assert(at("library") && $("#folder-mgr").classList.contains("hidden"), "the folder list stayed open");
+    openCards(d); assert(at("cards"), "the deck editor didn't open"); goUp(); assert(at("library"), "the deck editor doesn't go back to the decks");
+    openWorld("Test"); openBoss(stage(d)); assert(at("boss"), "no monster page");
+    goUp(); assert(at("world"), "a monster's page doesn't go back to its world");
+    goUp(); assert(at("play"), "a world doesn't go back to Play");
+    startDrill(d, "every");
+    openVol(); goUp(); assert($("#vol-panel").classList.contains("hidden") && !S.paused, "the sound panel stayed open");
+    $("#btn-dmenu").click(); goUp(); assert($("#d-menu").classList.contains("hidden") && !S.paused, "the menu stayed open");
+    key("E", { shiftKey: true }); goUp(); assert(!S.editing && !S.paused, "the card editor stayed open");
+    goUp(); assert(S.paused && at("drill"), "the first press didn't pause");
+    $("#btn-resume").click(); goUp(); assert(S && S.paused, "after resuming, one press ended the drill");
+    goUp(); assert(!S && at("play"), "the second press didn't end the drill");
+    // A quick right answer has no Next button when cards move on by themselves, so going back must not stop that.
+    P.autoNext = true; startDrill(d, "every"); pick(); const timer = S.autoTimer, stop = window.clearTimeout; let stopped = false;
+    window.clearTimeout = id => { stopped = stopped || id === timer; stop(id); };
+    try { goUp(); } finally { window.clearTimeout = stop; }
+    assert(S && at("drill"), "one press ended a drill with an answer showing");
+    assert(timer && !stopped, "going back left an answered card stuck");
+    goUp(); assert(at("summary"), "no results after going back twice");
+    goUp(); assert(at("play"), "the results don't go back");
+  });
+  check("Android: the app starts up fully, and hears a sign-in, coming back and the Back button", () => {
+    initSync();
+    assert(["appUrlOpen", "appStateChange", "backButton"].every(e => heard[e]), "only listens for " + Object.keys(heard));
+    go("stats"); heard.backButton({ canGoBack: false });
+    assert(!$("#view-play").classList.contains("hidden") && !left.length, "Back didn't go to Play");
+    heard.backButton({ canGoBack: false }); assert(left.join() === "minimize", "Back on Play didn't put the app away");
   });
 
   const report = document.createElement("pre");

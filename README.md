@@ -155,6 +155,7 @@ Each parent deck is a world on the Play screen, and its subdecks are the stages.
 | **T** / **H** | Timer / hands-free mode |
 | **M** / **E** / **Q** | Music / sound effects / Quiet mode |
 | **Esc** | End the session |
+| **Back** (Android) | Close what's open, pause the drill, or go back a screen |
 
 ## Ways to run it
 
