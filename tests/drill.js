@@ -1738,6 +1738,8 @@
     key("j"); assert(S.assisted && /A gate for the cat/.test($("#d-flash").textContent) && $("#btn-hook").classList.contains("hidden"), "J did not show the hook");
     pick(); assert(S.undo.origGrade === 2, "a hinted answer should count as Hard, not " + S.undo.origGrade);
     S = null; startDrill(d, "every"); openDrillEditor(); const box = $("#d-editor").querySelector('[aria-label="Memory hook"]'); assert(box.value === "A gate for the cat", "editor misses the hook");
+    updateCard(c, { q: c.q, a: c.a, explain: "New note" }); assert(c.hook === "A gate for the cat" && c.explain === "New note", "importing the deck again lost the hook");
+    assert(!JSON.stringify(deckExportJson(d)).includes("A gate"), "a shared deck carries your own hooks");
     box.value = ""; [...$("#d-editor").querySelectorAll("button")].find(b => b.textContent === "Save card").click();
     assert(!("hook" in c), "an emptied hook stayed");
   });
@@ -1898,6 +1900,13 @@
     for (let i = 0; i < 3; i++) { if (S.locked) nextCard(); pick(true); }
     const ks = $("#ks"); assert(ks.classList.contains("show") && ks.textContent.includes("UAV"), "no callout: " + ks.textContent);
     assert(ks.offsetTop + ks.offsetHeight <= $("#d-q").getBoundingClientRect().top + 2, `it covers the question: ${ks.offsetTop + ks.offsetHeight} > ${$("#d-q").getBoundingClientRect().top}`);
+  });
+  check("Hands-free and auto-next count down on the button they're about to press", () => {
+    const d = studied("H", 6), on = s => $(s).classList.contains("counting"); d.cards.forEach(c => { c.due = 0; });
+    P.handsFree = true; startDrill(d, "every"); assert(on("#btn-reveal") && !on("#btn-next"), "Show answer has no countdown");
+    revealAnswer(); assert(on("#d-grades .g3") && !on("#btn-reveal"), "Good has no countdown"); clearHf(); assert(!on("#d-grades .g3"), "the countdown outlives its timer");
+    P.handsFree = false; P.autoNext = true; startDrill(d, "every"); pick(false); assert(on("#btn-next"), "Next has no countdown after a miss");
+    $("#btn-stay").click(); assert(!on("#btn-next"), "Stay did not stop the countdown"); P.autoNext = false;
   });
   check("A first look shows the whole answer, and a covered part of a picture is uncovered in place", () => {
     const f = flash("Look", [["What is osmosis?", "Water moving through a membrane toward the side with more dissolved in it"], ["b", "2"], ["c", "3"], ["e", "4"]]);

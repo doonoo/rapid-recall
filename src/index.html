@@ -707,7 +707,7 @@ body.drilling .toast.show { transform: translate(-50%, 0); }
 .typeform input:focus { border-color: var(--accent); outline: none; }
 .qimg { display: block; max-width: 100%; max-height: min(42vh, 380px); object-fit: contain; border-radius: 8px; justify-self: center; background: var(--bg); }
 .aimg { display: block; max-width: 100%; max-height: 220px; object-fit: contain; border-radius: 6px; }
-.qtext.big { font-size: clamp(40px, min(16vw, calc((min(100vw, 760px) - 84px) / var(--len, 4))), 128px); line-height: 1.15; text-align: center; font-family: "Noto Serif Hebrew", "SBL Hebrew", "Times New Roman", serif; }
+.qtext.big { font-size: clamp(40px, min(max(72px, 16vw), calc((min(100vw, 760px) - 84px) / var(--len, 4))), 128px); line-height: 1.15; text-align: center; font-family: "Noto Serif Hebrew", "SBL Hebrew", "Times New Roman", serif; }
 .sel { border: 1px solid var(--line); background-color: var(--bg); border-radius: 8px; padding: 10px 32px 10px 12px; font-size: 16px; width: 100%; }
 .clist { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .crow { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px 12px; align-items: center; }
@@ -2545,12 +2545,13 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
 
   // The save status by the coins: a word when all is well (the rest is in its tooltip), the whole story when it isn't.
   function setPill(text, cls, short) { const p = $("#store-pill"); p.textContent = short || text; p.title = short ? text : ""; p.className = "pill" + (cls ? " " + cls : ""); }
-  function serialize(d) {
+  function deckJson(d) {
     const { example, ...rest } = d;
     // Imported flashcards build their wrong choices fresh each drill, so those aren't stored.
     rest.cards = (rest.cards || []).map(c => c.a ? (({ choices, answer, ...k }) => k)(c) : c);
-    return JSON.parse(JSON.stringify(rest));
+    return JSON.stringify(rest);
   }
+  const serialize = d => JSON.parse(deckJson(d));
   // Big decks (like a full Anki import) are too large for one saved record, so their cards are split across
   // extra records named <deckId>__p0, __p1 ... and put back together on load.
   const CHUNK = 150000, chunkCount = new Map(), partsBuf = new Map();
@@ -2756,15 +2757,16 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
   }
   $("#main-nav").addEventListener("click", e => { const b = e.target.closest("button[data-go]"); if (b) go(b.dataset.go); });
   // A row of chips that shows one [data-pane] of its screen at a time.
-  function paneTabs(bar, view) {
+  function paneTabs(bar, view, picked = () => {}) {
     const pick = id => {
       for (const b of $(bar).querySelectorAll("[data-tab]")) { const on = b.dataset.tab === id; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); }
       for (const p of $(view).querySelectorAll("[data-pane]")) p.classList.toggle("hidden", p.dataset.pane !== id);
+      picked(id);
     };
     $(bar).addEventListener("click", e => { const b = e.target.closest("[data-tab]"); if (b) pick(b.dataset.tab); });
     return pick;
   }
-  const settingsTab = paneTabs("#set-tabs", "#view-settings"), newTab = paneTabs("#new-tabs", "#view-new");
+  const settingsTab = paneTabs("#set-tabs", "#view-settings", id => { if (id === "backup") renderStorage(); }), newTab = paneTabs("#new-tabs", "#view-new");
   settingsTab("study"); newTab("import");
 
   // ---------- Game layer: coins, combos, crates, shop, levels, daily streak ----------
@@ -6720,10 +6722,8 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     };
     for (const e of root.querySelectorAll(".anki")) walk(e, null);
   }
-  const ankiCssText = deck => {
-    const src = deck.custom ? sourceDecks(deck) : [deck];
-    return src.map(d => Object.values(d.ankiCss || {}).join("\n")).join("\n");
-  };
+  // Subdecks from one import carry the same styles, so each is used once.
+  const ankiCssText = deck => [...new Set((deck.custom ? sourceDecks(deck) : [deck]).flatMap(d => Object.values(d.ankiCss || {})))].join("\n");
   function useAnkiCss(deck) {
     let st = document.getElementById("anki-css");
     if (!st) { st = document.createElement("style"); st.id = "anki-css"; document.head.append(st); }
@@ -8888,12 +8888,30 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     for (const d of decks.values()) for (const v of Object.values(d.ankiCss || {})) for (const m of String(v).matchAll(/asset:([\w-]+)/g)) ids.add(m[1]);
     return ids;
   }
+  // How much room your decks and progress take as saved text. Measuring a big library takes seconds, so each deck is measured once and
+  // then only after it changes, and the page gets a turn in between.
+  const deckBytes = new Map();
+  async function savedBytes() {
+    let sum = new Blob([JSON.stringify(P)]).size, t = performance.now();
+    for (const d of [...decks.values()]) {
+      if (d.example) continue;
+      let m = deckBytes.get(d.id);
+      if (!m || m.mod !== d.mod || m.n !== d.cards.length) {
+        if (performance.now() - t > 30) { await new Promise(r => setTimeout(r)); t = performance.now(); }
+        deckBytes.set(d.id, m = { mod: d.mod, n: d.cards.length, size: new Blob([deckJson(d)]).size });
+      }
+      sum += m.size;
+    }
+    return sum;
+  }
+  let storeRun = 0;
   async function renderStorage() {
-    const box = $("#st-store"); if (!box) return;
+    const box = $("#st-store"), run = ++storeRun; if (!box) return;
+    if (!box.childElementCount) box.textContent = "Measuring…";
     const rows = [];
     // Saved decks and progress: the text the app writes (100 MB allowed per app on your account, or ~5 MB in a browser).
     let dataBytes = 0;
-    try { for (const d of decks.values()) if (!d.example) dataBytes += new Blob([JSON.stringify(serialize(d))]).size; dataBytes += new Blob([JSON.stringify(P)]).size; } catch {}
+    try { dataBytes = await savedBytes(); } catch {}
     if (mode === "db") rows.push(storeRow("Decks and progress", dataBytes, 100e6, "Your cards, schedules, coins and settings. Estimated from what's saved."));
     else if (mode === "local" && localKind === "idb") rows.push(storeRow("Decks and progress", dataBytes, 0, "Saved on this device, in this browser. Save a backup file now and then: clearing the browser's site data erases it."));
     else if (mode === "local") rows.push(storeRow("Decks and progress", dataBytes, 5e6, "Saved in this browser only. Browsers allow about 5 MB."));
@@ -8947,6 +8965,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
         }
       } catch { rows.push(el("p", { class: "muted", style: "font-size:14px", text: "Couldn't check picture and audio storage right now." })); }
     }
+    if (run !== storeRun) return; // a newer look is on its way
     box.textContent = "";
     box.append(...rows);
     if (cleanBtn) box.append(el("div", {}, [cleanBtn]));
@@ -9087,7 +9106,8 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
 
   }
   function renderSettings() {
-    renderStorage(); renderReset(); renderSyncPanel();
+    if (!$('#view-settings [data-pane="backup"]').classList.contains("hidden")) renderStorage();
+    renderReset(); renderSyncPanel();
     const now = Date.now();
     // Last backup timestamp.
     const bkLast = $("#bk-last");
@@ -12026,6 +12046,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
       $("#d-deck").textContent = S.tower ? `Floor ${S.tower.floor}: ${S.boss.title}` : S.boss ? `${S.deck.title}, ${BOSS_TIERS[S.boss.fight].name} fight` : S.deck.title + " · " + shortTitle(home);
       if (!S.blitz && !S.timerOverride) { S.noTimer = !home.seconds; setTimerBtn(); }
     }
+    if (S.nuked) hideCallout(); // you moved on, so the nuke does too
     S.frozen = S.nuked = false;
     if (scrollY > 0) window.scrollTo(0, 0); // a long card may have been scrolled: the next one starts at its question
     S.paused = false; $("#d-paused").classList.add("hidden"); setPauseBtn(false);
