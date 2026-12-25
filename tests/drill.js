@@ -391,7 +391,7 @@
     assert($("#quick-starred").textContent === "0" && $("#quick-due").textContent === "1", "wrong folder");
     $("#deck-search").value = "English";
     $("#deck-search").dispatchEvent(new Event("input"));
-    assert($("#quick-play").classList.contains("hidden"), "stale Quick Play controls");
+    assert($("#quick-start").disabled && $("#play-scope").value === "search", "an empty search can still be played, or cannot be cleared from Play");
     libFilter = "all"; play("starred");
     assert(S.uniq === 1 && S.card === a.cards[0], "search ignored");
   });
@@ -561,7 +561,7 @@
           const panel = doc.querySelector("#quick-play");
           assert(panel.offsetWidth > 0 && doc.documentElement.scrollWidth <= width, "panel overflow at " + width);
           assert(buttons.every(b => b.scrollWidth <= b.clientWidth), "mode overflow at " + width);
-          assert((buttons[0].offsetTop === buttons[3].offsetTop) === (width > 770), "wrong mode grid at " + width);
+          assert((buttons[0].offsetTop === buttons[2].offsetTop) === (width > 770), "wrong mode grid at " + width);
         }
       }
     } finally { frame.remove(); }
@@ -1531,6 +1531,116 @@
       shopTab = "upgrades"; renderShop();
       assert($("#shop-body").children.length === UPGRADES.length, "Upgrades should list only upgrades");
     } finally { shopTab = prev; }
+  });
+
+  // Bosses
+  const studied = (name, count, seen = count) => { const d = deck(name, count); d.cards.forEach((c, i) => { if (i < seen) { c.seen = true; c.due = Date.now() + 5 * DAY; c.stab = 5; } }); return d; };
+  const stage = d => worldNodes(deckList()).flatMap(stageBosses).find(b => b.key === d.id);
+  check("A boss sleeps until enough of its deck is studied", () => {
+    const d = studied("Boss", 40, 9);
+    let b = stage(d);
+    assert(!b.ready && !b.tier && b.need === 10, "awake too early");
+    startBoss(b); assert(!S, "a sleeping boss could be fought");
+    d.cards[9].seen = true; b = stage(d);
+    assert(b.ready && b.tier === 1, "10 studied cards did not wake it");
+    P.bosses[d.id] = 1; b = stage(d);
+    assert(!b.ready && b.need === 20 && b.tier === 1, "Silver should need half the deck, with a Bronze rematch open");
+    P.bosses[d.id] = 2; d.cards.forEach((c, i) => c.seen = i < 39); assert(!stage(d).ready, "Gold needs every card");
+    d.cards[39].seen = true; assert(stage(d).ready && stage(d).tier === 3, "Gold never opens");
+    assert(!stage(studied("Tiny", 4)).exists, "a 4-card deck has a boss");
+  });
+  check("Winning a boss fight pays the medal once and leaves review dates alone", () => {
+    const d = studied("Boss", 12), before = JSON.stringify(d.cards.map(c => [c.due, c.stab, c.box, c.right]));
+    P.challenges = { wager: true }; P.coins = 1000;
+    startBoss(stage(d));
+    assert(S.boss && S.practice && !S.wager && !$("#d-boss").classList.contains("hidden"), "fight did not start cleanly");
+    assert(S.queue.length === 12 && S.bossHp === 100, "wrong cards or health");
+    let n = 0; while (S.bossHp > 0 && n++ < 30) { pick(); nextCard(); }
+    assert(!$("#view-summary").classList.contains("hidden") && n <= 10, "the fight did not end at 0 HP");
+    assert(P.bosses[d.id] === 1 && P.tokens === 1 && P.stats.bossWins === 1, "medal or token missing");
+    assert(!$("#s-reward").classList.contains("hidden") && $("#s-reward").textContent.includes("Bronze"), "reward not shown");
+    assert(before === JSON.stringify(d.cards.map(c => [c.due, c.stab, c.box, c.right])), "a fight moved review dates");
+    P.bosses[d.id] = 3;
+    startBoss(stage(d)); n = 0; while (S.bossHp > 0 && n++ < 40) { pick(); nextCard(); }
+    assert($("#s-reward").classList.contains("hidden"), "a rematch paid again");
+  });
+  check("Three misses lose a boss fight, and Undo gives back the heart and the damage", () => {
+    const d = studied("Boss", 12);
+    startBoss(stage(d));
+    pick(); const hp = S.bossHp; assert(hp < 100, "no damage"); nextCard();
+    $("#btn-undo").click(); assert(S.bossHp === 100 && S.answered === 0, "undo kept the damage");
+    pick(false); assert(livesLeft() === 2 && S.bossHp === 100, "a miss should cost one heart and do no damage");
+    nextCard(); $("#btn-undo").click(); assert(livesLeft() === 3, "undo kept the lost heart");
+    pick(); nextCard(); sayIdk(); nextCard(); pick(false); nextCard(); pick(false);
+    assert($("#btn-next").textContent.includes("results"), "Next does not lead to the results");
+    nextCard();
+    assert(!$("#view-summary").classList.contains("hidden") && $("#s-title").textContent === "Out of hearts", "fight went on without hearts");
+    assert(!P.bosses[d.id] && !P.stats.bossWins, "a lost fight gave a medal");
+    $("#btn-replay").click(); assert(S.boss && S.bossHp === 100 && livesLeft() === 3, "rematch did not start fresh");
+  });
+  check("A fight loops its cards, and quiet mode and suspended cards stay out", () => {
+    const d = studied("Boss", 10); d.cards[0].suspended = true; d.cards.push({ ...d.cards[1], id: uid("c"), listen: true, say: "x", snd: ["x"] });
+    P.bosses[d.id] = 2; P.quiet = true;
+    startBoss(stage(d));
+    assert(!S.queue.includes(d.cards[0].id) && !S.queue.some(id => !quietOk(cardById(id))), "a card that should be hidden is in the fight");
+    S.bossHp = S.bossMax = 1e6;
+    for (let i = 0; i < 25; i++) { pick(); nextCard(); }
+    assert(S && S.round > 1 && !$("#view-drill").classList.contains("hidden"), "the fight ran out of cards");
+  });
+  check("Boss medals merge across devices, even with an app that has no bosses yet", () => {
+    const p = (bosses, extra = {}) => { const x = { ...defaultProfile(), ...extra }; if (bosses) x.bosses = bosses; else delete x.bosses; return x; };
+    const m = (l, r, b) => JSON.stringify(mergeProfile(l, r, b).bosses);
+    assert(m(p({ a: 1 }), p({ a: 2, b: 1 }), p({})) === '{"a":2,"b":1}', "two devices did not combine");
+    assert(m(p({ a: 2 }), p(null), p({ a: 2 })) === '{"a":2}', "an older app wiped the medals");
+    assert(m(p(null), p({ a: 2 }), p(null)) === '{"a":2}', "medals did not reach a freshly updated device");
+    assert(m(p({}), p({ a: 2 }), p({ a: 2 })) === "{}", "a reset came undone");
+    loadProfileData({ coins: 5, ksMig: true }); assert(P.coins === 5 && totalMedals() === 0, "an old profile did not load");
+    P.bosses = { a: 3, b: 3, c: 3, d: 1 }; assert(exclOk("medals:10") && !exclOk("medals:25"), "medal rewards");
+  });
+  check("Renaming a parent deck keeps its boss medal", () => {
+    studied("A", 6); P.bosses = { "w:Test": 2 };
+    renameStack(decksUnder(parent()), ["Test"], "Exam");
+    assert(P.bosses["w:Exam"] === 2 && !P.bosses["w:Test"], "medal left behind");
+  });
+  check("Play shows today's goal, the next boss and worlds, and a drill returns where it started", () => {
+    const a = studied("A", 12), b = deck("B", 8); flash("Solo", [["1", "one"], ["2", "two"]]);
+    P.goal = 30; P.today = { day: dayKey(), count: 12 };
+    go("play");
+    assert($("#play-goal").textContent.includes("18 cards to go"), "goal: " + $("#play-goal").textContent);
+    assert($("#worlds").children.length === 2, "one world per parent or single deck");
+    assert($("#boss-go").textContent === "Fight for Bronze" && $("#next-boss").textContent.includes("Guards A"), "ready boss not offered: " + $("#next-boss").textContent);
+    $("#play-scope").value = "tree:Solo"; $("#play-scope").dispatchEvent(new Event("change"));
+    assert($("#quick-survival").textContent === "2", "Cards from did not narrow Quick Play");
+    $("#play-scope").value = "all"; $("#play-scope").dispatchEvent(new Event("change"));
+    [...$("#worlds").children].find(w => w.textContent.includes("Test")).click();
+    assert(!$("#view-world").classList.contains("hidden") && $("#world-stages").children.length === 2, "world did not open");
+    startBoss(stage(a)); pick(); endDrill();
+    assert($("#btn-back").textContent === "Back to Test", "results forgot the world"); $("#btn-back").click();
+    assert(!$("#view-world").classList.contains("hidden"), "did not go back to the world");
+    go("play"); $("#quick-start").click(); endDrill();
+    assert(!$("#view-play").classList.contains("hidden"), "leaving a drill did not return to Play");
+    go("library"); startDrill(b, "every"); endDrill();
+    assert(!$("#view-library").classList.contains("hidden"), "leaving a drill did not return to Decks");
+  });
+  check("The drill menu holds the card tools and closes with Escape without ending the drill", () => {
+    startDrill(deck("Menu", 3), "every");
+    $("#btn-dmenu").click(); assert($("#d-suspend").offsetParent && $("#btn-timer").offsetParent, "menu is empty");
+    key("Escape"); assert(S && $("#d-menu").classList.contains("hidden"), "Escape ended the drill or left the menu open");
+    $("#btn-dmenu").click(); $("#d-flag").click();
+    assert($("#d-menu").classList.contains("hidden") && !$("#d-flag-bar").classList.contains("hidden"), "flag colors did not open");
+    $("#btn-pause").click(); assert($("#btn-pause").getAttribute("aria-label") === "Resume" && $("#btn-pause svg"), "pause button lost its icon");
+  });
+
+  check("Card text stays readable on a deck's own white background in a dark theme", () => {
+    const theme = document.documentElement.dataset.theme;
+    try {
+      document.documentElement.dataset.theme = "dark";
+      const d = deck("Paint", 2);
+      Object.assign(d.cards[0], { html: '<div style="background:#fff"><b>word</b> <i style="color:#c00">red</i></div>' });
+      startDrill(d, "every");
+      const [b, i] = [$("#d-q b"), $("#d-q i")].map(e => getComputedStyle(e).color);
+      assert(b === "rgb(22, 32, 42)" && i === "rgb(204, 0, 0)", "colors: " + b + ", " + i);
+    } finally { if (theme) document.documentElement.dataset.theme = theme; else delete document.documentElement.dataset.theme; }
   });
 
   const report = document.createElement("pre");
