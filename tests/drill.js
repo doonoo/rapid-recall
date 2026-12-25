@@ -1901,6 +1901,14 @@
     const ks = $("#ks"); assert(ks.classList.contains("show") && ks.textContent.includes("UAV"), "no callout: " + ks.textContent);
     assert(ks.offsetTop + ks.offsetHeight <= $("#d-q").getBoundingClientRect().top + 2, `it covers the question: ${ks.offsetTop + ks.offsetHeight} > ${$("#d-q").getBoundingClientRect().top}`);
   });
+  check("A card that draws its own box fills the question card, and plain cards keep their margins", () => {
+    const d = flash("Boxes", [["Boxed", "1"], ["Plain", "2"], ["c", "3"], ["e", "4"]]), wide = () => { const q = $("#d-q .card > *").getBoundingClientRect(), c = $("#view-drill .qcard").getBoundingClientRect(); return [q.width / c.width, q.top - c.top]; };
+    d.cards.forEach(c => { c.html = `<div class="${c.q === "Boxed" ? "wrap" : "bare"}">${c.q}</div>`; c.nt = "77"; });
+    d.ankiCss = { 77: ".anki.nt-77 .wrap { background: #fff; border-top: 6px solid red; box-shadow: 0 6px 24px rgba(0,0,0,.1); padding: 14px 14px 90px; max-width: 700px; margin: 0 auto; }" };
+    P.firstLook = false; startDrill(d, "ids", [d.cards[0].id, d.cards[1].id]); const [w, top] = wide();
+    assert(w > .98 && top <= 3, `the box is ${Math.round(w * 100)}% wide, ${top}px from the top`); assert($("#d-q .wrap").offsetHeight < 90, "the empty space under it stayed");
+    pick(); nextCard(); const [w2, top2] = wide(); assert(w2 < .97 && top2 > 10, "a plain card lost its margins");
+  });
   check("Hands-free and auto-next count down on the button they're about to press", () => {
     const d = studied("H", 6), on = s => $(s).classList.contains("counting"); d.cards.forEach(c => { c.due = 0; });
     P.handsFree = true; startDrill(d, "every"); assert(on("#btn-reveal") && !on("#btn-next"), "Show answer has no countdown");

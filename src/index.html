@@ -232,7 +232,7 @@ details.howto ol { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 4px;
 .power.mod { background: color-mix(in srgb, var(--accent) 16%, var(--surface)); }
 .d-score { display: flex; justify-content: center; gap: 22px; font-size: 14px; color: var(--muted); }
 .d-score b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
-.qcard { background: var(--surface); border: 2px solid var(--line); border-radius: 20px; padding: 26px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; transition: border-color .2s; }
+.qcard { --pad: 26px; background: var(--surface); border: 2px solid var(--line); border-radius: 20px; padding: var(--pad); display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; transition: border-color .2s; }
 .qtext { font-size: 25px; line-height: 1.35; font-weight: 500; text-wrap: pretty; }
 .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 @media (max-width: 600px) { .choices { grid-template-columns: 1fr; } .qtext { font-size: 19px; } }
@@ -612,7 +612,7 @@ body.drilling .wrap { max-width: 820px; padding-top: 14px; }
   .d-top { gap: 6px; }
   .d-tools { gap: 0; }
   .icon-btn { width: 40px; }
-  #view-drill .qcard { padding: 14px; gap: 12px; border-radius: 16px; }
+  #view-drill .qcard { --pad: 14px; gap: 12px; border-radius: 16px; }
   #view-drill .keys-help { display: none; }
   .rail { gap: 6px 12px; }
   .combo b { font-size: 26px; }
@@ -697,6 +697,8 @@ body.drilling .wrap { max-width: 820px; padding-top: 14px; }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 body.drilling .toast { bottom: auto; top: 10px; transform: translate(-50%, -20px); padding: 9px 16px; font-size: 14px; }
 body.drilling .toast.show { transform: translate(-50%, 0); }
+/* On a phone a toast covers the deck's name for a moment, never the buttons on either side of it */
+@media (max-width: 700px) { body.drilling .toast { left: 52px; right: 136px; top: 5px; width: auto; max-width: none; padding: 7px 10px; font-size: 13px; line-height: 1.25; transform: translateY(-20px); } body.drilling .toast.show { transform: none; } }
 .toast.gold { background: #ffcf4a; color: #1b1200; }
 #fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 19; }
 .pack { display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); }
@@ -781,6 +783,7 @@ html:root[data-skin="monolith"] { --bg: #0a0908; --surface: #161412; --ink: #f5e
 
 /* Anki-formatted cards: the deck's own layout and CSS, on the app's background */
 .anki .card { background: transparent !important; color: var(--ink) !important; min-height: 0 !important; padding: 0 !important; margin: 0 !important; font-weight: 400; overflow-wrap: anywhere; }
+.anki .fills { margin: calc(var(--pad) * -1) calc(var(--pad) * -1) 0 !important; max-width: none !important; box-shadow: none !important; } :is(.ahtml, .qimg:not(.hidden) ~ .qtext) .anki .fills { margin-top: 0 !important; }
 .anki img { max-width: 100%; height: auto; }
 .anki .cloze { font-weight: 700; color: var(--accent); }
 .anki details.hint summary { cursor: pointer; color: var(--accent-text); font-size: 15px; }
@@ -6722,6 +6725,17 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     };
     for (const e of root.querySelectorAll(".anki")) walk(e, null);
   }
+  // Many decks draw a card of their own, with a border or shadow. It fills the question card, instead of sitting in it as a box in a box.
+  function fillCard(root) {
+    const card = root.querySelector(".anki > .card"); if (!card) return;
+    const shown = n => n.nodeType === 3 ? n.nodeValue.trim() : n.nodeType === 1 && !/^(STYLE|SCRIPT|BR)$/.test(n.tagName) && getComputedStyle(n).display !== "none";
+    const box = [...card.childNodes].find(shown); if (!box || box.nodeType === 3) return;
+    const cs = getComputedStyle(box), width = parseFloat(cs.width);
+    if (/^(block|flex|grid)$/.test(cs.display) && cs.float === "none" && cs.position !== "absolute" && width >= card.clientWidth * 0.85 && (cs.boxShadow !== "none" || parseFloat(cs.borderTopWidth) > 0)) {
+      if (parseFloat(cs.paddingBottom) > 32) box.style.setProperty("padding-bottom", "24px", "important"); // room some leave for Anki's own buttons
+      box.classList.add("fills");
+    }
+  }
   // Subdecks from one import carry the same styles, so each is used once.
   const ankiCssText = deck => [...new Set((deck.custom ? sourceDecks(deck) : [deck]).flatMap(d => Object.values(d.ankiCss || {})))].join("\n");
   function useAnkiCss(deck) {
@@ -11862,7 +11876,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
         for (const e of box.querySelectorAll(".card, .card *")) if (txt(e).includes(first) && txt(e).includes(second)) target = e;
         if (target) firstLineOnly(target);
       }
-      dq.append(box); keepReadable(dq); typesetMath(dq); return;
+      dq.append(box); keepReadable(dq); fillCard(dq); typesetMath(dq); return;
     }
     dq.textContent = short && hasSentence(card.q) ? card.q.split(" / ")[0] : card.q;
     typesetMath(dq);
@@ -12763,7 +12777,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     if (link) { a.href = link; a.textContent = `Rewatch this part (${fmtStamp(card.t)})`; a.classList.remove("hidden"); }
     else a.classList.add("hidden");
     renderHook(card);
-    fb.classList.toggle("look", !!S.looking); fb.classList.remove("hidden");
+    fb.classList.toggle("look", !!S.looking); fb.classList.remove("hidden"); fillCard(ah);
     // Nothing on the back worth showing (no explanation, hook, sound or picture)? Leave the whole section out.
     fb.classList.toggle("bare", [...fb.children].every(c => c.classList.contains("hidden") || (c.tagName === "DIV" && ![...c.childNodes].some(n => n.nodeType !== 1 || !n.classList.contains("hidden")))));
     keyed($("#btn-next"), S.tower && !S.bossHp ? "Floor cleared" : bossOver() || S.practice && !S.boss && (S.idx >= S.queue.length || (S.survival && !livesLeft())) ? "See results" : "Next card", "Enter");
