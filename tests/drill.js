@@ -1883,7 +1883,8 @@
     const dock = () => $("#d-dock").getBoundingClientRect().top, top = q => $(q).getBoundingClientRect().top, end = q => $(q).getBoundingClientRect().bottom;
     P.autoNext = false; P.firstLook = false; const d = studied("S", 6); d.answerModes = ["flip"]; startDrill(d, "every"); slideUp("auto"); assert(scrollY === 0, "it moved before you answered");
     // a back that fits once the bar and the rail are out of the way
-    S.card.ahtml = "<div class='grow'>back</div>"; revealAnswer(); $("#d-ahtml .grow").style.height = `${Math.max(20, dock() - top("#d-ahtml") + 40)}px`;
+    S.card.ahtml = "<div class='grow'>back</div>"; revealAnswer();
+    for (let h = 20; end("#d-ahtml") < dock() + 30 && h < 4000; h += 10) $("#d-ahtml .grow").style.height = h + "px"; // in any window, until the buttons cover it
     assert(end("#d-ahtml") > dock(), "the back wasn't covered, so there's nothing to test"); slideUp("auto");
     assert(end("#d-ahtml") <= dock() + 1, `still ${Math.round(end("#d-ahtml") - dock())}px under the buttons`); assert(top("#d-q") >= 0, "the question went off the screen");
     const y = scrollY; slideUp("auto"); assert(y > 0 && scrollY === y, "it kept moving"); gradeFlip(3); assert(scrollY === 0, "the next card started scrolled down");
