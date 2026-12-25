@@ -1637,12 +1637,12 @@
     $("#btn-pause").click(); assert($("#btn-pause").getAttribute("aria-label") === "Resume" && $("#btn-pause svg"), "pause button lost its icon");
   });
 
-  check("Card text stays readable on a deck's own white background in a dark theme", () => {
+  check("Card text stays readable on a deck's own white label in a dark theme", () => {
     const theme = document.documentElement.dataset.theme;
     try {
       document.documentElement.dataset.theme = "dark";
       const d = deck("Paint", 2);
-      Object.assign(d.cards[0], { html: '<div style="background:#fff"><b>word</b> <i style="color:#c00">red</i></div>' });
+      Object.assign(d.cards[0], { html: '<p><span style="background:#fff"><b>word</b> <i style="color:#c00">red</i></span></p>' });
       startDrill(d, "every");
       const [b, i] = [$("#d-q b"), $("#d-q i")].map(e => getComputedStyle(e).color);
       assert(b === "rgb(22, 32, 42)" && i === "rgb(204, 0, 0)", "colors: " + b + ", " + i);
@@ -1908,6 +1908,29 @@
     P.firstLook = false; startDrill(d, "ids", [d.cards[0].id, d.cards[1].id]); const [w, top] = wide();
     assert(w > .98 && top <= 3, `the box is ${Math.round(w * 100)}% wide, ${top}px from the top`); assert($("#d-q .wrap").offsetHeight < 90, "the empty space under it stayed");
     pick(); nextCard(); const [w2, top2] = wide(); assert(w2 < .97 && top2 > 10, "a plain card lost its margins");
+  });
+  check("In a dark theme a white card turns dark with readable words, and a deck's own night colors stay", () => {
+    const root = document.documentElement, was = root.dataset.theme, d = flash("Night", [["Day", "1"], ["Own", "2"], ["c", "3"], ["e", "4"]]);
+    const lum = c => c.match(/[\d.]+/g).slice(0, 3).map(v => v / 255).map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4).reduce((t, v, i) => t + v * [.2126, .7152, .0722][i], 0);
+    const css = (s, k) => getComputedStyle($("#d-q " + s))[k], ratio = (a, b) => (Math.max(lum(a), lum(b)) + .05) / (Math.min(lum(a), lum(b)) + .05);
+    d.cards.forEach(c => { c.nt = c.q === "Own" ? "79" : "78"; c.html = `<div class="w"><b>${c.q}</b> <i>chip</i></div>`; });
+    d.ankiCss = { 78: ".anki.nt-78 .w { background: #fff; color: #222; padding: 20px; } .anki.nt-78 i { background: #eef; }", 79: ".anki.nt-79 .w { background: #fff; } .anki.nt-79 .card.nightMode .w { background: rgb(32, 32, 32); color: rgb(120, 120, 120); }" };
+    P.firstLook = false; const go2 = theme => { root.dataset.theme = theme; startDrill(d, "ids", [d.cards[0].id, d.cards[1].id]); };
+    try {
+      go2("light"); assert(css(".w", "backgroundColor") === "rgb(255, 255, 255)" && css("b", "color") === "rgb(34, 34, 34)", "a light theme changed the card");
+      go2("dark"); assert(lum(css(".w", "backgroundColor")) < .18, "still a white card: " + css(".w", "backgroundColor")); assert(ratio(css("b", "color"), css(".w", "backgroundColor")) >= 4.5, "its words are too dark: " + css("b", "color"));
+      assert(ratio(css("i", "color"), css("i", "backgroundColor")) >= 4.5, "the words on its light label can't be read");
+      pick(); nextCard(); assert(css(".w", "backgroundColor") === "rgb(32, 32, 32)" && css("b", "color") === "rgb(120, 120, 120)", "the deck's own night colors changed");
+    } finally { if (was === undefined) delete root.dataset.theme; else root.dataset.theme = was; }
+  });
+  check("Cards keep their web links and nothing else a link can do, and @ suspends like in Anki", () => {
+    const box = el("div"); box.innerHTML = safeHtml('<a href="https://example.com/a" onclick="x()">Dictionary</a><a href="javascript:x()">Bad</a><a name="n">Plain</a>');
+    const [a, ...more] = box.querySelectorAll("a"); assert(a && !more.length && a.href === "https://example.com/a" && a.target === "_blank" && /noopener/.test(a.rel) && !a.hasAttribute("onclick") && box.textContent === "DictionaryBadPlain", box.innerHTML);
+    const d = deck("At", 4); startDrill(d, "every"); const c = S.card; key("@"); assert(c.suspended || c.susp, "@ did not suspend the card");
+  });
+  check("A sealed card starts as tall as the last one, so the answers don't jump", () => {
+    frameTall.q9 = 240; const f = scriptFrame("<p>x</p>", "9", null, "q"); assert(f.style.height === "240px" && f.getAttribute("sandbox") === "allow-scripts", f.outerHTML); delete frameTall.q9;
+    assert(!scriptFrame("<p>x</p>", "9", null, "q").style.height, "it guessed a height");
   });
   check("Hands-free and auto-next count down on the button they're about to press", () => {
     const d = studied("H", 6), on = s => $(s).classList.contains("counting"); d.cards.forEach(c => { c.due = 0; });
