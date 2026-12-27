@@ -19,6 +19,17 @@ const bridge = `<script>
   window.Capacitor = { isNativePlatform: () => true, Plugins: { App: {
     addListener: (event, fn) => { heard[event] = fn; return { remove: async () => {} }; },
     minimizeApp: async () => { left.push("minimize"); }
+  }, SyncFile: {
+    pickFolder: async () => ({ cancelled: false, uri: "content://tree/sync", name: "Syncthing" }),
+    pickSyncFile: async () => ({ cancelled: false, uri: "content://doc/sync.zip", name: "rapid-recall-sync.zip" }),
+    saveOneTime: async () => ({ cancelled: false, uri: "content://doc/out.zip", name: "rapid-recall-sync.zip" }),
+    readFile: async () => ({ data: "", size: 0, name: "rapid-recall-sync.json" }),
+    writeFile: async () => ({ ok: true }),
+    readTreeSync: async () => ({ found: false }),
+    writeTreeSync: async () => ({ ok: true }),
+    listTreeMedia: async () => ({ files: [] }),
+    writeTreeMedia: async () => ({ ok: true }),
+    releaseUri: async () => ({ ok: true })
   } } };
 </script>`;
 const dir = mkdtempSync(join(tmpdir(), "rapid-recall-test-"));

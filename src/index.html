@@ -1536,13 +1536,13 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
         <p class="muted" style="font-size:14px">Keep your decks, reviews, coins and unlocks the same on every device, using storage you control. Leave it off to stay on this device only.</p>
         <div class="seg" role="group" aria-label="Sync method" id="sync-kind">
           <button type="button" data-kind="off" aria-pressed="true">Off</button>
-          <button type="button" data-kind="gdrive" aria-pressed="false">Google Drive</button>
           <button type="button" data-kind="folder" aria-pressed="false">Folder / file</button>
+          <button type="button" data-kind="gdrive" aria-pressed="false">Google Drive</button>
           <button type="button" data-kind="webdav" aria-pressed="false">WebDAV</button>
         </div>
 
         <div id="sync-gdrive" class="sync-box hidden">
-          <p class="muted" style="font-size:14px">Stores one sync file plus your pictures and audio in your own Google Drive's hidden app data folder (<code>drive.appdata</code>). Rapid Recall can't see any other files in your Drive. <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a></p>
+          <p class="muted" style="font-size:14px">Stores one sync file plus your pictures and audio in your own Google Drive's hidden app data folder (<code>drive.appdata</code>). Rapid Recall can't see any other files in your Drive. Tip: <strong>Folder / file</strong> sync also works with Google Drive with no sign-in or Google Cloud setup. <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a></p>
           <div class="sync-row">
             <span id="sync-gdrive-acct" class="muted">Not connected.</span>
             <div class="form-actions">
@@ -1575,11 +1575,12 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
         </div>
 
         <div id="sync-folder" class="sync-box hidden">
-          <p class="muted" style="font-size:14px">Sync through a folder or file managed by Google Drive Desktop, Dropbox, OneDrive, iCloud, Syncthing, or a USB drive.</p>
+          <p class="muted" style="font-size:14px">Universal sync with no account or sign-in: pick a folder or file in Google Drive, Syncthing, Dropbox, OneDrive, iCloud, or local storage.</p>
           <p id="sync-fs-info" class="muted" style="font-size:13px"></p>
           <div class="form-actions" id="sync-fs-actions">
             <button id="sync-pick-dir" class="btn primary small" type="button">Choose sync folder</button>
-            <button id="sync-pick-file" class="btn small" type="button">Choose sync file</button>
+            <button id="sync-new-file" class="btn small" type="button">New sync file</button>
+            <button id="sync-pick-file" class="btn small" type="button">Use existing file</button>
             <button id="sync-fs-forget" class="btn small hidden" type="button">Disconnect</button>
           </div>
           <div style="border-top:1px solid var(--line);padding-top:10px;display:grid;gap:8px">
@@ -10370,7 +10371,9 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     const dir = p.endsWith("/") ? p : /\.html?$/i.test(p) ? p.replace(/[^/]*$/, "") : p + "/";
     return location.origin + dir + "oauth.html";
   }
-  const fsSupported = () => typeof window.showDirectoryPicker === "function" || typeof window.showOpenFilePicker === "function";
+  const safSyncPlugin = () => (NATIVE && window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.SyncFile) || null;
+  const inIframe = () => { try { return window.self !== window.top; } catch { return true; } };
+  const fsSupported = () => !!safSyncPlugin() || (!inIframe() && (typeof window.showDirectoryPicker === "function" || typeof window.showOpenFilePicker === "function" || typeof window.showSaveFilePicker === "function"));
   const isDrilling = () => !!S && $("#view-drill") && !$("#view-drill").classList.contains("hidden");
   const autoSyncEnabled = () => syncCfg.auto && ["gdrive", "folder", "file", "webdav"].includes(syncCfg.kind);
 
@@ -10461,7 +10464,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
       setPill(HAS_CLAUDE ? "Saved in this browser only" : "Saved on this device", HAS_CLAUDE ? "" : "ok", HAS_CLAUDE ? "" : "Saved");
       return link();
     }
-    const label = syncCfg.kind === "gdrive" ? "Google Drive" : syncCfg.kind === "webdav" ? "WebDAV" : "Sync folder";
+    const label = syncCfg.kind === "gdrive" ? "Google Drive" : syncCfg.kind === "webdav" ? "WebDAV" : syncCfg.kind === "file" ? "Sync file" : "Sync folder";
     if (syncCfg.lastErr) setPill(`${label}: sync error`, "warn");
     else if (syncCfg.lastSync) setPill(`${label}, synced ${fmtSyncAgo(syncCfg.lastSync)}`, "ok", `Synced ${fmtSyncAgo(syncCfg.lastSync)}`);
     else setPill(`${label}: ready`, "");
@@ -10603,8 +10606,126 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
       }
     };
   }
+  function makeSafFolderProvider(rec) {
+    const plug = safSyncPlugin();
+    if (!plug || !rec.uri) throw new Error("Choose a sync folder again to reconnect.");
+    return {
+      baseKey: "base:safdir:" + sha256Hex(rec.uri || rec.name || "dir").slice(0, 8),
+      async pull() {
+        let remote = null;
+        const res = await plug.readTreeSync({ treeUri: rec.uri, filename: SYNC_FILENAME });
+        if (res && res.found && res.data && String(res.data).trim()) remote = parseSyncText(String(res.data));
+        const remoteMediaIds = new Map();
+        try {
+          const list = await plug.listTreeMedia({ treeUri: rec.uri });
+          for (const entry of (list && Array.isArray(list.files) ? list.files : [])) {
+            const m = String(entry.name || "").match(/^(m_[0-9a-f]{32})\./);
+            if (m && entry.uri) remoteMediaIds.set(m[1], entry.uri);
+          }
+        } catch {}
+        return { remote, remoteMediaIds };
+      },
+      async getMedia(hashId, meta, remoteMediaIds) {
+        const uri = remoteMediaIds && remoteMediaIds.get(hashId);
+        if (!uri) return null;
+        const res = await plug.readFile({ uri, encoding: "base64" });
+        const bytes = base64ToBytes(String((res && res.data) || "").replace(/\s+/g, ""));
+        const type = (meta && meta.type) || "";
+        return /^audio\//.test(type) ? audioBlob(bytes, "x." + EXT_OF(type)) : new Blob([bytes], { type });
+      },
+      async putMedia(hashId, blob, meta) {
+        const ext = (meta && meta.ext) || EXT_OF(blob.type);
+        await plug.writeTreeMedia({
+          treeUri: rec.uri,
+          filename: `${hashId}.${ext}`,
+          mimeType: blob.type || "application/octet-stream",
+          data: await blobToBase64(blob)
+        });
+      },
+      async push(snap) {
+        await plug.writeTreeSync({ treeUri: rec.uri, filename: SYNC_FILENAME, data: JSON.stringify(snap) });
+      }
+    };
+  }
+  function makeSafSingleFileProvider(rec) {
+    const plug = safSyncPlugin();
+    if (!plug || !rec.uri) throw new Error("Choose a sync file again to reconnect.");
+    const isZip = /\.zip$/i.test(rec.name || "");
+    let remoteZip = null;
+    return {
+      baseKey: "base:saffile:" + sha256Hex(rec.uri || rec.name || "file").slice(0, 8),
+      inlineZip: isZip,
+      async pull() {
+        const res = await plug.readFile({ uri: rec.uri, encoding: isZip ? "base64" : "utf8" });
+        if (!res || !res.size) return { remote: null, remoteMediaIds: new Map() };
+        if (isZip) {
+          await loadLib(LIBS.jszip, () => window.JSZip);
+          remoteZip = await JSZip.loadAsync(base64ToBytes(String(res.data || "").replace(/\s+/g, "")));
+          const jf = remoteZip.file("backup.json") || remoteZip.file(SYNC_FILENAME);
+          if (!jf) {
+            if (Object.keys(remoteZip.files).length) throw notSyncFile();
+            return { remote: null, remoteMediaIds: new Map() };
+          }
+          const remote = parseSyncText(await jf.async("string"));
+          const mediaEntries = Object.entries(remote.media || {});
+          if (mediaEntries.some(([k]) => !HASH_RE.test(k))) {
+            const { map } = await restoreZipMedia(remoteZip, remote.media, () => {});
+            if (Array.isArray(remote.decks)) remote.decks = remote.decks.map(d => remapDeckAssets(d, id => map[id] || id));
+            return { remote, remoteMediaIds: new Map() };
+          }
+          const remoteMediaIds = new Map();
+          for (const [k, m] of mediaEntries) if (HASH_RE.test(k) && m && m.file) remoteMediaIds.set(k, m.file);
+          return { remote, remoteMediaIds };
+        }
+        const text = String(res.data || "");
+        if (!text.trim()) return { remote: null, remoteMediaIds: new Map() };
+        return { remote: parseSyncText(text), remoteMediaIds: new Map() };
+      },
+      async getMedia(hashId, meta, remoteMediaIds) {
+        if (!remoteZip) return null;
+        const path = remoteMediaIds && remoteMediaIds.get(hashId);
+        const f = path ? remoteZip.file(path) : null;
+        if (!f) return null;
+        const bytes = await f.async("uint8array");
+        const type = (meta && meta.type) || "";
+        return /^audio\//.test(type) ? audioBlob(bytes, "x." + EXT_OF(type)) : new Blob([bytes], { type });
+      },
+      async putMedia() {},
+      async push(snap, mediaBlobs) {
+        if (isZip) {
+          await loadLib(LIBS.jszip, () => window.JSZip);
+          const zip = new JSZip(), media = {};
+          for (const [hashId, info] of mediaBlobs) {
+            const path = `media/${hashId}.${info.ext}`;
+            zip.file(path, info.blob);
+            media[hashId] = { file: path, type: info.type };
+          }
+          snap.media = media;
+          zip.file("backup.json", JSON.stringify(snap));
+          const b64 = await zip.generateAsync({ type: "base64" });
+          await plug.writeFile({ uri: rec.uri, encoding: "base64", data: b64 });
+        } else {
+          await plug.writeFile({ uri: rec.uri, encoding: "utf8", data: JSON.stringify(snap) });
+        }
+      }
+    };
+  }
   async function pickSyncFolder() {
-    if (typeof window.showDirectoryPicker !== "function") {
+    const plug = safSyncPlugin();
+    if (plug) {
+      try {
+        const res = await plug.pickFolder();
+        if (!res || res.cancelled || !res.uri) return;
+        await saveFsHandle({ kind: "saf-dir", uri: res.uri, name: res.name || "sync folder" });
+        syncCfg.kind = "folder"; syncCfg.lastErr = ""; saveSyncCfg();
+        renderSyncPanel();
+        await runSync({ manual: true, interactive: true });
+      } catch (e) {
+        setSyncStatus((e && e.message) || "Couldn't open that folder.", "err");
+      }
+      return;
+    }
+    if (inIframe() || typeof window.showDirectoryPicker !== "function") {
       setSyncStatus("This browser can't keep folder access. Use Merge / Save sync file below instead.", "err"); return;
     }
     try {
@@ -10617,8 +10738,58 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
       if (!e || e.name !== "AbortError") setSyncStatus((e && e.message) || "Couldn't open that folder.", "err");
     }
   }
+  async function pickNewSyncFile() {
+    const includeMedia = $("#sync-manual-media") ? $("#sync-manual-media").checked : syncCfg.manualMedia !== false;
+    const suggestedName = includeMedia ? "rapid-recall-sync.zip" : SYNC_FILENAME;
+    const mimeType = includeMedia ? "application/zip" : "application/json";
+    const plug = safSyncPlugin();
+    if (plug) {
+      try {
+        const res = await plug.pickSyncFile({ mode: "create", suggestedName, mimeType });
+        if (!res || res.cancelled || !res.uri) return;
+        await saveFsHandle({ kind: "saf-file", uri: res.uri, name: res.name || suggestedName });
+        syncCfg.kind = "file"; syncCfg.lastErr = ""; saveSyncCfg();
+        renderSyncPanel();
+        await runSync({ manual: true, interactive: true });
+      } catch (e) {
+        setSyncStatus((e && e.message) || "Couldn't create that file.", "err");
+      }
+      return;
+    }
+    if (inIframe() || typeof window.showSaveFilePicker !== "function") {
+      setSyncStatus("This browser can't keep file access. Use Merge / Save sync file below instead.", "err"); return;
+    }
+    try {
+      const handle = await window.showSaveFilePicker({
+        suggestedName,
+        types: includeMedia
+          ? [{ description: "Rapid Recall sync archive (.zip)", accept: { "application/zip": [".zip"] } }, { description: "Rapid Recall sync file (.json)", accept: { "application/json": [".json"] } }]
+          : [{ description: "Rapid Recall sync file (.json)", accept: { "application/json": [".json"] } }, { description: "Rapid Recall sync archive (.zip)", accept: { "application/zip": [".zip"] } }]
+      });
+      await saveFsHandle({ kind: "file", handle, name: handle.name || suggestedName });
+      syncCfg.kind = "file"; syncCfg.lastErr = ""; saveSyncCfg();
+      renderSyncPanel();
+      await runSync({ manual: true, interactive: true });
+    } catch (e) {
+      if (!e || e.name !== "AbortError") setSyncStatus((e && e.message) || "Couldn't create that file.", "err");
+    }
+  }
   async function pickSyncFile() {
-    if (typeof window.showOpenFilePicker !== "function" && typeof window.showSaveFilePicker !== "function") {
+    const plug = safSyncPlugin();
+    if (plug) {
+      try {
+        const res = await plug.pickSyncFile({ mode: "open" });
+        if (!res || res.cancelled || !res.uri) return;
+        await saveFsHandle({ kind: "saf-file", uri: res.uri, name: res.name || SYNC_FILENAME });
+        syncCfg.kind = "file"; syncCfg.lastErr = ""; saveSyncCfg();
+        renderSyncPanel();
+        await runSync({ manual: true, interactive: true });
+      } catch (e) {
+        setSyncStatus((e && e.message) || "Couldn't open that file.", "err");
+      }
+      return;
+    }
+    if (inIframe() || (typeof window.showOpenFilePicker !== "function" && typeof window.showSaveFilePicker !== "function")) {
       setSyncStatus("This browser can't keep file access. Use Merge / Save sync file below instead.", "err"); return;
     }
     try {
@@ -10710,7 +10881,19 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
         out = new Blob([JSON.stringify(snap)], { type: "application/json" });
         name = SYNC_FILENAME;
       }
-      await saveOut(name, out, say, "Downloads aren't available here. Use Copy backup under Settings → Backup & storage instead.");
+      const plug = safSyncPlugin();
+      if (plug && typeof plug.saveOneTime === "function") {
+        say("Choose where to save…");
+        const res = await plug.saveOneTime({
+          suggestedName: name,
+          mimeType: includeMedia ? "application/zip" : "application/json",
+          encoding: includeMedia ? "base64" : "utf8",
+          data: includeMedia ? await blobToBase64(out) : await out.text()
+        });
+        if (!res || res.cancelled) { setSyncStatus("Save cancelled.", "work"); return; }
+      } else {
+        await saveOut(name, out, say, "Downloads aren't available here. Use Copy backup under Settings → Backup & storage instead.");
+      }
       await rememberBase(line, rev, base);
       syncCfg.kind = "manual"; syncCfg.lastSync = Date.now(); syncCfg.lastErr = ""; saveSyncCfg();
       try { localStorage.removeItem(SYNC_DIRTY_KEY); } catch {}
@@ -11040,7 +11223,10 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     if (syncCfg.kind === "webdav") return makeWebdavProvider();
     if (syncCfg.kind === "folder" || syncCfg.kind === "file") {
       const rec = await loadFsHandle();
-      if (!rec || !rec.handle) throw new Error("Choose a sync folder or file first.");
+      if (!rec) throw new Error("Choose a sync folder or file first.");
+      if (rec.kind === "saf-dir") return makeSafFolderProvider(rec);
+      if (rec.kind === "saf-file") return makeSafSingleFileProvider(rec);
+      if (!rec.handle) throw new Error("Choose a sync folder or file first.");
       return rec.kind === "file" ? makeSingleFileProvider(rec) : makeFolderProvider(rec);
     }
     return null;
@@ -11192,18 +11378,20 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     $("#sync-gdrive-disconnect").classList.toggle("hidden", !tok && syncCfg.kind !== "gdrive");
 
     // Folder / file box.
-    const canFs = fsSupported();
-    $("#sync-pick-dir").classList.toggle("hidden", typeof window.showDirectoryPicker !== "function");
-    $("#sync-pick-file").classList.toggle("hidden", typeof window.showOpenFilePicker !== "function" && typeof window.showSaveFilePicker !== "function");
+    const canFs = fsSupported(), hasSaf = !!safSyncPlugin(), noFrame = !inIframe();
+    $("#sync-pick-dir").classList.toggle("hidden", !hasSaf && !(noFrame && typeof window.showDirectoryPicker === "function"));
+    if ($("#sync-new-file")) $("#sync-new-file").classList.toggle("hidden", !hasSaf && !(noFrame && typeof window.showSaveFilePicker === "function"));
+    $("#sync-pick-file").classList.toggle("hidden", !hasSaf && !(noFrame && (typeof window.showOpenFilePicker === "function" || typeof window.showSaveFilePicker === "function")));
     $("#sync-fs-forget").classList.toggle("hidden", !(syncCfg.kind === "folder" || syncCfg.kind === "file"));
     const info = $("#sync-fs-info");
     if (syncCfg.kind === "folder" || syncCfg.kind === "file") {
       loadFsHandle().then(rec => {
-        info.textContent = rec ? `Connected ${rec.kind === "file" ? "file" : "folder"}: ${rec.name}` : "No folder or file connected yet.";
+        const isFile = rec && (rec.kind === "file" || rec.kind === "saf-file");
+        info.textContent = rec ? `Connected ${isFile ? "file" : "folder"}: ${rec.name}` : "No folder or file connected yet.";
       });
     } else {
       info.textContent = canFs
-        ? "Pick a folder or file inside your cloud drive for automatic sync, or use manual sync below."
+        ? "Ready for automatic sync — pick a folder or file below, or use manual sync."
         : "Automatic folder access isn't supported here — use Merge / Save sync file below.";
     }
 
@@ -11224,7 +11412,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     const k = b.dataset.kind;
     if (k === "folder") {
       const rec = await loadFsHandle();
-      syncCfg.kind = rec && rec.handle ? (rec.kind === "file" ? "file" : "folder") : "manual";
+      syncCfg.kind = rec && (rec.handle || rec.uri) ? (rec.kind === "file" || rec.kind === "saf-file" ? "file" : "folder") : "manual";
     } else syncCfg.kind = k;
     syncCfg.lastErr = ""; saveSyncCfg(); setSyncStatus("");
     renderSyncPanel();
@@ -11254,8 +11442,14 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
   });
   $("#sync-gdrive-disconnect").addEventListener("click", () => gdriveDisconnect());
   $("#sync-pick-dir").addEventListener("click", pickSyncFolder);
+  if ($("#sync-new-file")) $("#sync-new-file").addEventListener("click", pickNewSyncFile);
   $("#sync-pick-file").addEventListener("click", pickSyncFile);
   $("#sync-fs-forget").addEventListener("click", async () => {
+    const old = await loadFsHandle();
+    const plug = safSyncPlugin();
+    if (old && old.uri && plug && typeof plug.releaseUri === "function") {
+      try { await plug.releaseUri({ uri: old.uri }); } catch {}
+    }
     await saveFsHandle(null);
     syncCfg.kind = "manual"; syncCfg.lastErr = ""; saveSyncCfg();
     setSyncStatus("Disconnected folder/file sync. Your local decks are untouched.", "ok");

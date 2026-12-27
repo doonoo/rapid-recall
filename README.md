@@ -210,6 +210,7 @@ Android (needs JDK 21 and the Android SDK):
 npx cap add android
 npx @capacitor/assets generate --android
 npx cap sync android
+python3 tools/patch-android-sync.py
 cd android && ./gradlew assembleRelease
 ```
 

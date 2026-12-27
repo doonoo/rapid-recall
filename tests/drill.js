@@ -1236,6 +1236,9 @@
 
       syncCfg.kind = "manual"; renderSyncPanel();
       assert(!$("#sync-folder").classList.contains("hidden"), "folder/file box should be visible");
+      const kinds = [...$("#sync-kind").querySelectorAll("button")].map(b => b.dataset.kind);
+      assert(kinds[0] === "off" && kinds[1] === "folder", "universal folder/file sync should be first after Off: " + kinds.join());
+      assert(!!$("#sync-new-file"), "New sync file button missing");
 
       // Built-in Google OAuth Client ID is used when custom input is empty.
       syncCfg.gdriveClientId = "";
@@ -2065,6 +2068,23 @@
     go("stats"); heard.backButton({ canGoBack: false });
     assert(!$("#view-play").classList.contains("hidden") && !left.length, "Back didn't go to Play");
     heard.backButton({ canGoBack: false }); assert(left.join() === "minimize", "Back on Play didn't put the app away");
+  });
+  check("Android: universal folder and file sync uses native SAF without OAuth", () => {
+    assert(!!safSyncPlugin() && fsSupported(), "Android SAF SyncFile plugin not detected");
+    const prev = JSON.parse(JSON.stringify(syncCfg));
+    try {
+      syncCfg.kind = "manual";
+      renderSyncPanel();
+      assert(!$("#sync-pick-dir").classList.contains("hidden"), "Choose sync folder hidden on Android SAF");
+      assert(!$("#sync-new-file").classList.contains("hidden"), "New sync file hidden on Android SAF");
+      assert(!$("#sync-pick-file").classList.contains("hidden"), "Use existing file hidden on Android SAF");
+      const fp = makeSafFolderProvider({ kind: "saf-dir", uri: "content://tree/sync", name: "Syncthing" });
+      const sp = makeSafSingleFileProvider({ kind: "saf-file", uri: "content://doc/sync.zip", name: "rapid-recall-sync.zip" });
+      assert(fp.baseKey.startsWith("base:safdir:") && sp.baseKey.startsWith("base:saffile:") && sp.inlineZip === true, "SAF providers misconfigured");
+    } finally {
+      Object.assign(syncCfg, prev);
+      renderSyncPanel();
+    }
   });
 
   const report = document.createElement("pre");
