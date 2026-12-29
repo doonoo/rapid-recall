@@ -729,6 +729,9 @@ body.drilling .toast.show { transform: translate(-50%, 0); }
 .crow .badge { max-width: 210px; padding: 4px 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
 @media (max-width: 700px) { .crow-head { gap: 8px 10px; } .crow-acts { grid-column: 3 / -1; justify-content: end; } .thumb { width: 72px; height: 56px; } }
 .crow.hit { grid-template-columns: minmax(0, 1fr) auto; }
+.crow.hit .crow-acts { grid-column: auto; }
+@media (max-width: 700px) { .crow.hit:has(.crow-acts) { grid-template-columns: minmax(0, 1fr); } }
+#no-question-list { margin-top: 10px; }
 .crow.hit .ctext > b, .crow.hit .ctext > .muted { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .ctext { display: grid; gap: 2px; overflow-wrap: anywhere; }
 .thumb { width: 96px; height: 72px; object-fit: contain; border-radius: 6px; background: var(--bg); border: 1px solid var(--line); }
@@ -1299,6 +1302,11 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
         <summary>Custom study <span class="muted">recent misses, leeches, hardest cards, study ahead</span></summary>
         <div id="st-custom" class="cs-list"></div>
         <p class="muted">Cards come from every deck, and your answers save back to each card's own deck.</p>
+      </details>
+      <details id="no-question" class="howto custom-study hidden">
+        <summary></summary>
+        <p class="muted">Nothing shows on the front of these, so there's nothing to ask. Write a question to bring one back, or suspend it to clear it from this list.</p>
+        <ul id="no-question-list" class="clist"></ul>
       </details>
       <section id="card-hits" class="panel hidden" aria-label="Cards found"></section>
       <div id="decks" class="decks"></div>
@@ -2128,7 +2136,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
   function memoryNow(ds, now = Date.now()) {
     const out = { total: 0, seen: 0, sum: 0, strong: 0, fading: 0, weak: 0 };
     for (const d of ds) for (const c of d.cards) {
-      if (c.suspended) continue;
+      if (!playable(c)) continue;
       out.total++; if (!c.seen) continue;
       const r = recallNow(c, now); out.seen++; out.sum += r; out[r >= 0.9 ? "strong" : r >= 0.7 ? "fading" : "weak"]++;
     }
@@ -2290,7 +2298,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     for (const d of decks.values()) {
       if (d.example) continue;
       for (const c of d.cards) {
-        if (c.seen && !c.suspended && !(c.buriedUntil > now) && c.due <= now) out.push({ deck: d, card: c });
+        if (c.seen && playable(c) && !(c.buriedUntil > now) && c.due <= now) out.push({ deck: d, card: c });
       }
     }
     return out;
@@ -2420,12 +2428,30 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     return v;
   }
   const quietOk = c => !P.quiet || !needsSound(c);
+  // A card that shows nothing on its front can't be answered. It happens when an Anki template leaves the front out because a
+  // field is empty; c.q can still name a word then, so this goes by what the drill would show. Anything that isn't text
+  // (a picture, sound, a script that may write the question) counts as a front.
+  const blankMemo = new WeakMap();
+  function blankFront(c) {
+    if (c.io || c.img || c.listen || (c.snd && c.snd.length) || (c.vid && c.vid.length)) return false;
+    const front = c.raw ? c.raw.q : c.html || c.q, was = blankMemo.get(c);
+    if (was && was.front === front) return was.v;
+    const h = String(front || "").replace(/<!--[\s\S]*?-->/g, "");
+    const v = !/<(img|audio|video|svg|canvas|input|iframe|object|embed|script)\b|\[sound:|url\(/i.test(h)
+      && !h.replace(/<style\b[\s\S]*?<\/style>/gi, "").replace(/<[^>]+>/g, "").replace(/&(nbsp|zwnj|zwj|#160|#8203);/gi, "").replace(/[\s\u200b-\u200d\u2060]/g, "");
+    blankMemo.set(c, { front, v });
+    return v;
+  }
+  // Cards a drill can ask at all, whatever the date.
+  const playable = c => !c.suspended && !blankFront(c);
+  const skippedCards = () => [...decks.values()].flatMap(d => d.cards.filter(c => !c.suspended && blankFront(c)).map(c => [d, c]));
+  const noQuestionNote = n => n ? `${plural(n, "card")} ${n === 1 ? "has" : "have"} no question, so drills will skip ${n === 1 ? "it" : "them"}` : "";
   const homeDeck = (deck, card) => deck.custom ? (deck.home.get(card.id) || deck) : deck;
   // Resolve notes across the whole selection before spending any deck's new-card slots.
   // A review in one subdeck takes priority over its new sibling in another.
   function dueForDecks(ds, selection) {
     const now = Date.now(), taken = new Set(), out = [];
-    const available = c => (!selection || selection.has(c)) && !c.suspended && !(c.buriedUntil > now) && quietOk(c) && !taken.has(noteKey(c));
+    const available = c => (!selection || selection.has(c)) && playable(c) && !(c.buriedUntil > now) && quietOk(c) && !taken.has(noteKey(c));
     const take = c => { taken.add(noteKey(c)); out.push(c); };
     for (const d of ds) for (const c of d.cards) {
       if (c.seen && c.due <= now && available(c)) take(c);
@@ -2467,11 +2493,11 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     let m = Infinity;
     const tomorrow = startOfTomorrow();
     for (const c of deck.cards) {
-      if (c.suspended || !quietOk(c)) continue;
+      if (!playable(c) || !quietOk(c)) continue;
       m = Math.min(m, Math.max(c.buriedUntil || 0, c.seen ? c.due : tomorrow));
     }
     if (isFinite(m)) return "Next review " + fmtWhen(m);
-    return P.quiet && deck.cards.some(c => !c.suspended) ? "Listening cards paused" : "No active cards";
+    return P.quiet && deck.cards.some(playable) ? "Listening cards paused" : "No active cards";
   }
 
   const EXAMPLE = (() => {
@@ -4778,7 +4804,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
   const blitzBest = example => (example ? EXAMPLE : P.stats).blitzBest || 0;
   let quickMode = "due", quickSize = 10, quickDecks = [], quickCounts = {}, tagFilter = "", backupNudgeDismissed = false;
   const cardHasTag = (c, tag) => !tag || (c.tags || []).some(t => t.toLowerCase() === tag || t.toLowerCase().startsWith(tag + "::"));
-  const quickAvailable = (c, now) => !c.suspended && !(c.buriedUntil > now) && quietOk(c);
+  const quickAvailable = (c, now) => playable(c) && !(c.buriedUntil > now) && quietOk(c);
   function renderBackupNudge(realCount) {
     const box = $("#backup-nudge"); if (!box) return;
     const recentSync = syncCfg && syncCfg.kind !== "off" && syncCfg.lastSync && Date.now() - syncCfg.lastSync < 14 * DAY;
@@ -4896,6 +4922,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     tidyBigLibrary(real);
     $("#custom-study").classList.toggle("hidden", !real.length);
     if ($("#custom-study").open) renderCustom();
+    renderSkipped();
     const dueOf = new Map(list.map(d => [d.id, dueCards(d).length]));
     const totalDue = dueForDecks(real).length;
     const estAll = fmtEstTime(totalDue);
@@ -5068,7 +5095,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     if (!info.tier) { toast(`Study ${plural(Math.max(0, info.need - info.studied), "more card")} to wake ${info.name}`); return; }
     const deck = combinedDeck(info.ds, "quick", info.title);
     deck.quickMode = "boss"; deck.boss = info; deck.example = info.example;
-    const ids = spreadSiblings(shuffle(deck.cards.filter(c => c.seen && !c.suspended && quietOk(c)))).map(c => c.id);
+    const ids = spreadSiblings(shuffle(deck.cards.filter(c => c.seen && playable(c) && quietOk(c)))).map(c => c.id);
     if (ids.length < BOSS_MIN) { toast(P.quiet ? "Quiet mode is hiding this deck's listening cards. Turn it off to fight." : "Not enough studied cards for a fight."); return; }
     startDrill(deck, "custom", ids);
   }
@@ -5644,7 +5671,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
   const CUSTOM_PICKS = [["duefirst", "Due first, then any"], ["due", "Due only"], ["any", "Any cards (random)"], ["new", "New cards only"], ["seen", "Cards I've studied"], ["weak", "Weakest first"], ["missed", "Missed in the last 7 days"], ["flagged", "Flagged cards"]];
   let customN = (() => { try { return Number(localStorage.getItem("rapidrecall.customN")) || 20; } catch { return 20; } })();
   function customIds(deck, n, kind) {
-    const now = Date.now(), live = c => !c.suspended && quietOk(c), out = [], took = new Set();
+    const now = Date.now(), live = c => playable(c) && quietOk(c), out = [], took = new Set();
     const base = deck.cards.filter(live);
     const weak = c => c.seen ? (c.box || 0) * 10 + (c.stab || 0) - (c.lapses || 0) * 5 - (c.lastFail && now - c.lastFail < 7 * DAY ? 50 : 0) : 1e6;
     let lists;
@@ -5670,7 +5697,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     return out;
   }
   function customBox(getDeck, name) {
-    const total = getDeck().cards.filter(c => !c.suspended).length;
+    const total = getDeck().cards.filter(playable).length;
     const num = el("input", { type: "number", min: 1, max: Math.max(1, total), value: Math.min(customN, Math.max(1, total)), inputmode: "numeric", "aria-label": `How many cards from ${name}` });
     const kind = el("select", { "aria-label": `Which cards from ${name}` });
     for (const [v, t] of CUSTOM_PICKS) kind.append(el("option", { value: v, text: t }));
@@ -7520,8 +7547,8 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
         }
       }
     }
-    const newCount = cards.length - updatedCount;
-    return { cards, rawCount, dupCount, updatedCount, newCount, deckNames, merge };
+    const newCount = cards.length - updatedCount, noQuestion = cards.filter(blankFront).length;
+    return { cards, noQuestion, rawCount, dupCount, updatedCount, newCount, deckNames, merge };
   }
   function renderSinglePreview(box, prep) {
     if (prep.mc && prep.mc.length) {
@@ -7532,6 +7559,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     }
     const targets = prep.deckNames.slice(0, 3).join(", ") + (prep.deckNames.length > 3 ? ` (+${prep.deckNames.length - 3} more)` : "");
     box.append(el("strong", { text: `${prep.newCount} new · ${prep.updatedCount} updated · ${prep.dupCount} duplicates skipped · Target: ${targets || "My cards"}` }));
+    if (prep.noQuestion) box.append(el("span", { text: noQuestionNote(prep.noQuestion) + "." }));
     for (const c of prep.cards.slice(0, 2)) box.append(el("span", { class: "muted", text: `${c.q} → ${c.a}` }));
   }
   function renderImportPreview(input) {
@@ -7546,6 +7574,8 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
       const totalUpd = items.reduce((s, x) => s + (x.updatedCount || 0), 0);
       const totalDup = items.reduce((s, x) => s + (x.dupCount || 0), 0);
       box.append(el("strong", { text: `${plural(items.length, "deck")} · ${totalNew} new · ${totalUpd} updated · ${totalDup} duplicates skipped` }));
+      const blanks = items.reduce((s, x) => s + (x.noQuestion || 0), 0);
+      if (blanks) box.append(el("span", { text: noQuestionNote(blanks) + "." }));
       for (const it of items.slice(0, 8)) {
         const label = (it.deckNames && it.deckNames[0]) || it.name || "Deck";
         const ex = it.merge && (it.isAnki ? it.updatedCount > 0 : !!findDeckByTitle(label));
@@ -7797,7 +7827,8 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
         decksCreated > 1 ? `(${decksCreated} new decks)` : "",
         errors.length ? `(${plural(errors.length, "file")} skipped)` : ""
       ].filter(Boolean).join(", ").replace(/^u/, "U").replace(", (", " (");
-      toast(msg || "Nothing new in those files", "gold");
+      const blanks = batch.items.reduce((s, x) => s + (x.noQuestion || 0), 0);
+      toast((msg || "Nothing new in those files") + (blanks ? ". " + noQuestionNote(blanks) : ""), "gold");
     } catch (e) { st.className = "status err"; st.textContent = (e && e.message) || "Import failed. Try exporting the deck again."; }
     finally { impCache = null; btn.disabled = false; }
   }
@@ -8485,6 +8516,23 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
   }
   // Opens the card's deck with just that card showing, ready to edit.
   function openCardHit(d, c) { openCards(d); onlyCard = c.id; editingId = c.id; renderCards(); $("#c-only").scrollIntoView({ block: "start" }); }
+  // The cards drills leave out because their front is empty, so none goes missing without you knowing.
+  function renderSkipped() {
+    const box = $("#no-question"), list = $("#no-question-list"), all = skippedCards();
+    box.classList.toggle("hidden", !all.length);
+    box.querySelector("summary").textContent = `${plural(all.length, "card")} skipped: no question on the front`;
+    list.replaceChildren(...all.slice(0, HITS_SHOWN).map(([d, c]) => el("li", { class: "crow hit" }, [
+      el("div", { class: "ctext" }, [
+        el("b", { text: c.q || "No question" }), el("span", { class: "muted", text: cardAnswer(c) }),
+        el("span", { class: "badges" }, [el("span", { class: "badge", text: d.example ? d.title : shortTitle(d) })])
+      ]),
+      el("div", { class: "crow-acts" }, [
+        el("button", { class: "btn small", type: "button", "aria-label": `Edit skipped card: ${c.q.slice(0, 40)}`, onclick: () => openCardHit(d, c) }, "Edit"),
+        el("button", { class: "btn small", type: "button", "aria-label": `Suspend skipped card: ${c.q.slice(0, 40)}`, onclick: () => { c.suspended = true; c.mod = Date.now(); persist(d); renderLibrary(); } }, "Suspend")
+      ])
+    ])));
+    if (all.length > HITS_SHOWN) list.append(el("li", { class: "empty-note", text: `…and ${(all.length - HITS_SHOWN).toLocaleString()} more` }));
+  }
   function renderCardHits(text) {
     const box = $("#card-hits"), hits = searchCards(text);
     box.textContent = ""; box.classList.toggle("hidden", !hits.length);
@@ -8606,7 +8654,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     const again = i => { const next = cardRow(d, c); row.replaceWith(next); next.querySelectorAll("button")[i].focus({ preventScroll: true }); }, small = (text, onclick, more) => el("button", { class: "btn small", type: "button", onclick, ...more }, text), tags = c.tags || [];
     const badges = [
       editDeck && editDeck.custom ? el("span", { class: "badge", text: partName(d) }) : null,
-      c.leech ? el("span", { class: "badge warn", text: `Leech, missed ${c.lapses || 0}x` }) : null, c.suspended ? el("span", { class: "badge", text: "Suspended" }) : null, c.revOf ? el("span", { class: "badge", text: "Reverse" }) : null,
+      c.leech ? el("span", { class: "badge warn", text: `Leech, missed ${c.lapses || 0}x` }) : null, c.suspended ? el("span", { class: "badge", text: "Suspended" }) : null, blankFront(c) ? el("span", { class: "badge warn", text: "No question, skipped" }) : null, c.revOf ? el("span", { class: "badge", text: "Reverse" }) : null,
       c.flag ? el("span", { class: "badge flag", style: `background:${FLAGS[c.flag][1]}`, text: `${FLAGS[c.flag][0]} flag` }) : null,
       hasAudio ? el("span", { class: "badge", text: "Audio" }) : null, c.vid || c.avid ? el("span", { class: "badge", text: "Video" }) : null, c.io ? el("span", { class: "badge", text: "Image occlusion" }) : null,
       ...tags.slice(0, 2).map(t => el("span", { class: "badge", text: "#" + t.split("::").pop(), title: t })), tags.length > 2 ? el("span", { class: "badge", text: `+${tags.length - 2}`, title: tags.slice(2).join(" ") }) : null
@@ -8639,7 +8687,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
   }
   function cardEditRow(d, c) {
     const isFlash = !!c.a;
-    const q = el("textarea", { class: "short", rows: "2" }); q.value = c.q;
+    const blank = blankFront(c), q = el("textarea", { class: "short", rows: "2", placeholder: blank ? "Nothing shows on this card's front. Write its question here." : "" }); q.value = blank ? "" : c.q;
     const ex = el("input", { type: "text", placeholder: "Shown after you answer" }); ex.value = c.explain || "";
     const hk = el("input", { type: "text", maxlength: HOOK_MAX, placeholder: "Your own trick for remembering it" }); hk.value = c.hook || "";
     const tg = el("input", { type: "text", placeholder: "e.g. verbs chapter1" }); tg.value = (c.tags || []).join(" ");
@@ -8686,6 +8734,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
       if (fv) c.flag = fv; else delete c.flag;
       if (c.leech) { c.leech = false; c.lapses = 0; } // a rewritten leech gets a fresh start
       setHook(c, hk.value);
+      if (blank) { delete c.html; delete c.raw; } // the empty front would still show instead of the new question
       editingId = null; persist(d); renderCards();
     };
     return el("li", { class: "crow editing" }, [
@@ -8920,7 +8969,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
   function customPool(kind) {
     const now = Date.now(), cards = [], home = new Map();
     for (const d of decks.values()) for (const c of d.cards) {
-      if (c.suspended) continue;
+      if (!playable(c)) continue;
       const ok = kind === "missed" ? (c.lastFail && now - c.lastFail < 7 * DAY)
         : kind === "leech" ? !!c.leech
         : kind === "hard" ? (c.seen && (c.diff || 0) >= 7)
@@ -9123,7 +9172,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     // Forecast: learned cards coming due over the next 7 days (overdue counts as today).
     const counts = Array(7).fill(0), start = new Date(); start.setHours(0, 0, 0, 0);
     for (const c of all) {
-      if (!c.seen || c.suspended) continue;
+      if (!c.seen || !playable(c)) continue;
       const off = c.due <= now ? 0 : Math.floor((c.due - start) / DAY);
       if (off < 7) counts[off]++;
     }
@@ -9232,7 +9281,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
       if (d.example) continue;
       const waiting = new Set();
       for (const c of d.cards) {
-        if (c.suspended) continue;
+        if (!playable(c)) continue;
         if (!c.seen) { waiting.add(noteKey(c)); continue; }
         const at = Math.max(c.due || 0, c.buriedUntil || 0), i = days.findIndex(x => +x >= at), k = noteKey(c);
         if (i >= 0 && !(first.get(k) <= i)) first.set(k, i);
@@ -12161,10 +12210,10 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
   function startDrill(deck, which, ids, pick) {
     let pool;
     const cram = which === "cram", now = Date.now(), byId = new Map(deck.cards.map(c => [c.id, c]));
-    if (ids) pool = ids.map(id => byId.get(id)).filter(c => c && !c.suspended);
+    if (ids) pool = ids.map(id => byId.get(id)).filter(c => c && playable(c));
     else if (which === "due") pool = dueCards(deck);
-    else if (cram) pool = deck.cards.filter(c => !c.suspended && (pick === "new" ? !c.seen : pick === "seen" ? c.seen : pick === "missed" ? (c.lastFail && now - c.lastFail < 7 * DAY) : pick === "flagged" ? !!c.flag : /^tag:/.test(pick) ? (c.tags || []).includes(pick.slice(4)) : true));
-    else pool = deck.cards.filter(c => !c.suspended);
+    else if (cram) pool = deck.cards.filter(c => playable(c) && (pick === "new" ? !c.seen : pick === "seen" ? c.seen : pick === "missed" ? (c.lastFail && now - c.lastFail < 7 * DAY) : pick === "flagged" ? !!c.flag : /^tag:/.test(pick) ? (c.tags || []).includes(pick.slice(4)) : true));
+    else pool = deck.cards.filter(playable);
     if (P.quiet && pool.length) { pool = pool.filter(quietOk); if (!pool.length) { toast("Quiet mode is on, and every card here needs sound."); return; } }
     if (!pool.length) { toast("No available cards match this drill."); return; }
     // Random: missed-before cards first, then shuffled, capped for a rapid session. Cram takes the whole set and loops.
@@ -12309,7 +12358,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
       // Cram, Blitz and boss fights never run out: start another shuffled round, not opening with the card just shown.
       const last = S.queue[S.queue.length - 1];
       const loops = S.blitz || S.boss, basePool = loops ? S.blitzPool : S.cramIds;
-      const left = basePool.map(cardById).filter(c => c && !c.suspended && quietOk(c) && !(S.buriedHere.has(c.id) && c.buriedUntil > Date.now()));
+      const left = basePool.map(cardById).filter(c => c && playable(c) && quietOk(c) && !(S.buriedHere.has(c.id) && c.buriedUntil > Date.now()));
       const next = loops ? shuffle(left).map(c => c.id) : spreadSiblings(S.deck.order === "ordered" ? left : shuffle(left)).map(c => c.id);
       if (!next.length) return finishDrill();
       if ((loops || S.deck.order !== "ordered") && next.length > 1 && next[0] === last) next.push(next.shift());
