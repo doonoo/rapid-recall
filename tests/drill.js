@@ -2080,6 +2080,43 @@
     goUp(); assert(at("summary"), "no results after going back twice");
     goUp(); assert(at("play"), "the results don't go back");
   });
+  // A deck of spoken sentences: the back leads with the answer, repeats the question, then draws its line. Its scripts need the whole back.
+  const spoken = {
+    name: "Say it", cloze: false, fields: ["Spanish", "English", "Audio", "File", "Pattern"],
+    tmpls: [{ q: `<div>{{English}}</div>`, a: `<div id="pd" data-src="{{File}}"><b>{{Spanish}}</b><i>{{English}}</i><hr id="answer">{{Audio}}<p>{{Pattern}}</p></div><script>go()<\/script>` }]
+  };
+  check("Anki: an answer above the back's line is the answer, with the whole back kept", () => {
+    const [c] = cardFromTemplate(spoken, 1, ["Todos los días tomo café.", "Every day I drink coffee.", "[sound:cafe.mp3]", "cafe.mp3", "Todos los días ___"], 0);
+    assert(c.q === "Every day I drink coffee." && c.a === "Todos los días tomo café.", "wrong card: " + c.q + " / " + c.a);
+    assert(c.explain === "Todos los días ___", "wrong explanation: " + c.explain);
+    assert(/id="pd"/.test(c.raw.a) && /tomo café/.test(c.raw.a), "the back lost the part above its line");
+    assert(c.asnd.join() === "cafe.mp3" && !c.flipOnly, "lost its sound, or became flip only");
+  });
+  check("Anki: an answer under the line stays the answer", () => {
+    const m = a => ({ name: "W", cloze: false, fields: ["Word", "Reading", "Audio", "Meaning"], tmpls: [{ q: "{{Word}}", a }] }), v = ["犬", "いぬ", "[sound:inu.mp3]", "dog"];
+    for (const a of ["{{FrontSide}}<hr id=answer>{{Meaning}}", "{{Reading}}<hr id=answer>{{Meaning}}", "{{Word}} {{Reading}}<hr id=answer>{{Audio}}{{Meaning}}", "{{Reading}} {{Word}}<hr id=answer>{{Meaning}}"]) {
+      const [c] = cardFromTemplate(m(a), 1, v, 0); assert(c.a === "dog", a + " gave " + c.a);
+    }
+  });
+  check("Anki: a scripted activity with nothing new on its back is graded by you, with no clock", () => {
+    const steps = `<ol><li><b>Soy de aquí.</b><audio src="a.mp3"></audio></li></ol>`;
+    const m = { name: "Drill", cloze: false, fields: ["Pattern", "Meaning", "Steps"], tmpls: [{ q: `<div id="pd">{{Pattern}}{{Meaning}}<div hidden>{{Steps}}</div></div><script>go()<\/script>`, a: `<div id="pd">{{Pattern}}<hr id="answer">{{Steps}}</div><script>go()<\/script>` }] };
+    const [c] = cardFromTemplate(m, 1, ["Soy de ___", "I'm from ___", steps], 0);
+    assert(c.flipOnly && c.q === "Soy de ___" && /id="pd"/.test(c.raw.a), "not a flip card with its whole back");
+    const d = flash("Drill", [["x", "y"]]); d.seconds = 8; d.cards.unshift(freshFlash(c));
+    startDrill(d, "every"); assert(S.flip && S.selfPaced && $("#d-secs").textContent === "\u221e" && S.card.q === c.q, "the clock runs on an activity you pace yourself");
+    revealAnswer(); assert(!$("#d-q iframe") && $("#d-ahtml iframe"), "the drill keeps running behind its answer");
+    gradeFlip(3); assert(!S.selfPaced && $("#d-secs").textContent !== "\u221e" && S.card.q === "x", "the clock stayed off for the next card");
+    // Importing again over a card saved with the wrong answer mends it and keeps its progress.
+    const old = freshFlash({ q: c.q, a: "wrong" }); Object.assign(old, { seen: true, reps: 4, stab: 9 }); updateCard(old, c);
+    assert(old.a === c.a && old.flipOnly && old.raw && old.reps === 4 && old.stab === 9, "importing again didn't mend the card, or lost its progress");
+  });
+  check("Anki: sound and pictures a card's script plays are found and linked", () => {
+    const h = `<audio src="a.mp3"></audio><div data-src='b &amp; c.mp3'></div><script>var x="a.mp3",y="gone.mp3",z="https://x.org/a.mp3"<\/script>`;
+    const has = { "a.mp3": "0", "b & c.mp3": "1", "unused.mp3": "2" };
+    assert(quotedFiles(h, has).join() === "a.mp3,b & c.mp3", "found " + quotedFiles(h, has));
+    assert(linkQuoted(h, { "a.mp3": "id1", "b & c.mp3": "id2" }) === `<audio src="asset:id1"></audio><div data-src='asset:id2'></div><script>var x="asset:id1",y="gone.mp3",z="https://x.org/a.mp3"<\/script>`, "linked wrong: " + linkQuoted(h, { "a.mp3": "id1", "b & c.mp3": "id2" }));
+  });
   check("Android: the app starts up fully, and hears a sign-in, coming back and the Back button", () => {
     initSync();
     assert(["appUrlOpen", "appStateChange", "backButton"].every(e => heard[e]), "only listens for " + Object.keys(heard));

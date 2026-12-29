@@ -6830,7 +6830,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     if (frameTall[kind]) f.style.height = frameTall[kind] + "px";
     (async () => {
       await null; // it's on the page by then, so its margins can be read
-      let body = String(html || ""), css = deck ? ankiCssText(deck) : "";
+      let body = String(html || "").replace(/\[sound:[^\]]*\]/g, ""), css = deck ? ankiCssText(deck) : ""; // the drill plays those itself
       const url = {};
       for (const id of new Set([...(body + css).matchAll(/asset:([\w-]+)/g)].map(m => m[1]))) url[id] = await frameUrl(id);
       const fix = s => s.replace(/asset:([\w-]+)/g, (m, id) => url[id] || m);
@@ -7019,10 +7019,10 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     ctx.clozeAns = (ctx.clozeAns || []).concat(found);
     return only ? found.join(", ") : r;
   }
-  // The fields a template shows, in order, with their filters.
+  // The fields a template shows, in order, with their filters. A field inside a tag (data-src="{{File}}") isn't shown.
   function tplRefs(tpl) {
     const out = [];
-    for (const [, key] of String(tpl || "").matchAll(/\{\{(?![#^\/])([^}]+)\}\}/g)) {
+    for (const [, key] of String(tpl || "").replace(/<[a-z](?:\{\{[^}]*\}\}|"[^"]*"|'[^']*'|[^>"'])*>/gi, "").matchAll(/\{\{(?![#^\/])([^}]+)\}\}/g)) {
       const parts = key.split(":"), name = parts.pop().trim();
       if (name === "FrontSide" || out.some(r => r.name === name)) continue;
       out.push({ name, filters: parts.map(x => x.trim().toLowerCase()) });
@@ -7136,14 +7136,21 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     const ioField = m.cloze && m.fields.find(k => /image-occlusion:/.test(f[k]));
     if (ioField) return ioCard(m, f, ioField, n);
     const cF = { cloze: n }, cB = { cloze: n, back: true };
-    const front = renderTpl(t.q, f, "", cF), back = answerPart(renderTpl(t.a, f, front, cB), front);
-    const frontT = renderTpl(t.q, f, "", { cloze: n, text: true }), backT = answerPart(renderTpl(t.a, f, frontT, { cloze: n, back: true, text: true }), frontT);
-    const hrAt = String(t.a || "").search(/<hr[^>]*id\s*=\s*["']?answer/i), refsQ = tplRefs(t.q);
-    const refsA = tplRefs(hrAt >= 0 ? String(t.a).slice(hrAt) : t.a).filter(r => !refsQ.some(x => x.name === r.name));
+    const hrAt = String(t.a || "").search(/<hr[^>]*id\s*=\s*["']?answer/i), refsQ = tplRefs(t.q), onFront = r => refsQ.some(x => x.name === r.name);
     const plain = r => !r.filters.some(x => x === "type" || x === "hint" || x.startsWith("tts") || x.startsWith("cloze"));
     const txt = r => cleanField(runFilters(f[r.name] || "", r.filters, r.name, { cloze: n, text: true }));
     const filled = r => !!cleanField(f[r.name]);
-    let q, lines;
+    const qr = refsQ.filter(plain).filter(filled), main = qr.slice().sort((x, y) => m.fields.indexOf(x.name) - m.fields.indexOf(y.name))[0] || null;
+    // The answer is normally under the back's line. Some backs lead with it instead, then repeat the question, and keep only
+    // sound, a picture or notes under the line: there, the whole back is the answer side.
+    const above = hrAt >= 0 ? tplRefs(String(t.a).slice(0, hrAt)) : [], under = hrAt >= 0 ? tplRefs(String(t.a).slice(hrAt)) : [];
+    const lead = above.findIndex(r => !onFront(r) && plain(r) && filled(r)), again = main ? above.findIndex(r => r.name === main.name) : -1;
+    const leads = !m.cloze && lead >= 0 && again > lead && !(under[0] && plain(under[0]) && filled(under[0]));
+    const side = (b, fr) => leads ? b : answerPart(b, fr);
+    const front = renderTpl(t.q, f, "", cF), wholeBack = renderTpl(t.a, f, front, cB), back = side(wholeBack, front);
+    const frontT = renderTpl(t.q, f, "", { cloze: n, text: true }), backT = side(renderTpl(t.a, f, frontT, { cloze: n, back: true, text: true }), frontT);
+    const refsA = (leads || hrAt < 0 ? tplRefs(t.a) : under).filter(r => !onFront(r));
+    let q, lines, selfPaced = false;
     if (m.cloze) {
       if (!cF.clozeAns || !cF.clozeAns.length) return [];
       q = refsQ.filter(r => r.filters.includes("cloze")).map(r => cleanField(renderTpl(`{{cloze:${r.name}}}`, f, "", { cloze: n, text: true }))).filter(Boolean).join(" / ") || cleanField(frontT);
@@ -7151,13 +7158,15 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     } else {
       // Templates often wrap fields in labels and headers ("Question", "Answer", a section badge), so read the fields
       // themselves: the main front field is the question, the first back-only field with text is the answer.
-      const qr = refsQ.filter(plain).filter(filled), ar = refsA.filter(plain).filter(filled);
-      const main = qr.length > 1 ? qr.slice().sort((x, y) => m.fields.indexOf(x.name) - m.fields.indexOf(y.name))[0] : null;
-      q = main ? txt(main) : cleanField(frontT);
+      const ar = refsA.filter(plain).filter(filled);
+      q = qr.length > 1 ? txt(main) : cleanField(frontT);
       lines = ar.length ? [...ankiLines(runFilters(f[ar[0].name], ar[0].filters, ar[0].name, { cloze: n, text: true })), ...ar.slice(1).map(txt)] : ankiLines(backT);
       // A "type the answer" field is the answer to check against.
       const typed = cF.typeField && cleanField(f[cF.typeField]);
       if (typed) lines = [typed, ...lines.filter(l => l !== typed)];
+      // A front with its own script, and nothing on the back that wasn't already on the front, is an activity (a set of
+      // sentences to say, a timed round). There's no one answer to pick or type: you do it, then grade yourself.
+      selfPaced = !typed && !refsA.some(r => String(f[r.name] || "").trim()) && /<script/i.test(t.q);
     }
     lines = lines.filter(Boolean);
     const img = firstImg(front), aimg = firstImg(back);
@@ -7168,8 +7177,10 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     const c = { q: q || (img || vid || !snd ? IMG_Q : SND_Q), a: lines[0], explain: lines.slice(1).join(" · "), img, aimg, snd, asnd, vid, avid,
       html: !q && snd && !img ? null : keepHtml(front), ahtml: keepHtml(back), nt: String(mid) };
     if (cF.typeField) c.typeIn = true;
-    // Templates with their own scripts keep their full HTML, to run in a sealed frame.
-    if (/<script/i.test(String(t.q) + t.a)) c.raw = { q: String(front).slice(0, 60000), a: String(back).slice(0, 60000) };
+    if (selfPaced) c.flipOnly = true;
+    // Templates with their own scripts keep their full HTML, to run in a sealed frame. A back script may need what's above
+    // the line too, unless that's just the front again.
+    if (/<script/i.test(String(t.q) + t.a)) c.raw = { q: String(front).slice(0, 60000), a: String(selfPaced || /<script/i.test(t.a) && !/\{\{\s*FrontSide\s*\}\}/.test(t.a) ? wholeBack : back).slice(0, 60000) };
     return [c];
   }
   // A deck exported from Rapid Recall comes back as it was: the Question and Answer fields hold the plain question and
@@ -7876,13 +7887,22 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
   const VIDEO_MIME = { mp4: "video/mp4", m4v: "video/mp4", webm: "video/webm", ogv: "video/ogg", mov: "video/quicktime", mkv: "video/x-matroska", avi: "video/x-msvideo", mpg: "video/mpeg", mpeg: "video/mpeg" };
   const FONT_MIME = { ttf: "font/ttf", otf: "font/otf", woff: "font/woff", woff2: "font/woff2" };
   const imgNames = h => [...String(h || "").matchAll(/<img[^>]*?\ssrc\s*=\s*["']?([^"'>\s]+)/gi)].map(m => m[1].replace(/&amp;/g, "&"));
+  // Files a scripted card names in quotes (<audio src="a.mp3">, data-src="a.mp3", or in the script itself), if the package has them.
+  const QUOTED = /(["'])([^"'<>]+\.\w{2,5})\1/g, unAmp = n => n.replace(/&amp;/g, "&");
+  const quotedFiles = (h, has) => [...new Set([...String(h || "").matchAll(QUOTED)].map(m => unAmp(m[2])))].filter(n => Object.hasOwn(has, n));
+  const linkQuoted = (h, ids) => h && String(h).replace(QUOTED, (m, qt, n) => Object.hasOwn(ids, unAmp(n)) ? `${qt}asset:${ids[unAmp(n)]}${qt}` : m);
   async function attachAnkiMedia(zip, cards, css, say) {
     const want = new Map(), add = (n, kind) => { if (n && !hasScheme(n) && !want.has(n)) want.set(n, kind); };
+    let index = {}; try { index = await ankiMediaIndex(zip); } catch {}
     for (const c of cards) {
       [c.img, c.aimg].forEach(n => add(n, "img"));
       [c.html, c.ahtml, c.raw && c.raw.q, c.raw && c.raw.a].forEach(h => imgNames(h).forEach(n => add(n, "img")));
       [...(c.snd || []), ...(c.asnd || [])].forEach(n => add(n, "snd"));
       [...(c.vid || []), ...(c.avid || [])].forEach(n => add(n, "vid"));
+      if (c.raw) for (const n of quotedFiles(c.raw.q + c.raw.a, index)) {
+        const ext = n.split(".").pop().toLowerCase(), kind = MIME[ext] ? "img" : isVideo(n) ? "vid" : AUDIO_MIME[ext] ? "snd" : null;
+        if (kind) add(n, kind);
+      }
     }
     for (const v of Object.values(css || {})) cssUrlNames(v).forEach(n => add(n, /\.(ttf|otf|woff2?)$/i.test(n) ? "font" : "img"));
     if (!want.size) return cards;
@@ -7894,7 +7914,6 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     }
     const known = {}; for (const d of decks.values()) Object.assign(known, d.ankiMedia || {});
     let exists = null; try { const l = await a.list(); exists = new Set((l.assets || []).map(x => x.id)); } catch {}
-    let index = {}; try { index = await ankiMediaIndex(zip); } catch {}
     const ids = {}, names = [...want.keys()].slice(0, 8000); let full = false;
     for (let i = 0; i < names.length && !full; i++) {
       const n = names[i], kind = want.get(n);
@@ -7920,7 +7939,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     for (const c of cards) {
       c.img = ref(c.img); c.aimg = ref(c.aimg); c.snd = list(c.snd); c.asnd = list(c.asnd); c.vid = list(c.vid); c.avid = list(c.avid);
       if (c.html) c.html = fix(c.html); if (c.ahtml) c.ahtml = fix(c.ahtml);
-      if (c.raw) c.raw = { q: fix(c.raw.q), a: fix(c.raw.a) };
+      if (c.raw) c.raw = { q: linkQuoted(fix(c.raw.q), ids), a: linkQuoted(fix(c.raw.a), ids) };
     }
     for (const k of Object.keys(css || {})) css[k] = css[k].replace(/url\(\s*(['"]?)([^'")]+)\1\s*\)/gi, (m, qt, n) => ids[n.trim()] ? `url("asset:${ids[n.trim()]}")` : hasScheme(n) ? m : "none");
     const missed = names.length - Object.keys(ids).length;
@@ -12324,6 +12343,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     }
     if (S.nuked) hideCallout(); // you moved on, so the nuke does too
     S.frozen = S.nuked = false;
+    S.selfPaced = !!(card.flipOnly && card.raw); // an activity that runs at its own speed: no clock to cut it short
     if (scrollY > 0) window.scrollTo(0, 0); // a long card may have been scrolled: the next one starts at its question
     S.paused = false; $("#d-paused").classList.add("hidden"); setPauseBtn(false);
     S.second = false;
@@ -12423,7 +12443,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
       raf = requestAnimationFrame(tick);
       return;
     }
-    if (S.frozen || S.noTimer) { f.style.transform = "scaleX(1)"; f.classList.remove("low"); $("#d-secs").textContent = "\u221e"; return; }
+    if (S.frozen || S.noTimer || S.selfPaced) { f.style.transform = "scaleX(1)"; f.classList.remove("low"); $("#d-secs").textContent = "\u221e"; return; }
     const left = Math.max(0, S.dur - (performance.now() - S.start));
     f.style.transform = `scaleX(${left / S.dur})`;
     f.classList.toggle("low", left < S.dur * 0.3);
@@ -12703,7 +12723,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     : S.once.has(card.id) ? "coming back in a few cards" : `next in ${fmtGap(card.due)}`;
   function answerTime() {
     const elapsed = performance.now() - S.start;
-    return S.noTimer || S.frozen ? elapsed : Math.min(S.dur, elapsed);
+    return S.noTimer || S.frozen || S.selfPaced ? elapsed : Math.min(S.dur, elapsed);
   }
   function answer(i) {
     if (!S || S.locked || S.paused || S.editing) return;
@@ -13035,6 +13055,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     for (const id of card.avid || []) av.append(videoEl(id, autoPlayCard()));
     $("#d-explain").textContent = card.explain || "";
     const ah = $("#d-ahtml"); ah.textContent = "";
+    if (S.selfPaced) $("#d-q").textContent = ""; // its back replaces it, as in Anki, so a drill left running goes quiet
     if (card.raw) ah.append(scriptFrame(card.raw.a, card.nt, S && S.deck, "a"));
     else if (card.ahtml) ah.append(ankiBox(card.ahtml, card.nt));
     ah.classList.toggle("hidden", !back);
