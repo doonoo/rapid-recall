@@ -79,6 +79,8 @@ On the **Play** screen, pick which decks to draw from (all of them, a folder or 
 
 Every mode but Due Now is practice: it earns rewards and leaves your review dates and daily limits alone. Quick Play respects Quiet mode, skips suspended and buried cards, and draws one card per note.
 
+A card with nothing on its front, which Anki templates can leave behind when a field is empty, is skipped in every mode. The Decks page lists the skipped cards so you can write a question for them or suspend them.
+
 ### Worlds, bosses and the Monster Tower
 
 Each parent deck is a world on the Play screen, and its subdecks are the stages. Every deck with five or more cards has its own pixel monster, and each world has a bigger boss.

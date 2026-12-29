@@ -2054,6 +2054,55 @@
     assert(!zone.classList.contains("over") && impFiles.length === 1 && $("#imp-files").textContent.includes("words.txt"), "the dropped file was not picked");
     $("#imp-files .btn").click(); assert(!impFiles.length && $("#imp-files").classList.contains("hidden"), "Clear did not clear it");
   });
+  // An Anki card whose template came out empty: its fields still name a word, but nothing shows on the front.
+  const EMPTY_FRONT = '<div class="anki nt-1"><div class="card">\n\n</div></div>';
+  const blankCard = (q = "adorno", more = {}) => ({ ...freshFlash({ q, a: "sobre la mesa" }), html: EMPTY_FRONT, raw: { q: EMPTY_FRONT, a: "<p>sobre la mesa</p><script>1</scr" + "ipt>" }, ...more });
+  check("Only cards that show nothing on the front count as having no question", () => {
+    const front = (html, more) => blankFront({ q: "word", a: "x", html, ...more });
+    for (const h of [EMPTY_FRONT, "<div>&nbsp;<br></div>", "<!-- note --><p>\u200b</p>", "<style>.a{color:red}</style><div></div>"]) assert(front(h), "not seen as blank: " + h);
+    assert(blankFront(blankCard()) && blankFront({ q: "word", a: "x", raw: { q: "", a: "<b>x</b>" } }) && blankFront({ q: " ", a: "x" }), "a blank card was missed");
+    for (const h of ["<b>word</b>", "<div>0</div>", '<img src="asset:a">', "<div>[sound:a.mp3]</div>", "<svg></svg>", "<div id=x></div><script>x.textContent=1</scr" + "ipt>", '<div style="background:url(asset:a)"></div>']) assert(!front(h), "wrongly blank: " + h);
+    for (const m of [{ snd: ["a"] }, { img: "a" }, { vid: ["a"] }, { listen: true }, { io: { n: 1, shapes: [] } }]) assert(!front(EMPTY_FRONT, m), "wrongly blank with " + Object.keys(m));
+    assert(!blankFront({ q: "word", a: "x" }) && !blankFront({ q: "pick", choices: ["a", "b"], answer: 0 }), "a plain card counts as blank");
+  });
+  check("No drill or count includes a card with no question", () => {
+    const d = studied("Blank", 12), b = blankCard("adorno", { seen: true, due: 1, stab: 5, flag: 1, lastFail: Date.now() }); d.cards.unshift(b);
+    assert(!dueCards(d).includes(b) && !overdueCards().some(x => x.card === b), "it is due");
+    assert(memoryNow([d]).total === 12 && !quickAvailable(b, Date.now()), "it is counted");
+    for (const k of CUSTOM_PICKS) assert(!customIds(d, 50, k[0]).includes(b.id), "custom quiz: " + k[0]);
+    for (const k of ["missed", "flagged"]) assert(!customPool(k).cards.includes(b), "custom study: " + k);
+    for (const [which, ids, pick] of [["every"], ["all"], ["cram", null, "all"], ["custom", d.cards.map(c => c.id)]]) {
+      startDrill(d, which, ids, pick); assert(S.queue.length === 12 && !S.queue.includes(b.id), which + " asks it");
+    }
+    startBoss(stage(d)); assert(!S.queue.includes(b.id), "a boss asks it");
+  });
+  check("A blank card doesn't take the turn of the good card from its note", () => {
+    const d = flash("Note", [["adorno", "decoration"]]); d.cards[0].guid = "g"; d.cards.unshift(blankCard("adorno", { guid: "g", seen: true, due: 1 }));
+    assert(dueCards(d).map(c => c.id).join() === d.cards[1].id, "the good card was held back");
+  });
+  check("Decks lists the skipped cards, and writing a question puts one back", () => {
+    const d = flash("Skips", [["gato", "cat"]]); renderLibrary();
+    assert($("#no-question").classList.contains("hidden"), "listed with nothing skipped");
+    const b = blankCard(); d.cards.push(b); renderLibrary();
+    assert(!$("#no-question").classList.contains("hidden") && /1 card /.test($("#no-question summary").textContent), "not announced: " + $("#no-question").textContent);
+    assert($("#no-question-list").children.length === 1 && $("#no-question-list").textContent.includes("sobre la mesa"), "not listed");
+    [...$("#no-question-list").querySelectorAll("button")].find(x => x.textContent === "Edit").click();
+    const q = $("#c-list textarea"); assert(q && q.value === "", "the editor hides that the front is empty");
+    q.value = "adorno vs ornamento"; [...$("#c-list").querySelectorAll("button")].find(x => x.textContent === "Save card").click();
+    assert(!blankFront(b) && b.q === "adorno vs ornamento" && !b.html && !b.raw && b.ahtml !== undefined, "still blank after writing a question");
+    renderLibrary(); assert($("#no-question").classList.contains("hidden") && dueCards(d).includes(b), "still skipped");
+  });
+  check("Suspending a skipped card takes it off the list", () => {
+    const d = flash("Skips", [["gato", "cat"]]), b = blankCard(); d.cards.push(b); renderLibrary();
+    [...$("#no-question-list").querySelectorAll("button")].find(x => x.textContent === "Suspend").click();
+    assert(b.suspended && $("#no-question").classList.contains("hidden"), "still listed");
+  });
+  check("An import says how many cards have no question", () => {
+    const got = analyzeImportCards([{ q: "a", a: "1", guid: "1", ord: 0 }, { ...blankCard(), id: undefined, guid: "2", ord: 0 }], { isAnki: true, name: "Blank import" });
+    renderImportPreview(got);
+    assert(/1 card has no question/.test($("#imp-preview").textContent), "preview: " + $("#imp-preview").textContent);
+    clearImportPreview();
+  });
   check("Going back closes what's open, pauses a drill before ending it, and stops on Play", () => {
     const d = deck("Back", 12), at = v => !$("#view-" + v).classList.contains("hidden");
     assert(goUp() === false && at("play"), "Play isn't the last stop");
