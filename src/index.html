@@ -7155,6 +7155,19 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     return [{ q: (hdr && cleanField(f[hdr])) || "Name the highlighted part", a: label || `Hidden part ${n}`, explain: rest.join(" · "), img, flipOnly: true,
       io: { n, shapes: shapes.filter(s => s.kind !== "text").map(s => ({ c: s.c, k: s.kind, l: +s.left || 0, t: +s.top || 0, w: +s.width || 0, h: +s.height || 0, p: s.points || "", oi: s.oi === "1" })) } }];
   }
+  // Does this field just repeat the question's field in another look (the same word with its tones coloured)? One note can't
+  // tell: "animal" in Spanish is "animal" in English too. So ask the whole note type: a copy matches in nearly every note.
+  function repeatsField(m, main, name) {
+    const key = main + "\x1f" + name, memo = m.repeats || (m.repeats = new Map());
+    if (!memo.has(key)) {
+      const i = m.fields.indexOf(main), j = m.fields.indexOf(name), bare = v => cleanField(v || "").replace(/\s+/g, "");
+      let both = 0, same = 0;
+      if (i >= 0 && j >= 0) for (const vals of m.notes ? m.notes() : []) { const x = bare(vals[i]), y = bare(vals[j]); if (x && y) { both++; if (x === y) same++; } }
+      memo.set(key, both >= 5 && same >= both * 0.9);
+    }
+    return memo.get(key);
+  }
+  const READING = /pinyin|zhuyin|bopomofo|jyutping|romaji|romani[sz]|translit|reading|pronunciation|furigana|hiragana|\bkana\b|\bipa\b/i;
   // One Anki card: its question and answer text, its look (HTML), pictures, sound and video.
   function cardFromTemplate(m, mid, vals, ord) {
     const t = m.cloze ? m.tmpls[0] : m.tmpls[ord]; if (!t) return [];
@@ -7163,15 +7176,18 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     const ioField = m.cloze && m.fields.find(k => /image-occlusion:/.test(f[k]));
     if (ioField) return ioCard(m, f, ioField, n);
     const cF = { cloze: n }, cB = { cloze: n, back: true };
-    const hrAt = String(t.a || "").search(/<hr[^>]*id\s*=\s*["']?answer/i), refsQ = tplRefs(t.q), onFront = r => refsQ.some(x => x.name === r.name);
+    const hrAt = String(t.a || "").search(/<hr[^>]*id\s*=\s*["']?answer/i), refsQ = tplRefs(t.q);
     const plain = r => !r.filters.some(x => x === "type" || x === "hint" || x.startsWith("tts") || x.startsWith("cloze"));
     const txt = r => cleanField(runFilters(f[r.name] || "", r.filters, r.name, { cloze: n, text: true }));
     const filled = r => !!cleanField(f[r.name]);
     const qr = refsQ.filter(plain).filter(filled), main = qr.slice().sort((x, y) => m.fields.indexOf(x.name) - m.fields.indexOf(y.name))[0] || null;
+    // A back field that only repeats the question isn't an answer, so it counts as part of the front.
+    const repeats = r => !m.cloze && !!main && r.name !== main.name && plain(r) && filled(r) && repeatsField(m, main.name, r.name);
+    const onFront = r => refsQ.some(x => x.name === r.name) || repeats(r);
     // The answer is normally under the back's line. Some backs lead with it instead, then repeat the question, and keep only
     // sound, a picture or notes under the line: there, the whole back is the answer side.
     const above = hrAt >= 0 ? tplRefs(String(t.a).slice(0, hrAt)) : [], under = hrAt >= 0 ? tplRefs(String(t.a).slice(hrAt)) : [];
-    const lead = above.findIndex(r => !onFront(r) && plain(r) && filled(r)), again = main ? above.findIndex(r => r.name === main.name) : -1;
+    const lead = above.findIndex(r => !onFront(r) && plain(r) && filled(r)), again = main ? above.findIndex(r => r.name === main.name || repeats(r)) : -1;
     const leads = !m.cloze && lead >= 0 && again > lead && !(under[0] && plain(under[0]) && filled(under[0]));
     const side = (b, fr) => leads ? b : answerPart(b, fr);
     const front = renderTpl(t.q, f, "", cF), wholeBack = renderTpl(t.a, f, front, cB), back = side(wholeBack, front);
@@ -7188,6 +7204,9 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
       const ar = refsA.filter(plain).filter(filled);
       q = qr.length > 1 ? txt(main) : cleanField(frontT);
       lines = ar.length ? [...ankiLines(runFilters(f[ar[0].name], ar[0].filters, ar[0].name, { cloze: n, text: true })), ...ar.slice(1).map(txt)] : ankiLines(backT);
+      // A back that shows the word again, then how to say it, then what it means: the answer is both, "nián / year". The slash
+      // lets either one count when typed, and keeps words that sound or mean the same out of the wrong choices.
+      if (ar.length > 1 && READING.test(ar[0].name) && !READING.test(ar[1].name) && tplRefs(t.a).some(repeats)) lines = [`${txt(ar[0])} / ${txt(ar[1])}`, ...ar.slice(2).map(txt)];
       // A "type the answer" field is the answer to check against.
       const typed = cF.typeField && cleanField(f[cF.typeField]);
       if (typed) lines = [typed, ...lines.filter(l => l !== typed)];
@@ -7247,6 +7266,10 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
       }
     }
     const out = [], usedMids = new Set();
+    for (const id of new Set(cardRows.map(r => r[1]))) if (models[id]) {
+      let list = null;
+      models[id].notes = () => list || (list = [...new Map(cardRows.filter(r => r[1] === id).map(r => [r[0], r[2]])).values()].map(v => String(v).split("\x1f")));
+    }
     for (const [nid, mid, flds, ord, guid, tagStr, did, odid, ...sched] of cardRows) {
       const m = models[mid], home = Number(odid) ? odid : did, tags = String(tagStr || "").trim().split(/\s+/).filter(Boolean);
       const made = !m || !m.tmpls.length ? noteToCards(String(flds)).slice(0, 1) : m.rr ? rrExportCards(m, mid, String(flds).split("\x1f"), Number(ord)) : cardFromTemplate(m, mid, String(flds).split("\x1f"), Number(ord));

@@ -2147,6 +2147,20 @@
       const [c] = cardFromTemplate(m(a), 1, v, 0); assert(c.a === "dog", a + " gave " + c.a);
     }
   });
+  check("Anki: a back that starts by repeating the question in color answers with what comes after it", () => {
+    const words = [["年", "nián", "year"], ["天", "tiān", "day"], ["号", "hào", "date"], ["分", "fēn", "minute"], ["月", "yuè", "month"]].map(([h, p, e]) => [h, p, e, `<span class="t2">${h}</span>`, "[sound:a.mp3]"]);
+    const m = { name: "Word", cloze: false, fields: ["Hanzi", "Pinyin", "English", "HanziColored", "Audio"], notes: () => words, tmpls: [
+      { q: "{{Hanzi}}", a: "{{HanziColored}}{{Pinyin}}{{English}}{{Audio}}" }, { q: "{{Audio}}", a: "{{HanziColored}}{{Pinyin}}{{English}}" }, { q: "{{English}}", a: "{{English}}<hr id=answer>{{HanziColored}}{{Pinyin}}" },
+      { q: "{{Hanzi}}", a: "{{HanziColored}}{{Pinyin}}<hr id=answer>{{English}}" }] };
+    const got = m.tmpls.map((t, i) => cardFromTemplate(m, 1, words[0], i)[0].a);
+    assert(got.join("|") === "nián / year|年|年|year", "wrong answers: " + got.join("|"));
+    assert(["year", "nián", "nián year"].every(x => typedMatches(x, got[0], ["tiān / day"])) && !typedMatches("day", got[0], ["tiān / day"]), "typing the meaning or the pinyin doesn't count");
+  });
+  check("Anki: a word spelled the same in both languages keeps its answer", () => {
+    const words = [["animal", "animal", "Note"], ["idea", "idea", "Note"], ["perro", "dog", "Note"], ["gato", "cat", "Note"], ["casa", "house", "Note"], ["mesa", "table", "Note"]];
+    const m = { name: "W", cloze: false, fields: ["Spanish", "English", "Notes"], notes: () => words, tmpls: [{ q: "{{Spanish}}", a: "{{Spanish}}<hr>{{English}}{{Notes}}" }] };
+    assert(cardFromTemplate(m, 1, words[0], 0)[0].a === "animal", "a real answer was taken for a repeat");
+  });
   check("Anki: a scripted activity with nothing new on its back is graded by you, with no clock", () => {
     const steps = `<ol><li><b>Soy de aquí.</b><audio src="a.mp3"></audio></li></ol>`;
     const m = { name: "Drill", cloze: false, fields: ["Pattern", "Meaning", "Steps"], tmpls: [{ q: `<div id="pd">{{Pattern}}{{Meaning}}<div hidden>{{Steps}}</div></div><script>go()<\/script>`, a: `<div id="pd">{{Pattern}}<hr id="answer">{{Steps}}</div><script>go()<\/script>` }] };
