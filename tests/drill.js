@@ -965,6 +965,23 @@
     assert(!ad.cards[0].seen && !weakLeft(ad.cards[0]) && S.guesses.length === 0 && S.card === ad.cards[0], "Undo did not roll back retroactive guess");
   });
 
+  check("A parent deck's options can be reached folded or unfolded, on the page itself", () => {
+    deck("A"); deck("B"); go("library");
+    const key = treeKey(parent()), was = collapsed.has(key);
+    const shown = q => { const n = document.querySelector("#view-library .stack > " + q); return !!n && n.getClientRects().length > 0; };
+    try {
+      for (const folded of [true, false]) {
+        const say = folded ? "folded" : "unfolded";
+        if (folded) collapsed.add(key); else collapsed.delete(key);
+        renderLibrary();
+        assert(shown("details.more > summary"), "no Options on a parent that is " + say);
+        document.querySelector("#view-library .stack > details.more > summary").click();
+        assert(shown("details.more .modes"), "Options didn't open on a parent that is " + say);
+        document.querySelector("#view-library .stack > details.more > summary").click();
+        assert(shown(".mini") === !folded && shown(".boxlegend") === !folded, "wrong progress bar on a parent that is " + say);
+      }
+    } finally { if (was) collapsed.add(key); else collapsed.delete(key); saveCollapsed(); }
+  });
   check("Custom New cards a day and Timer values work in deck tiles, stacks, and forms", () => {
     const d = deck("Cust", 2);
     renderLibrary();
@@ -1297,6 +1314,7 @@
     assert(gameOnAnswer(false, false) === 0, "I don't know should cost 0 coins");
     // Accuracy Bounty pays 1.5x at 100% on 10+ cards.
     P = { ...defaultProfile(), coins: 0, upgrades: { ...defaultProfile().upgrades, money: 0, bounty: 2 } }; // bounty lvl 2 = 30%
+    ctState(); P.ct.done = contractsToday().map(c => c.key); // on some days "Earn 1 Accuracy Bounty" is a contract, and would pay on top
     startDrill(d, "every");
     S.answered = 10; S.right = 10; S.coinsEarned = 100; P.coins = 100;
     finishDrill();

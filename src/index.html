@@ -468,7 +468,8 @@ input[type="search"] { width: 100%; border: 1px solid var(--line); border-radius
 .tiles > * { min-width: 0; }
 /* Deck trees: a parent deck is a stack of cards with its subdecks listed inside, Anki-style */
 .stack { grid-column: 1 / -1; position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px; display: grid; gap: 12px; }
-.stack:not(.open) .boxlegend, .stack:not(.open) > details.more, .stack:not(.open) > .mini { display: none; }
+/* A folded parent leaves out its progress bar and key, but keeps its Options. */
+.stack:not(.open) > .boxlegend, .stack:not(.open) > .mini { display: none; }
 .stack::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 4px; background: var(--cat); border-radius: 16px 16px 0 0; }
 .stack-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; }
 .stack-head h3 { font-size: 24px; overflow-wrap: anywhere; }
@@ -5886,7 +5887,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
       stackManage(node, ds, cards)
     ]);
     const stackCustom = el("div", { class: "custom-panel" }, [customBox(() => stackDeck(node), node.name)]);
-    return el("article", { class: "stack" + (due ? " has-due" : "") }, [
+    return el("article", { class: "stack" + (due ? " has-due" : "") + (open ? " open" : "") }, [
       el("div", { class: "stack-head" }, [
         el("button", { class: "stack-toggle", type: "button", "aria-expanded": String(open), title: open ? "Hide subdecks" : "Show subdecks", onclick: () => toggleTree(node) }, open ? "▾" : "▸"),
         el("div", { class: "tile-title" }, [
