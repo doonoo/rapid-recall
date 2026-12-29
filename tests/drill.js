@@ -1314,6 +1314,7 @@
     assert(gameOnAnswer(false, false) === 0, "I don't know should cost 0 coins");
     // Accuracy Bounty pays 1.5x at 100% on 10+ cards.
     P = { ...defaultProfile(), coins: 0, upgrades: { ...defaultProfile().upgrades, money: 0, bounty: 2 } }; // bounty lvl 2 = 30%
+    ctState(); P.ct.done = contractsToday().map(c => c.key); // on some days "Earn 1 Accuracy Bounty" is a contract, and would pay on top
     startDrill(d, "every");
     S.answered = 10; S.right = 10; S.coinsEarned = 100; P.coins = 100;
     finishDrill();
