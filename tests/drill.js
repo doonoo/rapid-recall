@@ -2156,6 +2156,14 @@
     assert(got.join("|") === "nián / year|年|年|year", "wrong answers: " + got.join("|"));
     assert(["year", "nián", "nián year"].every(x => typedMatches(x, got[0], ["tiān / day"])) && !typedMatches("day", got[0], ["tiān / day"]), "typing the meaning or the pinyin doesn't count");
   });
+  check("Listening cards never offer a word that sounds the same", () => {
+    const d = flash("Ear", [["People", "他"], ["People", "她"], ["People", "它"], ["People", "我"], ["People", "你"], ["People", "人"], ["People", "们"]]);
+    ["tā · he", "tā · she", "tā · it", "wǒ · I", "nǐ · you", "rén · person", "men · plural"].forEach((e, i) => Object.assign(d.cards[i], { explain: e, snd: ["s" + i], nt: "1", ord: 1 }));
+    const [he, she] = d.cards; he.mix = [{ id: she.id, left: 2, at: 1, n: 1 }];
+    startDrill(d, "every");
+    for (let i = 0; i < 20; i++) for (const got of [flashChoices(d, he), drillChoices(d, he)]) assert(got.length === 4 && got[0] === "他" && !got.includes("她") && !got.includes("它"), "offered " + got.join(" "));
+    assert(soundTwins(d, d.cards[3]).size === 0 && soundTwins(d, { ...he, snd: null }).size === 0, "left out words that sound different, or on a card with no sound");
+  });
   check("Anki: a word spelled the same in both languages keeps its answer", () => {
     const words = [["animal", "animal", "Note"], ["idea", "idea", "Note"], ["perro", "dog", "Note"], ["gato", "cat", "Note"], ["casa", "house", "Note"], ["mesa", "table", "Note"]];
     const m = { name: "W", cloze: false, fields: ["Spanish", "English", "Notes"], notes: () => words, tmpls: [{ q: "{{Spanish}}", a: "{{Spanish}}<hr>{{English}}{{Notes}}" }] };
