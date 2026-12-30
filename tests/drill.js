@@ -1355,6 +1355,7 @@
     undoLast();
     assert(S.answered === 0 && S.wager === 150, "Ironman Undo should be blocked");
     // Win wager with 10+ cards at 90%+.
+    ctState(); P.ct.done = contractsToday().map(c => c.key); // some days' contracts would pay on top
     S.answered = 10; S.right = 10;
     finishDrill();
     assert(P.coins === 1150 && P.stats.wagersWon === 1 && P.stats.challengeDrills === 1 && P.stats.flawlessMax === 10, "wager win or trial stats failed: " + P.coins);
@@ -1501,6 +1502,21 @@
     assert(findDeckByTitle("Fresh").seconds === 5, "a new deck lost the default timer");
   });
 
+  check("The top bar and the Shop show the real balance after a game's bonus and after a sync", () => {
+    const savedP = P;
+    try {
+      P = { ...defaultProfile(), coins: 1000, upgrades: { ...defaultProfile().upgrades, bounty: 2 } };
+      const d = { id: "pill", title: "Pill", cards: Array.from({ length: 12 }, (_, i) => ({ id: "pill" + i, q: "Q" + i, choices: ["a", "b", "c", "d"], answer: 0 })) };
+      decks.set(d.id, d);
+      startDrill(d, "all", d.cards.map(c => c.id));
+      S.answered = S.right = 12; S.coinsEarned = 1000; refreshCoins();
+      finishDrill();
+      assert(P.coins > 1000 && $("#coin-pill").textContent === money(P.coins), `top bar says ${$("#coin-pill").textContent}, balance is ${money(P.coins)}`);
+      go("shop");
+      applyMerged({ decks: [], profile: { ...P, coins: 4321 }, removedIds: [] });
+      assert($("#coin-pill").textContent === "$4,321" && $("#shop-wallet").textContent.includes("$4,321"), "the open Shop kept the balance from before the sync");
+    } finally { decks.delete("pill"); S = null; P = savedP; refreshCoins(); show("library"); }
+  });
   check("High Roller only stakes drills that can win", () => {
     const start = n => { P.coins = 1000; P.challenges = { wager: true }; startDrill(deck("W" + n, n), "all"); };
     start(9);
