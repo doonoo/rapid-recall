@@ -13,7 +13,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NM = os.path.join(ROOT, "node_modules")
 OUT = os.path.join(ROOT, "www")
 
-s = open(os.path.join(ROOT, "src", "index.html"), encoding="utf-8").read()
+with open(os.path.join(ROOT, "src", "index.html"), encoding="utf-8") as fh:
+    s = fh.read()
 
 
 def one(old, new):
@@ -30,7 +31,8 @@ faces = []
 for family, pkg, weights in FONTS:
     for w in weights:
         path = os.path.join(NM, "@fontsource", pkg, "files", f"{pkg}-latin-{w}-normal.woff2")
-        data = base64.b64encode(open(path, "rb").read()).decode()
+        with open(path, "rb") as fh:
+            data = base64.b64encode(fh.read()).decode()
         faces.append(f"@font-face{{font-family:'{family}';font-style:normal;font-weight:{w};font-display:swap;"
                      f"src:url(data:font/woff2;base64,{data}) format('woff2')}}")
 s = re.sub(r'<link rel="preconnect"[^>]*>\n', "", s)
@@ -44,7 +46,8 @@ blocks = []
 for name, rel in LIBS.items():
     s, n = re.subn(r'(\n    %s: )"https://[^"]+"' % name, r'\1"embedded:%s"' % name, s, count=1)
     assert n == 1, f"library {name} not found in LIBS"
-    code = open(os.path.join(NM, rel), encoding="utf-8").read()
+    with open(os.path.join(NM, rel), encoding="utf-8") as fh:
+        code = fh.read()
     assert "</script" not in code.lower(), name
     blocks.append(f'<script type="text/plain" id="lib-{name}">{code}</script>\n')
 
@@ -67,12 +70,15 @@ except Exception:
 
 shutil.rmtree(OUT, ignore_errors=True)
 os.makedirs(OUT)
-open(os.path.join(OUT, "index.html"), "w", encoding="utf-8").write(s)
+with open(os.path.join(OUT, "index.html"), "w", encoding="utf-8") as fh:
+    fh.write(s)
 for f in os.listdir(os.path.join(ROOT, "web")):
     src = os.path.join(ROOT, "web", f)
     if f == "sw.js":
-        open(os.path.join(OUT, f), "w").write(open(src).read().replace("__BUILD__", build))
+        with open(src, encoding="utf-8") as rfh, open(os.path.join(OUT, f), "w", encoding="utf-8") as wfh:
+            wfh.write(rfh.read().replace("__BUILD__", build))
     else:
         shutil.copy(src, OUT)
-open(os.path.join(OUT, ".nojekyll"), "w").close()
+with open(os.path.join(OUT, ".nojekyll"), "w", encoding="utf-8"):
+    pass
 print(f"www/index.html  {len(s.encode()) / 1e6:.2f} MB  (build {build})")

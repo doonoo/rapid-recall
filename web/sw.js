@@ -27,14 +27,13 @@ self.addEventListener("fetch", e => {
   if (!known && req.mode !== "navigate") return;
 
   const network = fetch(req);
-  if (known && path === req.url) {
-    e.waitUntil(network.then(res => {
-      if (res.status !== 200 || res.redirected) return;
+  e.respondWith(network.then(res => {
+    if (known && path === req.url && res.status === 200 && !res.redirected) {
       const copy = res.clone();
-      return caches.open(CACHE).then(cache => cache.put(key, copy));
-    }).catch(() => {})); // An offline request or a full cache must not break the network response.
-  }
-  e.respondWith(network.catch(async err => {
+      e.waitUntil(caches.open(CACHE).then(cache => cache.put(key, copy)).catch(() => {}));
+    }
+    return res;
+  }).catch(async err => {
     const cache = await caches.open(CACHE);
     const saved = await cache.match(known ? key : INDEX);
     if (!saved) throw err;

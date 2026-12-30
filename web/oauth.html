@@ -23,16 +23,19 @@
 <script>
 (function () {
   var hash = location.hash || "";
-  var raw = new URLSearchParams(hash.slice(1));
+  var raw = new URLSearchParams(hash ? hash.slice(1) : (location.search || "").slice(1));
   var params = {};
   raw.forEach(function (v, k) { params[k] = v; });
+  if (hash) {
+    try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
+  }
   var state = params.state || "";
   var title = document.getElementById("title");
   var msg = document.getElementById("msg");
   var btn = document.getElementById("open-app");
 
   if (state.indexOf("rr-native-") === 0) {
-    var target = "rapidrecall://oauth" + hash;
+    var target = "rapidrecall://oauth" + (hash || (location.search ? "#" + location.search.slice(1) : ""));
     title.textContent = "Opening Rapid Recall…";
     msg.textContent = "Tap the button below if the app doesn't open automatically.";
     btn.href = target;

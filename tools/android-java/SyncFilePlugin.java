@@ -17,12 +17,14 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.ActivityCallback;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import java.io.ByteArrayOutputStream;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
 
 /**
  * Zero-dependency Android Storage Access Framework (SAF) sync plugin for Rapid Recall.
@@ -41,6 +43,18 @@ public class SyncFilePlugin extends Plugin {
         super.handleOnDestroy();
     }
 
+    private void runIo(PluginCall call, Runnable task) {
+        if (io.isShutdown()) {
+            call.reject("Sync plugin is closed");
+            return;
+        }
+        try {
+            io.execute(task);
+        } catch (RejectedExecutionException e) {
+            call.reject("Sync plugin is closed", e);
+        }
+    }
+
     @PluginMethod
     public void pickFolder(PluginCall call) {
         Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
@@ -50,7 +64,11 @@ public class SyncFilePlugin extends Plugin {
             Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION |
             Intent.FLAG_GRANT_PREFIX_URI_PERMISSION
         );
-        startActivityForResult(call, intent, "onPickFolderResult");
+        try {
+            startActivityForResult(call, intent, "onPickFolderResult");
+        } catch (Exception e) {
+            call.reject("No folder picker available: " + e.getMessage(), e);
+        }
     }
 
     @ActivityCallback
@@ -87,7 +105,11 @@ public class SyncFilePlugin extends Plugin {
             Intent.FLAG_GRANT_WRITE_URI_PERMISSION |
             Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION
         );
-        startActivityForResult(call, intent, "onPickSyncFileResult");
+        try {
+            startActivityForResult(call, intent, "onPickSyncFileResult");
+        } catch (Exception e) {
+            call.reject("No file picker available: " + e.getMessage(), e);
+        }
     }
 
     @ActivityCallback
@@ -113,7 +135,11 @@ public class SyncFilePlugin extends Plugin {
         intent.addCategory(Intent.CATEGORY_OPENABLE);
         intent.setType(call.getString("mimeType", "application/octet-stream"));
         intent.putExtra(Intent.EXTRA_TITLE, call.getString("suggestedName", "rapid-recall-sync.zip"));
-        startActivityForResult(call, intent, "onSaveOneTimeResult");
+        try {
+            startActivityForResult(call, intent, "onSaveOneTimeResult");
+        } catch (Exception e) {
+            call.reject("No file picker available: " + e.getMessage(), e);
+        }
     }
 
     @ActivityCallback
@@ -127,7 +153,7 @@ public class SyncFilePlugin extends Plugin {
         final String data = call.getString("data", "");
         final String encoding = call.getString("encoding", "utf8");
         final ContentResolver resolver = getContext().getContentResolver();
-        io.execute(() -> {
+        runIo(call, () -> {
             try {
                 byte[] bytes = decodePayload(data, encoding);
                 writeBytes(resolver, uri, bytes);
@@ -152,7 +178,7 @@ public class SyncFilePlugin extends Plugin {
         final Uri uri = Uri.parse(rawUri);
         final String encoding = call.getString("encoding", "utf8");
         final ContentResolver resolver = getContext().getContentResolver();
-        io.execute(() -> {
+        runIo(call, () -> {
             try {
                 byte[] bytes = readBytes(resolver, uri);
                 JSObject out = new JSObject();
@@ -177,7 +203,7 @@ public class SyncFilePlugin extends Plugin {
         final String data = call.getString("data", "");
         final String encoding = call.getString("encoding", "utf8");
         final ContentResolver resolver = getContext().getContentResolver();
-        io.execute(() -> {
+        runIo(call, () -> {
             try {
                 writeBytes(resolver, uri, decodePayload(data, encoding));
                 JSObject out = new JSObject();
@@ -199,7 +225,7 @@ public class SyncFilePlugin extends Plugin {
         }
         final Uri treeUri = Uri.parse(rawTree);
         final ContentResolver resolver = getContext().getContentResolver();
-        io.execute(() -> {
+        runIo(call, () -> {
             try {
                 String rootId = DocumentsContract.getTreeDocumentId(treeUri);
                 String childId = findChildId(resolver, treeUri, rootId, filename, false);
@@ -230,7 +256,7 @@ public class SyncFilePlugin extends Plugin {
         }
         final Uri treeUri = Uri.parse(rawTree);
         final ContentResolver resolver = getContext().getContentResolver();
-        io.execute(() -> {
+        runIo(call, () -> {
             try {
                 String rootId = DocumentsContract.getTreeDocumentId(treeUri);
                 Uri fileUri = findOrCreateChild(resolver, treeUri, rootId, filename, "application/json");
@@ -253,7 +279,7 @@ public class SyncFilePlugin extends Plugin {
         }
         final Uri treeUri = Uri.parse(rawTree);
         final ContentResolver resolver = getContext().getContentResolver();
-        io.execute(() -> {
+        runIo(call, () -> {
             try {
                 String rootId = DocumentsContract.getTreeDocumentId(treeUri);
                 String mediaId = findChildId(resolver, treeUri, rootId, "media", true);
@@ -266,15 +292,20 @@ public class SyncFilePlugin extends Plugin {
                         DocumentsContract.Document.COLUMN_MIME_TYPE
                     };
                     try (Cursor c = resolver.query(childrenUri, proj, null, null, null)) {
-                        while (c != null && c.moveToNext()) {
-                            String id = c.getString(0);
-                            String name = c.getString(1);
-                            String mime = c.getString(2);
-                            if (name == null || DocumentsContract.Document.MIME_TYPE_DIR.equals(mime)) continue;
-                            JSObject entry = new JSObject();
-                            entry.put("name", name);
-                            entry.put("uri", DocumentsContract.buildDocumentUriUsingTree(treeUri, id).toString());
-                            files.put(entry);
+                        if (c != null) {
+                            int idIdx = colIdx(c, DocumentsContract.Document.COLUMN_DOCUMENT_ID, 0);
+                            int nameIdx = colIdx(c, DocumentsContract.Document.COLUMN_DISPLAY_NAME, 1);
+                            int mimeIdx = colIdx(c, DocumentsContract.Document.COLUMN_MIME_TYPE, 2);
+                            while (c.moveToNext()) {
+                                String id = c.getString(idIdx);
+                                String name = c.getString(nameIdx);
+                                String mime = c.getString(mimeIdx);
+                                if (id == null || name == null || DocumentsContract.Document.MIME_TYPE_DIR.equals(mime)) continue;
+                                JSObject entry = new JSObject();
+                                entry.put("name", name);
+                                entry.put("uri", DocumentsContract.buildDocumentUriUsingTree(treeUri, id).toString());
+                                files.put(entry);
+                            }
                         }
                     }
                 }
@@ -299,7 +330,7 @@ public class SyncFilePlugin extends Plugin {
         }
         final Uri treeUri = Uri.parse(rawTree);
         final ContentResolver resolver = getContext().getContentResolver();
-        io.execute(() -> {
+        runIo(call, () -> {
             try {
                 String rootId = DocumentsContract.getTreeDocumentId(treeUri);
                 String mediaId = findChildId(resolver, treeUri, rootId, "media", true);
@@ -365,6 +396,11 @@ public class SyncFilePlugin extends Plugin {
         }
     }
 
+    private static int colIdx(Cursor c, String colName, int fallback) {
+        int idx = c.getColumnIndex(colName);
+        return idx >= 0 ? idx : fallback;
+    }
+
     private static String findChildId(ContentResolver resolver, Uri treeUri, String parentDocId, String targetName, boolean wantDir) {
         Uri childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, parentDocId);
         String[] proj = new String[]{
@@ -373,12 +409,17 @@ public class SyncFilePlugin extends Plugin {
             DocumentsContract.Document.COLUMN_MIME_TYPE
         };
         try (Cursor c = resolver.query(childrenUri, proj, null, null, null)) {
-            while (c != null && c.moveToNext()) {
-                String id = c.getString(0);
-                String name = c.getString(1);
-                String mime = c.getString(2);
-                boolean isDir = DocumentsContract.Document.MIME_TYPE_DIR.equals(mime);
-                if (targetName.equals(name) && isDir == wantDir) return id;
+            if (c != null) {
+                int idIdx = colIdx(c, DocumentsContract.Document.COLUMN_DOCUMENT_ID, 0);
+                int nameIdx = colIdx(c, DocumentsContract.Document.COLUMN_DISPLAY_NAME, 1);
+                int mimeIdx = colIdx(c, DocumentsContract.Document.COLUMN_MIME_TYPE, 2);
+                while (c.moveToNext()) {
+                    String id = c.getString(idIdx);
+                    String name = c.getString(nameIdx);
+                    String mime = c.getString(mimeIdx);
+                    boolean isDir = DocumentsContract.Document.MIME_TYPE_DIR.equals(mime);
+                    if (id != null && targetName.equals(name) && isDir == wantDir) return id;
+                }
             }
         }
         return null;
@@ -408,7 +449,7 @@ public class SyncFilePlugin extends Plugin {
             if (in == null) throw new IOException("Cannot open input stream");
             ByteArrayOutputStream buf = new ByteArrayOutputStream();
             byte[] chunk = new byte[16384];
-            int total = 0;
+            long total = 0;
             int n;
             while ((n = in.read(chunk)) != -1) {
                 total += n;
@@ -435,6 +476,11 @@ public class SyncFilePlugin extends Plugin {
             throw new IOException("Cannot open output stream", last);
         }
         try (OutputStream stream = out) {
+            if (stream instanceof FileOutputStream) {
+                try {
+                    ((FileOutputStream) stream).getChannel().truncate(0);
+                } catch (Exception ignored) {}
+            }
             stream.write(bytes);
             stream.flush();
         }
@@ -443,7 +489,8 @@ public class SyncFilePlugin extends Plugin {
     private static String queryDisplayName(ContentResolver resolver, Uri uri, String fallback) {
         try (Cursor c = resolver.query(uri, new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
             if (c != null && c.moveToFirst()) {
-                String name = c.getString(0);
+                int idx = colIdx(c, OpenableColumns.DISPLAY_NAME, 0);
+                String name = c.getString(idx);
                 if (name != null && !name.trim().isEmpty()) return name;
             }
         } catch (Exception ignored) {}

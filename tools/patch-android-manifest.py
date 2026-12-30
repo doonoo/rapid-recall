@@ -15,14 +15,16 @@ FILTER = """
 
 
 def patch_manifest(path: str) -> None:
-    text = open(path, encoding="utf-8").read()
+    with open(path, encoding="utf-8") as fh:
+        text = fh.read()
     if MARKER not in text:
         anchor = "        </activity>"
         idx = text.find(anchor)
         if idx == -1:
             raise RuntimeError("Could not find MainActivity closing </activity> tag in " + path)
         text = text[:idx] + FILTER + text[idx:]
-        open(path, "w", encoding="utf-8").write(text)
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(text)
     ET.fromstring(text)
     assert MARKER in text, "rapidrecall scheme missing after patch"
 

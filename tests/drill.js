@@ -1344,6 +1344,7 @@
     const d = deck("Chal", 12);
     d.seconds = 0;
     P = { ...defaultProfile(), coins: 1000, firstLook: false, askTwice: false, challenges: { sudden: true, speed: true, strict: true, ironman: true, wager: true } };
+    ctState(); P.ct.done = contractsToday().map(c => c.key); // on some days a challenge contract completes in finishDrill() and pays on top
     const cm = challengeMults();
     assert(cm.active === 5 && cm.syn === 40 && cm.coins === 195, "challenge synergy calculation wrong: " + JSON.stringify(cm));
     startDrill(d, "every");
@@ -1355,7 +1356,6 @@
     undoLast();
     assert(S.answered === 0 && S.wager === 150, "Ironman Undo should be blocked");
     // Win wager with 10+ cards at 90%+.
-    ctState(); P.ct.done = contractsToday().map(c => c.key); // some days' contracts would pay on top
     S.answered = 10; S.right = 10;
     finishDrill();
     assert(P.coins === 1150 && P.stats.wagersWon === 1 && P.stats.challengeDrills === 1 && P.stats.flawlessMax === 10, "wager win or trial stats failed: " + P.coins);
@@ -2203,6 +2203,124 @@
     const has = { "a.mp3": "0", "b & c.mp3": "1", "unused.mp3": "2" };
     assert(quotedFiles(h, has).join() === "a.mp3,b & c.mp3", "found " + quotedFiles(h, has));
     assert(linkQuoted(h, { "a.mp3": "id1", "b & c.mp3": "id2" }) === `<audio src="asset:id1"></audio><div data-src='asset:id2'></div><script>var x="asset:id1",y="gone.mp3",z="https://x.org/a.mp3"<\/script>`, "linked wrong: " + linkQuoted(h, { "a.mp3": "id1", "b & c.mp3": "id2" }));
+  });
+  check("Security: URLs, sprites, inline styles and Anki CSS reject XSS and CSS injection", () => {
+    assert(safeHttpUrl("https://example.com/a?x=1") === "https://example.com/a?x=1" && safeHttpUrl("http://example.org") === "http://example.org/", "valid http(s) URL rejected");
+    for (const bad of ["javascript:alert(1)", "data:text/html,<script>", "vbscript:x", "ftp://example.com", "not a url"]) {
+      assert(safeHttpUrl(bad) === "", "unsafe URL allowed: " + bad);
+    }
+    const sp = spriteEl("boss", 'red" onload="alert(1)', "idle");
+    assert(!sp.outerHTML.includes("onload") && !sp.outerHTML.includes("alert("), "sprite color injected markup: " + sp.outerHTML);
+    const box = el("div");
+    box.innerHTML = safeHtml('<img src="evil.png"><img src="https://example.com/ok.png"><div class="a" style="background:url(https://evil.test/x);color:red">a</div><div class="b" style="position:fixed;color:red">b</div>', true);
+    const imgs = [...box.querySelectorAll("img")];
+    assert(imgs.length === 1 && imgs[0].getAttribute("src") === "https://example.com/ok.png", "relative img not stripped in render mode: " + box.innerHTML);
+    const aStyle = (box.querySelector(".a").getAttribute("style") || "").toLowerCase();
+    const bStyle = (box.querySelector(".b").getAttribute("style") || "").toLowerCase();
+    assert(!aStyle.includes("url(") && !bStyle.includes("fixed") && bStyle.includes("color"), "inline style leaked unsafe property: " + aStyle + " | " + bStyle);
+    const scoped = scopeCss(":is(.a, .b) { color: red; } .bad1 { position: fixed; } .bad2 { background: image-set(url(https://evil.test/a) 1x); }", ".anki.nt-9");
+    assert(scoped.includes(".anki.nt-9 :is(.a, .b)") && !/position\s*:\s*fixed/i.test(scoped) && !/image-set|evil\.test/i.test(scoped), "scopeCss broken: " + scoped);
+    const cleaned = sanitizeStoredAnkiCss("@import url(https://evil.test/x); .bad { position: fixed; } .card { color: blue; }", "4");
+    assert(!/@import|evil\.test|fixed/i.test(cleaned) && cleaned.includes(".anki.nt-4"), "sanitizeStoredAnkiCss leaked: " + cleaned);
+  });
+  check("Parsing: cleanCards remaps answers, flashChoices skips synonyms, cleanField/tplRefs/protobuf stay bounded, and answerOptions strips notes first", () => {
+    const cleaned = cleanCards([{ q: "Pick one", choices: ["", "right", "wrong", ""], answer: 1 }]);
+    assert(cleaned.length === 1 && cleaned[0].choices.join(",") === "right,wrong" && cleaned[0].answer === 0, "answer index not remapped: " + JSON.stringify(cleaned));
+    const syn = flash("Syn", [["Q1", "big / large"], ["Q2", "large / huge"], ["Q3", "small"], ["Q4", "tiny"], ["Q5", "short"], ["Q6", "tall"]]);
+    for (let i = 0; i < 20; i++) assert(!flashChoices(syn, syn.cards[0]).includes("large / huge"), "synonym offered as distractor");
+    assert(cleanField("<script>bad()<\/script><style>.x{}</style>Hello&nbsp;world") === "Hello world", "cleanField kept script/style or nbsp");
+    const t0 = performance.now();
+    cleanField("<div>" + "a".repeat(20000));
+    tplRefs("{{a" + ":".repeat(5000));
+    assert(performance.now() - t0 < 500, "cleanField or tplRefs exhibited slow backtracking");
+    const badProto = new Uint8Array([0x0a, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x01]);
+    const entries = parseMediaEntries(badProto);
+    assert(Array.isArray(entries) && entries.length <= 1, "malformed protobuf did not terminate cleanly: " + JSON.stringify(entries));
+    const opts = answerOptions("cat (or feline)");
+    assert(opts.length === 1 && opts[0] === "cat", "answerOptions split inside parens: " + opts.join("|"));
+    assert(typedMatches("cat", "cat (or feline)", ["dog"]) === true && !typedMatches("feline", "cat (or feline)", ["dog"]), "typedMatches mishandled parenthetical note");
+  });
+  check("Economy guards cap Overclock, reject bad Monument donations, and keep levelInfo finite", () => {
+    P = { ...defaultProfile(), prestige: 2, coins: 1e12, overclock: { token: 20 } };
+    const beforeCoins = P.coins;
+    buyOverclock("token");
+    assert(overclockLvl("token") === 20 && P.coins === beforeCoins, "capped overclock still accepted purchases");
+    P.coins = 5000;
+    for (const bad of [NaN, -500, 0, Infinity]) donateMonument(bad);
+    assert(P.coins === 5000 && monumentTier() === 0 && (!P.monument || !P.monument.donated), "invalid monument donation mutated state");
+    const hi = levelInfo(Infinity), lo = levelInfo(-50);
+    assert(Number.isFinite(hi.lvl) && Number.isFinite(hi.need) && lo.lvl === 1, "levelInfo non-finite: " + JSON.stringify([hi, lo]));
+  });
+  check("Drill engine: wager quit off-by-one, Ironman guards, Speed Demon timer, revealed Flip bury/suspend, untimed grading, and unmapped keys", () => {
+    // 1) Wager off-by-one: quitting on the feedback screen of card 9/10 must lose the stake (still winnable).
+    const w = deck("WOff", 10);
+    P = { ...defaultProfile(), coins: 1000, firstLook: false, askTwice: false, autoNext: false, challenges: { wager: true } };
+    ctState(); P.ct.done = contractsToday().map(c => c.key);
+    startDrill(w, "every");
+    for (let i = 0; i < 9; i++) { if (S.locked) nextCard(); pick(true); }
+    assert(S.answered === 9 && S.idx === 9 && S.locked && S.wager === 150, "unexpected state at card 9");
+    const coinsBeforeQuit = P.coins;
+    endDrill();
+    assert(P.coins === coinsBeforeQuit, "quitting a winnable 9/10 drill refunded the stake: " + P.coins + " vs " + coinsBeforeQuit);
+    // 2) Ironman blocks iWasRight and hides #btn-right and #btn-guess; Speed Demon blocks toggleTimer; unmapped key doesn't throw.
+    const d = deck("Iron", 6);
+    P = { ...defaultProfile(), coins: 1000, firstLook: false, askTwice: false, autoNext: false, challenges: { ironman: true, speed: true } };
+    startDrill(d, "every");
+    assert(!S.noTimer, "Speed Demon did not enable timer");
+    toggleTimer();
+    assert(!S.noTimer, "toggleTimer turned off Speed Demon timer");
+    key("z"); // previously threw ReferenceError on dead POWER_KEYS
+    pick(false);
+    assert($("#btn-right").classList.contains("hidden") && $("#btn-guess").classList.contains("hidden"), "Ironman exposed override or guess button");
+    iWasRight();
+    assert(S.right === 0, "Ironman allowed iWasRight()");
+    // 3) Bury and Suspend on a revealed Flip card advance without repeating and clear S.owed.
+    const f = flash("FlipBS", [["A", "1"], ["B", "2"], ["C", "3"], ["D", "4"]]);
+    f.answerModes = ["flip"];
+    P = { ...defaultProfile(), firstLook: false, askTwice: false, autoNext: false };
+    startDrill(f, "every");
+    const c0 = S.card; S.owed.add(c0.id); revealAnswer();
+    assert(S.revealed && S.locked, "Flip card not revealed");
+    buryCurrentCard();
+    assert(c0.buriedUntil > Date.now() && !S.owed.has(c0.id) && S.card.id !== c0.id && !S.revealed, "bury on revealed Flip card did not advance cleanly");
+    const c1 = S.card; revealAnswer();
+    suspendCurrentCard();
+    assert(c1.suspended && S.card.id !== c1.id && !S.revealed, "suspend on revealed Flip card did not advance cleanly");
+    // 4) Untimed pick answered slowly still grades as Good (3), not Hard (2).
+    const u = deck("Untimed", 4); u.seconds = 0;
+    startDrill(u, "every");
+    S.start = performance.now() - 25000;
+    pick(true);
+    assert(S.undo && S.undo.origGrade === 3, "untimed card downgraded to Hard: " + (S.undo && S.undo.origGrade));
+  });
+  check("Sync 3-way merge: clock-skew deletions, deck meta, focusLeft/leech, 2-pass guid:ord matching, and log0 rollover", () => {
+    // 1) Clock-skew deletion + deck meta + focusLeft/leech
+    const d0 = flash("SyncD", [["Q1", "A1"], ["Q2", "A2"]]);
+    d0.cards[0].focusLeft = 2; d0.cards[0].mod = 5000; d0.cards[1].mod = 5000;
+    const baseSnap = { madeAt: 1000, decks: [serialize(d0)], profile: defaultProfile() }; // base.madeAt behind card.mod (clock skew)
+    const base = makeSyncBase(baseSnap);
+    const localD = cloneJson(serialize(d0));
+    localD.cards[0].focusLeft = 1; localD.cards[0].leech = true;
+    const remoteD = cloneJson(serialize(d0));
+    remoteD.ttsLang = "es-MX"; remoteD.hideSentence = true;
+    remoteD.cards.splice(1, 1); // remote deleted Q2
+    const m = mergeDeck(localD, remoteD, base.decks[d0.id]).deck;
+    assert(m.cards.length === 1 && m.cards[0].q === "Q1", "clock-skewed remote deletion failed: " + m.cards.length);
+    assert(m.cards[0].focusLeft === 1 && m.cards[0].leech === true, "focusLeft/leech lost in merge");
+    assert(m.ttsLang === "es-MX" && m.hideSentence === true, "deck meta fields not 3-way merged");
+    // 2) 2-pass exact-ID then guid:ord matching
+    const dA = { id: "d2", title: "Match", created: 1, mod: 2, cards: [{ id: "id1", guid: "g1", ord: 0, q: "Local1", a: "A1" }] };
+    const dB = { id: "d2", title: "Match", created: 1, mod: 3, cards: [{ id: "id2", guid: "g1", ord: 0, q: "RemoteG1", a: "A1" }, { id: "id1", guid: "g2", ord: 0, q: "RemoteId1", a: "A2", mod: 10 }] };
+    const m2 = mergeDeck(dA, dB, null).deck;
+    assert(m2.cards.some(c => c.id === "id1" && c.q === "RemoteId1") && m2.cards.some(c => c.id === "id2"), "exact ID match collided with guid:ord");
+    // 3) log0 rollover when merged logs exceed LOG_MAX
+    const mkLog = (startMin, n) => Array.from({ length: n }, (_, k) => (startMin + k * 1440) * 10 + 3);
+    const baseC = { id: "cl", q: "Log", a: "A", seen: true, reps: 1, log: mkLog(9000, 1), stab: 3, diff: 5, last: 9000 * MIN, due: 100000 };
+    const bCard = makeSyncBase({ madeAt: 1, decks: [{ id: "dl", title: "L", cards: [baseC] }], profile: {} }).decks.dl.cards.cl;
+    const lc = { ...baseC, reps: 25, log: mkLog(10000, 25), stab: 10, diff: 5, last: (10000 + 24 * 1440) * MIN, due: 999999 };
+    const rc = { ...baseC, reps: 25, log: mkLog(10000 + 25 * 1440, 25), stab: 20, diff: 4.5, last: (10000 + 49 * 1440) * MIN, due: 999999 };
+    const mc = mergeCard(lc, rc, bCard);
+    assert(mc.log.length === LOG_MAX && Array.isArray(mc.log0) && mc.log0.length === 3 && mc.log0[0] > 0 && Number.isFinite(mc.log0[0]) && Number.isFinite(mc.log0[1]), "log0 rollover missing or invalid: " + JSON.stringify(mc.log0));
   });
   check("Android: the app starts up fully, and hears a sign-in, coming back and the Back button", () => {
     initSync();
