@@ -10297,6 +10297,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
       if (profile) { loadProfileData(m.profile); saveProfile(); }
       removals = m.removedIds.map(id => removeDeck(id));
     } finally { syncQuiet = was; }
+    if (!$("#view-shop").classList.contains("hidden")) renderShop(); // its balance and prices may have changed
     if (editDeck && !$("#view-cards").classList.contains("hidden")) {
       syncEditDeck();
       if (editDeck.custom ? !editDeck.sources.size : m.removedIds.includes(editDeck.id)) {
@@ -13006,7 +13007,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     if (newBlitzBest) (d.example ? EXAMPLE : P.stats).blitzBest = S.right;
     // Quick Play is a temporary view. Each changed card is already saved through its home deck.
     if (!d.quickMode) persist(d);
-    flush(); writeProfile(); syncSoon(1500); syncReminders(); tuneSoon();
+    flush(); saveProfile(); writeProfile(); syncSoon(1500); syncReminders(); tuneSoon(); // saveProfile puts the bonuses above in the top bar
     const avg = S.times.length ? S.times.reduce((a, b) => a + b, 0) / S.times.length / 1000 : 0;
     $("#s-title").textContent = acc >= 90 ? "Locked in." : acc >= 70 ? "Solid run." : "Good reps. Keep drilling.";
     $("#s-acc").textContent = acc + "%";
