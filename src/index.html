@@ -2939,7 +2939,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     5: { ok: () => (P.lifetime || 0) >= 150, text: () => `Gate: 150 lifetime cards (${Math.min(P.lifetime || 0, 150)}/150)` },
     6: { ok: () => (P.lifetime || 0) >= 400 && (P.bestCombo || 0) >= 15, text: () => `Gate: 400 cards & 15 combo (${Math.min(P.lifetime || 0, 400)}/400, ${Math.min(P.bestCombo || 0, 15)}/15)` },
     7: { ok: () => (P.lifetime || 0) >= 900 && ((P.stats && P.stats.drills90) || 0) >= 3, text: () => `Gate: 900 cards & 3 drills at 90%+ (${Math.min(P.lifetime || 0, 900)}/900, ${Math.min((P.stats && P.stats.drills90) || 0, 3)}/3)` },
-    8: { ok: () => (P.lifetime || 0) >= 1800 && ((P.stats && P.stats.perfect) || 0) >= 1, text: () => `Gate: 1,800 cards & 1 flawless drill (${Math.min(P.lifetime || 0, 1800)}/1800, ${Math.min((P.stats && P.stats.perfect) || 0, 1)}/1)` },
+    8: { ok: () => (P.lifetime || 0) >= 1800 && ((P.stats && P.stats.perfect) || 0) >= 1, text: () => `Gate: 1,800 cards (${Math.min(P.lifetime || 0, 1800)}/1800) & 1 flawless drill: 20+ answers, no misses (${Math.min((P.stats && P.stats.perfect) || 0, 1)}/1)` },
     9: { ok: () => (P.lifetime || 0) >= 3500 && (P.bestCombo || 0) >= 30, text: () => `Gate: 3,500 cards & 30 combo (${Math.min(P.lifetime || 0, 3500)}/3500, ${Math.min(P.bestCombo || 0, 30)}/30)` }
   };
   const upgradeGate = lvl => { const g = UPGRADE_GATES[lvl]; return g ? { ok: g.ok(), text: g.text() } : { ok: true, text: "" }; };
