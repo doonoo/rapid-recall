@@ -4915,7 +4915,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     const ids = new Set(), beside = new Map(), add = (c, text) => { if (!beside.has(c.id)) beside.set(c.id, new Set()); if (text) beside.get(c.id).add(text); };
     for (const [c, e] of pairs.sort((x, y) => y[1].n - x[1].n || y[1].at - x[1].at)) {
       const o = e.id ? byId.get(e.id) : null;
-      if (e.id && (!o || cardAnswer(o) === cardAnswer(c) || (o.a && c.a && (o.flipOnly || lookOf(o).same === lookOf(c).same)))) continue; // deleted, same answer, or invalid flashcard distractor
+      if (e.id && (!o || cardAnswer(o) === cardAnswer(c) || (o.a && c.a && (o.flipOnly || sameAnswer(c, o))))) continue; // deleted, same answer, or invalid flashcard distractor
       ids.add(c.id); add(c, o ? cardAnswer(o) : e.t);
       if (o && quickAvailable(o, now) && cardHasTag(o, tag)) { ids.add(o.id); add(o, cardAnswer(c)); }
     }
@@ -4926,7 +4926,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     const list = flashChoices(home, card), beside = S.deck.mixWith && S.deck.mixWith.get(card.id);
     const twins = soundTwins(home, card);
     const mixed = (beside ? [...beside] : (card.mix || []).filter(e => e.left > 0 && e.id).sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 2)
-      .map(e => home.cards.find(c => c.id === e.id)).filter(c => c && c.a && !c.flipOnly && lookOf(c).same !== lookOf(card).same).map(c => c.a)).filter(a => !twins.has(a));
+      .map(e => home.cards.find(c => c.id === e.id)).filter(c => c && c.a && !c.flipOnly && !sameAnswer(card, c)).map(c => c.a)).filter(a => !twins.has(a));
     return mixed.length ? [...new Set([card.a, ...mixed, ...list])].slice(0, 4) : list;
   }
   // Which other card a wrong answer belongs to. Typed answers count when they're exactly another card's answer.
@@ -6208,6 +6208,9 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
   function pickMode(d, card) {
     // Anki cards that ask you to type the answer are typed; image occlusion cards are flipped and graded.
     if (card.flipOnly) return "flip";
+    // A whole list next to one-line choices gives itself away: say it in your head, then check it.
+    const items = (card.a || "").split(" · ");
+    if (/^1[.)]\s.* · 2[.)]\s/.test(card.a || "") || items.length > 1 && items.every(x => sameShape(items[0], x))) return "flip";
     if (card.typeIn && (card.a || "").length <= 60) return "type";
     let ms = modesOf(d).slice();
     const ans = card.a || (card.choices ? card.choices[card.answer] : "") || "";
@@ -7325,6 +7328,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     return out;
   }
   // Answer HTML to lines of plain text: the first line becomes the answer, the rest the explanation.
+  const sameShape = (a, b) => /\d/.test(a) && a.replace(/\d+/g, "0") === b.replace(/\d+/g, "0");
   function ankiLines(html) {
     const s = String(html || "").replace(/\[sound:[^\]]*\]/g, "").replace(/<br\s*\/?>|<hr[^>]*>|<\/(div|p|li|tr|h[1-6])>/gi, "\n");
     const doc = htmlParser.parseFromString(s, "text/html");
@@ -7490,6 +7494,11 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
       selfPaced = !typed && !refsA.some(r => String(f[r.name] || "").trim()) && /<script/i.test(t.q);
     }
     lines = lines.filter(Boolean);
+    // Numbered steps on lines of their own are one answer. The first line alone would only be step 1.
+    let steps = 0; while (steps < lines.length && new RegExp(`^${steps + 1}[.)]\\s`).test(lines[steps])) steps++;
+    // So are lines that differ only in their numbers, like a list of subnet IDs.
+    if (steps < 2 && lines.length) for (steps = 1; steps < lines.length && sameShape(lines[0], lines[steps]);) steps++;
+    if (steps > 1) lines = [lines.slice(0, steps).join(" · "), ...lines.slice(steps)];
     const img = firstImg(front), aimg = firstImg(back);
     const fs = soundsIn(front), bs = soundsIn(back).filter(x => !fs.includes(x));
     const list = a => a.length ? a : null;
@@ -7635,6 +7644,40 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     };
     lookMemo.set(c, v); return v;
   }
+  // Decks often teach one thing twice: "Step 4 — Establish a plan of action" on one card, the same step in fuller words on another, and
+  // the whole process as a list on a third. Any of those would also be right, so they can't be wrong choices for each other.
+  const STEP = /^\s*(step|phase|stage|layer|part)\s*(\d+)\s*[.):—–-]\s+(?=\p{L})/iu, STEP_NOTE = /\((?:step|phase|stage)\s*\d+[^)]*\)/gi;
+  const FILLER = new Set(["the", "a", "an", "and", "or", "to", "of", "if", "as"]);
+  const FLIPS = /^(no|not|never|without|except|unless|only|very|first|second|third|last|sin|nunca|\p{L}+n['’]t)$|\d/u; // one of these extra makes it a different answer
+  const plainWords = t => (lower(t).match(/[\p{L}\p{N}\p{M}]+(?:[.:'’]+[\p{L}\p{N}\p{M}]+)*/gu) || []).filter(w => !FILLER.has(w));
+  const sayMemo = new WeakMap();
+  function sayings(c) {
+    const was = sayMemo.get(c); if (was && was.a === c.a) return was;
+    const label = String(c.a).match(STEP), text = String(c.a).replace(STEP, "").replace(/^\s*\d+[.)]\s+/, "").replace(STEP_NOTE, " ");
+    const list = t => t.map(plainWords).filter(w => w.length), dash = text.search(/\s[—–-]\s/), note = text.indexOf("(");
+    // The answer before its explanation: "Identify the problem — question the user". What's in brackets often tells two answers
+    // apart ("you (plural)"), so it only counts as explanation after a step's label.
+    const cut = dash > 0 ? dash : label && note > 0 ? note : -1;
+    const v = { a: c.a, step: label ? lower(label[1]) + label[2] : "", main: list(cut > 0 ? [text, text.slice(0, cut)] : [text]), parts: list([text, ...text.split(/[;·•→()\n]|\s[—–-]\s|(?:^|\s)\d+[.)]\s/)]) };
+    sayMemo.set(c, v); return v;
+  }
+  function reworded(p, q) {
+    if (p.length > q.length) [p, q] = [q, p];
+    if (p.length < 2) return false;
+    if (p.length === q.length) return p.every((w, i) => w === q[i]);
+    // The same words in the same order, with a few left out. Short answers need every word: "want to eat" isn't "want to eat fish".
+    if (p.length < 5 || p.length / q.length < 0.7) return false;
+    let i = 0; const extra = [];
+    for (const w of q) if (w === p[i]) i++; else extra.push(w);
+    return i === p.length && !extra.some(w => FLIPS.test(w));
+  }
+  function sameAnswer(c, o) {
+    if (lookOf(c).same === lookOf(o).same) return true;
+    const x = sayings(c), y = sayings(o);
+    if (x.step && y.step && x.step !== y.step) return false;
+    const within = (a, b) => a.main.some(m => b.parts.some(p => reworded(m, p)));
+    return within(x, y) || within(y, x);
+  }
   const overlap = (A, B) => { if (!A.size || !B.size) return 0; let n = 0; for (const w of A) if (B.has(w)) n++; return n / Math.sqrt(A.size * B.size); };
   function alike(x, y) {
     let tail = 0;
@@ -7655,7 +7698,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
   }
   function flashChoices(deck, card) {
     const twins = soundTwins(deck, card);
-    const x = lookOf(card), any = deck.cards.filter(c => c.a && !c.flipOnly && lookOf(c).same !== x.same && !twins.has(c.a));
+    const x = lookOf(card), any = deck.cards.filter(c => c.a && !c.flipOnly && !twins.has(c.a) && !sameAnswer(card, c));
     // Cards of the same kind first (same Anki note type and template), so a "synonym contrast" card gets other contrasts, not example sentences.
     const kind = any.filter(c => (c.nt || "") === (card.nt || "") && (c.ord || 0) === (card.ord || 0));
     // For words, leave out cards that share a meaning, on either side: "to show" would also be right for "to teach / to show".
@@ -7668,9 +7711,11 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
       if (enough(cand)) { pool = cand; break; }
     }
     // A little luck in the order keeps the same three from coming up every time.
-    const ranked = pool.map(c => [alike(x, lookOf(c)) + Math.random() * 0.7, c]).sort((p, q) => q[0] - p[0]), picks = [], used = new Set();
-    for (const [, c] of ranked) { const k = lookOf(c).same; if (used.has(k)) continue; used.add(k); picks.push(c.a); if (picks.length === 3) break; }
-    return [card.a, ...picks];
+    const ranked = pool.map(c => [alike(x, lookOf(c)) + Math.random() * 0.7, c]).sort((p, q) => q[0] - p[0]), picks = [];
+    // Two wordings of one wrong answer give each other away, so take them only when there's nothing else.
+    for (const same of [sameAnswer, (a, b) => lookOf(a).same === lookOf(b).same])
+      for (const [, c] of ranked) { if (picks.length === 3) break; if (!picks.some(p => same(p, c))) picks.push(c); }
+    return [card.a, ...picks.map(c => c.a)];
   }
 
   // ---------- Text and CSV files: pick what each column holds ----------
