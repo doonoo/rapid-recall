@@ -1781,6 +1781,9 @@
     const m = { name: "B", cloze: false, fields: ["Front", "Back"], tmpls: [{ q: "{{Front}}", a: "{{FrontSide}}<hr id=answer>{{Back}}" }] }, card = b => cardFromTemplate(m, 1, ["List them", b], 0)[0];
     const c = card("1. Identify<br>2. Test<br>3. Fix<br>A tip");
     assert(c.a === "1. Identify · 2. Test · 3. Fix" && c.explain === "A tip", c.a + " / " + c.explain);
+    const nets = card("<code>10.1.1.0/27</code><br><code>10.1.1.32/27</code><br><code>10.1.1.64/27</code><br>Checked").a;
+    assert(nets === "10.1.1.0/27 · 10.1.1.32/27 · 10.1.1.64/27" && pickMode(makeDeck({ title: "x", cards: [] }), freshFlash({ q: "q", a: nets })) === "flip", "subnet list: " + nets);
+    assert(card("Network: 10.1.0.0<br>Broadcast: 10.1.0.255").a === "Network: 10.1.0.0", "joined lines that say different things");
     const d = flash("Steps", [["List them", c.a], ["a", "b"], ["c", "d"], ["e", "f"]]); d.answerModes = ["pick"]; startDrill(d, "every");
     assert(S.flip, "a whole list was offered next to one-line choices");
     assert(card("1. Only one<br>More").a === "1. Only one" && card("dog<br>a pet").a === "dog", "joined lines that aren't steps");

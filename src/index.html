@@ -6208,8 +6208,9 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
   function pickMode(d, card) {
     // Anki cards that ask you to type the answer are typed; image occlusion cards are flipped and graded.
     if (card.flipOnly) return "flip";
-    // A whole list of steps next to one-line choices gives itself away: say it in your head, then check it.
-    if (/^1[.)]\s.* · 2[.)]\s/.test(card.a || "")) return "flip";
+    // A whole list next to one-line choices gives itself away: say it in your head, then check it.
+    const items = (card.a || "").split(" · ");
+    if (/^1[.)]\s.* · 2[.)]\s/.test(card.a || "") || items.length > 1 && items.every(x => sameShape(items[0], x))) return "flip";
     if (card.typeIn && (card.a || "").length <= 60) return "type";
     let ms = modesOf(d).slice();
     const ans = card.a || (card.choices ? card.choices[card.answer] : "") || "";
@@ -7327,6 +7328,7 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     return out;
   }
   // Answer HTML to lines of plain text: the first line becomes the answer, the rest the explanation.
+  const sameShape = (a, b) => /\d/.test(a) && a.replace(/\d+/g, "0") === b.replace(/\d+/g, "0");
   function ankiLines(html) {
     const s = String(html || "").replace(/\[sound:[^\]]*\]/g, "").replace(/<br\s*\/?>|<hr[^>]*>|<\/(div|p|li|tr|h[1-6])>/gi, "\n");
     const doc = htmlParser.parseFromString(s, "text/html");
@@ -7494,6 +7496,8 @@ html:root[data-skin="arena"] { --bg: #0c1136; --surface: #161d50; --ink: #f2f4ff
     lines = lines.filter(Boolean);
     // Numbered steps on lines of their own are one answer. The first line alone would only be step 1.
     let steps = 0; while (steps < lines.length && new RegExp(`^${steps + 1}[.)]\\s`).test(lines[steps])) steps++;
+    // So are lines that differ only in their numbers, like a list of subnet IDs.
+    if (steps < 2 && lines.length) for (steps = 1; steps < lines.length && sameShape(lines[0], lines[steps]);) steps++;
     if (steps > 1) lines = [lines.slice(0, steps).join(" · "), ...lines.slice(steps)];
     const img = firstImg(front), aimg = firstImg(back);
     const fs = soundsIn(front), bs = soundsIn(back).filter(x => !fs.includes(x));
