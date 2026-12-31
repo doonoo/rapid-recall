@@ -1764,6 +1764,27 @@
     const same = flash("Same", [["Does DNS use TCP or UDP?", "TCP and UDP"], ["Does SIP use TCP or UDP?", "UDP/TCP"], ["Does SSH use TCP or UDP?", "TCP"], ["Does DHCP use TCP or UDP?", "UDP"], ["What layer is TCP?", "Transport"]]);
     assert(flashChoices(same, same.cards[0]).slice().sort().join() === "TCP,TCP and UDP,Transport,UDP", "same answer offered twice: " + flashChoices(same, same.cards[0]));
   });
+  check("Wrong choices are never another wording of the answer, or a list with the answer in it", () => {
+    const step4 = "Establish a plan of action to resolve the problem and identify potential effects", said = "Step 4 — Establish a plan of action and identify potential effects.";
+    const d = flash("Method", [["What is step 4?", step4], ["You need a change after hours. Which step?", said], ["What is step 1?", "Identify the problem"], ["A user calls. What first?", "Identify the problem — question the user, check what changed"],
+      ["List the steps", "1. Identify the problem · 2. Establish a theory of probable cause · 3. Test the theory · 4. " + step4 + " · 5. Implement the solution"], ["What is step 2?", "Establish a theory of probable cause"],
+      ["What is step 5?", "Implement the solution"], ["What is step 6?", "Verify full system functionality"], ["What is step 7?", "Document findings"]]);
+    const [four, scene, one, calls, all, two] = d.cards, never = (c, ...bad) => { for (let i = 0; i < 20; i++) { const got = flashChoices(d, c); assert(got.length >= 3 && !bad.some(b => got.includes(b.a)), c.q + " offered " + got.join(" | ")); } };
+    never(four, scene, all); never(scene, four, all); never(one, calls, all); never(calls, one, all); never(all, four, one, two, scene);
+    four.mix = [{ id: scene.id, left: 2, at: 1, n: 1 }]; startDrill(d, "ids", [four.id]);
+    assert(!S.card.choices.includes(said) && !mixPlan([d]).ids.length, "a mix-up saved before still brings it back");
+    const differ = [["I want to eat", "I want to eat fish"], ["you", "you (plural)"], ["How are you? (formal)", "How are you? (informal)"], ["TCP", "TCP and UDP"], ["Translates domain names to IP addresses", "Translates IP addresses to domain names"],
+      ["Step 3 — Test it", "Step 4 — Test it"], ["The router will forward the broadcast packet", "The router will not forward the broadcast packet"], ["On the last syllable. No written accent is needed.", "On the second-to-last syllable. No written accent is needed."], ["2001:db8:0:1::1", "2001:db8::1:0:0:1"]];
+    for (const [a, b] of differ) assert(!sameAnswer({ q: "", a }, { q: "", a: b }), "taken for the same answer: " + a + " / " + b);
+  });
+  check("Anki: numbered steps on their own lines are one answer, not just step 1", () => {
+    const m = { name: "B", cloze: false, fields: ["Front", "Back"], tmpls: [{ q: "{{Front}}", a: "{{FrontSide}}<hr id=answer>{{Back}}" }] }, card = b => cardFromTemplate(m, 1, ["List them", b], 0)[0];
+    const c = card("1. Identify<br>2. Test<br>3. Fix<br>A tip");
+    assert(c.a === "1. Identify · 2. Test · 3. Fix" && c.explain === "A tip", c.a + " / " + c.explain);
+    const d = flash("Steps", [["List them", c.a], ["a", "b"], ["c", "d"], ["e", "f"]]); d.answerModes = ["pick"]; startDrill(d, "every");
+    assert(S.flip, "a whole list was offered next to one-line choices");
+    assert(card("1. Only one<br>More").a === "1. Only one" && card("dog<br>a pet").a === "dog", "joined lines that aren't steps");
+  });
   check("An answer you've confused before is always one of the choices", () => {
     const d = flash("Mixed up", [["red", "rojo"], ["blue", "azul"], ["green", "verde"], ["black", "negro"], ["white", "blanco"], ["table", "una mesa muy grande"]]);
     d.cards[0].mix = [{ id: d.cards[5].id, left: 2, at: 1 }];
