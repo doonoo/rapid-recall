@@ -1340,6 +1340,15 @@
     assert(P.coins === 12500 && P.stats.relicsFound === 1, "Relic Vault did not deduct price or grant relic");
   });
 
+  check("The flawless gate says how long a drill has to be, and counts one that long", () => {
+    Object.assign(P, { lifetime: 1800, upgrades: { ...P.upgrades, combo: 8 } });
+    shopTab = "upgrades"; go("shop");
+    assert($("#view-shop").textContent.includes("1 flawless drill: 20+ answers, no misses (0/1)"), "the lock doesn't explain a flawless drill");
+    const run = n => { startDrill(deck("Flawless" + n, n), "every"); S.answered = S.right = n; finishDrill(); };
+    run(19); assert(!upgradeGate(8).ok, "19 answers opened the gate");
+    run(20); assert(upgradeGate(8).ok, "20 answers didn't open the gate");
+  });
+
   check("Challenge Modifiers (Speed, Strict, Ironman, Wager) and Skill Trials work", () => {
     const d = deck("Chal", 12);
     d.seconds = 0;
